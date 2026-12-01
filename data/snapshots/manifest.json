@@ -1,0 +1,98 @@
+{
+  "disease_sh_rwanda_historical.json": {
+    "bytes": 49252,
+    "fetched_at": "2026-12-01T21:19:13+00:00",
+    "note": "disease.sh is an unmaintained mirror; this copy is the fallback",
+    "sha256": "435018250c8807ff0696722c64404ac0d2a7edcfb45aa4b1c69eb7d3efa5e6bf",
+    "source": "https://disease.sh/v3/covid-19/historical/rwanda?lastdays=all",
+    "used_by": "s3p3"
+  },
+  "geonames_cities15000.zip": {
+    "bytes": 3369515,
+    "fetched_at": "2026-12-01T21:19:16+00:00",
+    "note": "GeoNames towns over 15 000 people",
+    "sha256": "7fda1933c74aad8f26f54875cde372f03eb30ac89abf0c30198ab0f7e8d1d8d3",
+    "source": "https://download.geonames.org/export/dump/cities15000.zip",
+    "used_by": "s2p5"
+  },
+  "nasa_power_daily_T2M_kigali_1994_2023.json": {
+    "bytes": 185606,
+    "fetched_at": "2026-12-01T21:19:14+00:00",
+    "note": "Kigali daily temperature, 30 years",
+    "sha256": "1d9f3e8747d768b4fb9ba60ffb7201ce21c583c74f0a05d320493e9792caeeb9",
+    "source": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M&community=RE&longitude=30.06&latitude=-1.94&start=19940101&end=20231231&format=JSON",
+    "used_by": "s2p6"
+  },
+  "nasa_power_daily_kigali_2023.json": {
+    "bytes": 19186,
+    "fetched_at": "2026-12-01T21:19:11+00:00",
+    "note": "Kigali, Rwanda \u2014 the guide example",
+    "sha256": "732cc1b37f692e4eeb677daebf1b837520946a6095c72d20e3d46722bb12252c",
+    "source": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,PRECTOTCORR,ALLSKY_SFC_SW_DWN&community=RE&longitude=30.06&latitude=-1.94&start=20230101&end=20231231&format=JSON",
+    "used_by": "s0p4"
+  },
+  "nasa_power_hourly_kigali_2022.json": {
+    "bytes": 160760,
+    "fetched_at": "2026-12-01T21:19:14+00:00",
+    "note": "Kigali hourly irradiance, Wh/m2, local solar time",
+    "sha256": "ae390e62fbb4cf544535580f13e3ce2e4d7eb576a339e1fba9979df9d8669ed5",
+    "source": "https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=ALLSKY_SFC_SW_DWN&community=RE&longitude=30.06&latitude=-1.94&start=20220101&end=20221231&time-standard=LST&format=JSON",
+    "used_by": "s3p5"
+  },
+  "nasa_power_monthly_PRECTOTCORR_grid64_1991_2023.json": {
+    "bytes": 471853,
+    "fetched_at": "2026-12-01T21:20:31+00:00",
+    "note": "8 x 8 grid used by the guide",
+    "sha256": "037d19acf62a148e99dd0b01f0cbdbb18e476c2f1b2cae89fb8a83a10cf142e4",
+    "source": "https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=PRECTOTCORR&community=RE&longitude=LON&latitude=LAT&start=1991&end=2023&format=JSON",
+    "used_by": "s4p5"
+  },
+  "nasa_power_monthly_T2M_nairobi_1991_2023.json": {
+    "bytes": 6880,
+    "fetched_at": "2026-12-01T21:19:11+00:00",
+    "note": "Nairobi, Kenya \u2014 the guide example",
+    "sha256": "813bbd8dd4475bbce78651649974554a1590dc27ebf79331dea28f4b60d91db9",
+    "source": "https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M&community=RE&longitude=36.82&latitude=-1.29&start=1991&end=2023&format=JSON",
+    "used_by": "s1p1"
+  },
+  "noaa_gml_co2_mm_mlo.csv": {
+    "bytes": 38821,
+    "fetched_at": "2026-12-01T21:19:14+00:00",
+    "note": "Mauna Loa monthly mean CO2 (NOAA GML)",
+    "sha256": "163cadae3baa6dec7d3ae066108b50d1018a78447b1b6fc2b6e3936465549d16",
+    "source": "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv",
+    "used_by": "s2p6"
+  },
+  "opentopodata_srtm30m_kigali_box.json": {
+    "bytes": 340614,
+    "fetched_at": "2026-12-01T21:21:37+00:00",
+    "note": "60 x 60 elevation grid",
+    "sha256": "66e57100b0f71a7e79c637ac6ab79403a951cb1ec4a7f917bb98aadb15caad20",
+    "source": "https://api.opentopodata.org/v1/srtm30m?locations=LAT,LON",
+    "used_by": "s5p6"
+  },
+  "owid_cases_deaths_rwanda.csv": {
+    "bytes": 716507,
+    "fetched_at": "2026-12-01T21:20:40+00:00",
+    "note": "Rwanda rows only of the OWID/WHO cases and deaths file",
+    "sha256": "6f574a1d639627d3ebeab3b6723d76dd3f6a2b0505d0278421868edd97fb8bd4",
+    "source": "https://catalog.ourworldindata.org/garden/covid/latest/cases_deaths/cases_deaths.csv",
+    "used_by": "s3p3"
+  },
+  "owid_co2_data.csv": {
+    "bytes": 15242657,
+    "fetched_at": "2026-12-01T21:19:13+00:00",
+    "note": "Our World in Data CO2",
+    "sha256": "300fb68fe6b0d514ed7f5cf773df77d7e24a495438d84b76e2f39eba1584a0f7",
+    "source": "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv",
+    "used_by": "s2p3"
+  },
+  "worldbank_RWA_population.json": {
+    "bytes": 12913,
+    "fetched_at": "2026-12-01T21:19:12+00:00",
+    "note": "Rwanda total population",
+    "sha256": "f84c51b4fa7442536265876333815093b0bc390fafc102b0fdc8a06095eca466",
+    "source": "https://api.worldbank.org/v2/country/RWA/indicator/SP.POP.TOTL?format=json&per_page=100",
+    "used_by": "s0p3"
+  }
+}
