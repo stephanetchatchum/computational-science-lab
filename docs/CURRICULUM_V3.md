@@ -1,0 +1,103 @@
+# Curriculum v3 (Dec 2026): 27 projects + research stage
+
+Replaces the original small projects with fewer, bigger, 3D portfolio projects. Every project states who
+uses that kind of model in the real world. The originals are archived, not deleted: 35 base projects, or 40
+once the five audit-proposed projects are approved.
+
+Rule used when choosing: **if I cannot say in one line who uses it and what it prevents or discovers,
+it is not in the curriculum.** That removed the Galton board, the plain projectile explorer and the
+"3D fluid simulator" with no application; fluids now appear as a tsunami warning, clinic airflow and
+groundwater transport.
+
+## The projects
+
+| New | Project | Stage | Replaces (old ids) |
+|---|---|---|---|
+| n0p1 | Asteroid Impact Risk | 0 Foundations | s0p1, s0p4 |
+| n0p2 | Vaccine Cold Chain | 0 | s0p3 |
+| n0p3 | Medical Drone Delivery | 0 | s0p2 |
+| n1p1 | Space Debris Collision Warning | 1 Scientific Programming | s1p2, s1p5 |
+| n1p2 | Locust Swarm Forecaster | 1 | s1p4 |
+| n1p3 | Fall Armyworm Scouting | 1 | s4p3 (agents) |
+| n2p1 | CT Scanner From Scratch | 2 Mathematical Computing | s2p1 |
+| n2p2 | Radiation Therapy Planner | 2 | s2p2, s3p5 (optimisation) |
+| n2p3 | Earthquake-Safe School | 2 | s4p4 |
+| n2p4 | Where to Build the Clinic | 2 | s2p3, s2p4, s2p5, s1p1 |
+| n3p1 | Gravitational Slingshot + ODE suite | 3 Numerical Methods | s3p1, s3p2 |
+| n3p2 | Asteroid Deflection (DART) | 3 | new |
+| n3p3 | Cholera and the Water Network | 3 | s3p3 |
+| n3p4 | Beat the Superbug | 3 | s3p4 (nonlinear dynamics) |
+| n4p1 | Tsunami Early Warning | 4 PDEs | s5p6 |
+| n4p2 | Earthquake Early Warning | 4 | s4p6 |
+| n4p3 | Airborne Disease in a Clinic | 4 | new (fluids with a use) |
+| n4p4 | Heart Arrhythmia | 4 | s4p7 |
+| n4p5 | Wildfire Commander | 4 | new |
+| n4p6 | Groundwater Contamination | 4 | s4p1, s4p2 |
+| n5p1 | Galaxy Collision | 5 HPC + ML | s5p1, s5p3 |
+| n5p2 | Drug Docking (malaria, TB) | 5 | new |
+| n5p3 | Neural Surrogate for Early Warning | 5 | s5p4 |
+| n5p4 | Cassava Doctor | 5 | new |
+| n5p5 | AI Pilot: Landing the Booster | 5 | new |
+| n5p6 | Flood Rescue Drones | 5 | new |
+| n5p7 | Drought Early Warning from Space | 5 | s4p5, s5p5 |
+| n6p1 | Reproduce a Published Result | 6 Research | s6p1 |
+| n6p2 | Uncertainty and Sensitivity | 6 | s6p2, s5p2 |
+| n6p3 | Research Proposal and Pilot | 6 | s6p3 |
+
+Capstone (stage 7): learner's choice. Malaria Defence is the suggested default, since it needs a
+model, an optimiser, an AI and a 3D visual together.
+
+## Core path
+
+16 projects cover every concept: n0p1, n0p3, n1p1, n1p2, n2p1, n2p2, n2p4, n3p1, n3p2, n3p3, n3p4,
+n4p1, n4p2, n4p3, n5p1, n5p3. The rest add depth.
+
+## Concept coverage check against the original 35 (40 with audit items)
+
+Covered: units and uncertainty propagation, significant figures, law of large numbers, Monte Carlo
+convergence, kinematics, projectile motion with drag, exponential growth and decay, vectors,
+root-finding, numerical differentiation and step-size error, convergence order, object-oriented
+design, vectorisation, spatial neighbour search, Gaussian elimination and LU, conditioning and
+regularisation, least squares (linear and nonlinear), Markov chains and stationary distributions,
+eigenvectors and power iteration, graphs and shortest paths, priority queues, constrained
+optimisation, ODE solvers and adaptive stepping, energy and angular momentum conservation,
+calibration to real data, R0 as an eigenvalue, equilibria and stability, stiff systems and implicit
+solvers, finite differences, CFL stability, advection-diffusion and upwinding, numerical dispersion,
+the wave equation, reaction-diffusion, finite element assembly, agent-based and cellular models,
+ensembles and uncertainty, profiling, threads, SIMD, GPU, octrees, backpropagation from scratch,
+CNNs, surrogates, reinforcement learning, neuroevolution, time series and forecast skill,
+reproducibility, Sobol sensitivity.
+
+### Gaps found, and how they are closed
+
+These concepts from the original curriculum no longer have a full project. They are planned as **side labs**:
+short, one-session exercises attached to the project that needs them, not standalone projects.
+
+| Gap | Old id | Plan |
+|---|---|---|
+| Damped and driven oscillator, resonance | s1p3 | Side lab attached to n2p3 (which already computes natural frequencies) |
+| Lotka-Volterra predator-prey, phase plane | s3p4 | Side lab attached to n3p4; full version available as the optional Lake Fishing Quotas project |
+| Solar-plus-battery sizing | s3p5 | Side lab attached to n0p2 (cold chain already needs a power budget); full version as the optional Village Microgrid project |
+| Pure 1D/2D heat equation as its own project | s4p1 | Folded into n4p6 (advection-diffusion) and n4p4 (reaction-diffusion); the pure diffusion case is the first validation step of both |
+| Live HTTP API and JSON handling | s0p4 | Folded into n5p7's data pipeline; n0p2 and n0p3 read local files |
+| Statistical hypothesis testing of a trend | s4p5 | Must appear explicitly in the n5p7 guide (trend significance test), or it is lost |
+| pandas-heavy tabular work | s1p1 | Reduced; appears in n3p3 (fitting to an outbreak series) and n5p7 |
+
+## Ideas kept but not placed
+
+From the 20 future ideas: TB Hotspot Hunter, Malaria Defence, Smart Irrigation, Herds and Grassland,
+Lake Fishing Quotas, Village Microgrid, Ambulance Placement, Smart Traffic Lights, Stadium
+Evacuation. They remain available as alternatives or capstones (`src/content/ideas.ts`).
+
+## Visuals
+
+Every project has a 3D deliverable the learner builds. Separately, the app will get concept
+visuals built on six reusable 3D engines (trajectory, particles, vector field, surface, network,
+volume) so that each concept visual is configuration rather than a new program. Those come after
+the guides, stage by stage.
+
+## Honesty rules carried over
+
+- Numbers in a guide are marked UNVERIFIED until a reference solution exists and has been run.
+- Validation items name a number and a tolerance, or they are not validation.
+- Where a project uses real data, the source and licence are recorded in the project's report.

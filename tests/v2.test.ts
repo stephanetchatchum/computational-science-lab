@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildProjects, defaultApprovals, GUIDES, type Approvals } from '../src/content/curriculum';
+import { buildArchivedProjects as buildProjects, defaultApprovals, GUIDES, type Approvals } from '../src/content/curriculum';
 import { AUDIT_ITEMS } from '../src/content/audit';
 import { effectiveGuide, hasGuide } from '../src/content/guides';
 import { STEP_VISUALS, ADDED_STEPS, NEW_GUIDES, NEW_STEP_VISUALS, PATCHES } from '../src/content/stages';

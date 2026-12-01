@@ -3,11 +3,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { usePage } from '../components/Layout';
 import { useApp } from '../state/AppState';
 import { AUDIT_GROUPS, AUDIT_ITEMS, DECISIONS, FINDINGS, type ApprovalState } from '../content/audit';
-import { buildProjects, hasCycle } from '../content/curriculum';
+import { buildArchivedProjects, buildProjects, hasCycle } from '../content/curriculum';
 
 export default function Audit() {
   usePage('Audit & decisions');
-  const { state, update, projects } = useApp();
+  const { state, update } = useApp();
+  // The audit is about the archived 40-project curriculum, so it reports on that list.
+  const archived = buildArchivedProjects(state.approvals);
   const loc = useLocation();
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => { if (loc.hash) document.getElementById(loc.hash.slice(1))?.scrollIntoView(); }, [loc.hash]);
@@ -21,10 +23,10 @@ export default function Audit() {
   return (
     <div>
       <h1>Scientific audit & your decisions</h1>
-      <p className="muted prose" style={{ margin: '6px 0 12px' }}>The audit (14 Nov 2026) re-ran 20 numeric oracles and found them correct, and proposed fixes, new milestones and five new projects. Nothing below changes your original guides' text. Approving an item adds required work, new projects or prerequisite edges; rejecting or leaving it pending keeps the original. Every choice is reversible and your progress is never touched.</p>
+      <p className="muted prose" style={{ margin: '6px 0 12px' }}>This audit applies to the archived 40-project curriculum, not to the 27 projects now live. The audit (14 Nov 2026) re-ran 20 numeric oracles and found them correct, and proposed fixes, new milestones and five new projects. Nothing below changes your original guides' text. Approving an item adds required work, new projects or prerequisite edges; rejecting or leaving it pending keeps the original. Every choice is reversible and your progress is never touched.</p>
       <div className="row" style={{ flexWrap: 'wrap', marginBottom: 6 }}>
         <span className="badge green">{counts.approved} approved</span><span className="badge violet">{counts.pending} pending</span><span className="badge">{counts.rejected} rejected</span>
-        <span className="faint" style={{ fontSize: '.85rem' }}>Required projects now: <b className="mono">{projects.length}</b> (original 35)</span>
+        <span className="faint" style={{ fontSize: '.85rem' }}>Archived curriculum projects now: <b className="mono">{archived.length}</b> (original 35)</span>
       </div>
       {msg && <div className="notice red" role="alert">{msg}</div>}
 

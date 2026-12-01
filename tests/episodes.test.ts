@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, statSync } from 'node:fs';
 import { EPISODES } from '../src/content/episodes';
-import { buildProjects, defaultApprovals } from '../src/content/curriculum';
+import { buildArchivedProjects, defaultApprovals } from '../src/content/curriculum';
 import { effectiveGuide } from '../src/content/guides';
 
 describe('episodes', () => {
-  const a = defaultApprovals(); const ps = buildProjects(a);
+  const a = defaultApprovals(); const ps = buildArchivedProjects(a);
   it('every episode points at a real project, step and file', () => {
     for (const e of EPISODES) {
       const p = ps.find(x => x.id === e.project); expect(p, e.id).toBeTruthy();

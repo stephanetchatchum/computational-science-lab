@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from '../src/App';
-import { REVISED_ORDER } from '../src/content/audit';
+import { CURRICULUM_IDS } from '../src/content/curriculum';
 
 const go = (hash: string) => { window.location.hash = hash; return render(<App />); };
 beforeEach(() => { localStorage.clear(); });
@@ -28,9 +28,9 @@ describe('application shell', () => {
 });
 
 describe('every project workspace opens', () => {
-  for (const id of REVISED_ORDER) {
+  for (const id of CURRICULUM_IDS) {
     it(id, async () => {
-      go(`#/project/${id}?tab=${id === 's2p6' || id.match(/s4p[89]|s5p7/) ? 'overview' : 'build'}`);
+      go(`#/project/${id}?tab=build`);
       expect((await screen.findAllByText(id)).length).toBeGreaterThan(0);
       expect(screen.queryByText(/Something broke/)).toBeNull();
     });
@@ -39,13 +39,13 @@ describe('every project workspace opens', () => {
 
 describe('progress is real and persistent', () => {
   it('ticking a build step saves it in the new and the original storage keys', async () => {
-    go('#/project/s0p1?tab=build&step=1');
+    go('#/project/n0p1?tab=build&step=1');
     fireEvent.click(await screen.findByRole('button', { name: /Done — next step/ }));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.s0p1.s1).toBe(true));
-    expect(JSON.parse(localStorage.getItem('cs_guide_progress_v1')!).s0p1.s1).toBe(true);
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1.s1).toBe(true));
+    expect(JSON.parse(localStorage.getItem('cs_guide_progress_v1')!).n0p1.s1).toBe(true);
     cleanup();
     go('#/');
-    expect(await screen.findByText(/Step 0: Create the project folder/)).toBeInTheDocument();
+    expect(await screen.findByText(/Step \d/)).toBeInTheDocument();
   });
   it('original-app progress already in this browser is picked up', async () => {
     localStorage.setItem('compsci_curriculum_progress_v2', JSON.stringify(['s0p1']));
@@ -54,10 +54,10 @@ describe('progress is real and persistent', () => {
     expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).completed).toContain('s0p1');
   });
   it('marking complete asks for confirmation while checks are open', async () => {
-    go('#/project/s0p1?tab=validate');
+    go('#/project/n0p1?tab=validate');
     fireEvent.click(await screen.findByRole('button', { name: 'Mark this project complete' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Yes, it is validated' }));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem('compsci_curriculum_progress_v2')!)).toContain('s0p1'));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('compsci_curriculum_progress_v2')!)).toContain('n0p1'));
   });
 });
 
@@ -78,12 +78,12 @@ describe('audit decisions change the curriculum reversibly', () => {
   it('rejecting C1 removes s1p6 and restores it on approve', async () => {
     go('#/audit');
     await screen.findByText(/Scientific audit/);
-    expect(screen.getByText(/Required projects now:/).textContent).toContain('40');
+    expect(screen.getByText(/Archived curriculum projects now:/).textContent).toContain('40');
     const groups = screen.getAllByRole('group', { name: 'Decision for C1' });
     fireEvent.click(groups[0].querySelectorAll('button')[2]);
-    await waitFor(() => expect(screen.getByText(/Required projects now:/).textContent).toContain('39'));
+    await waitFor(() => expect(screen.getByText(/Archived curriculum projects now:/).textContent).toContain('39'));
     fireEvent.click(groups[0].querySelectorAll('button')[0]);
-    await waitFor(() => expect(screen.getByText(/Required projects now:/).textContent).toContain('40'));
+    await waitFor(() => expect(screen.getByText(/Archived curriculum projects now:/).textContent).toContain('40'));
   });
 });
 

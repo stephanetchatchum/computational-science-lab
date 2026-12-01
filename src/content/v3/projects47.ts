@@ -1,0 +1,903 @@
+/**
+ * NEW CURRICULUM (Dec 2026), stages 4-7.
+ * See projects03.ts for the rationale. Numbers inside guides are marked UNVERIFIED
+ * until a reference solution exists and has been run.
+ */
+import type { LegacyProject } from '../legacy/curriculum.js';
+
+export const PROJECTS_V3_47: LegacyProject[] = [
+  /* ============================================================ STAGE 4 - PDEs and Complex Systems */
+  {
+    id: 'n4p1',
+    title: 'Tsunami Early Warning: Racing the Wave',
+    stage: 4,
+    domain: 'Geophysics',
+    difficulty: 'Advanced',
+    time: '4 weeks',
+    prereqs: ['n3p1'],
+    concepts: {
+      math: [
+        'Partial differential equations: the shallow-water equations',
+        'Finite volume discretisation and conservation',
+        'The CFL condition: why a step too big does not just lose accuracy, it explodes',
+      ],
+      physics: [
+        'Long-wave speed sqrt(g h): why a tsunami crosses an ocean in hours',
+        'Shoaling: why the wave is small at sea and huge at the coast',
+        'Conservation of mass and momentum in a fluid',
+      ],
+      programming: [
+        'Array-based stencil computation over a 2D grid, in Julia',
+        'Reading real bathymetry and handling land-sea boundaries',
+        'A 3D ocean surface with exaggerated wave height, animated',
+      ],
+    },
+    context:
+      'The 2004 Indian Ocean tsunami killed around 230,000 people with no warning system in place. Warning centres in the Pacific and Indian Oceans now run shallow-water models in real time, because the arrival time at each coast is what decides whether an evacuation is possible. The model you build is the same family used operationally.',
+    explain:
+      'A tsunami in deep water is less than a metre high and moves at the speed of a jet. It only becomes a wall of water when the sea floor rises and the wave slows and piles up. The equations behind that are the shallow-water equations, and they are your first serious PDE. You solve them on real sea-floor data, and the first thing you discover is that a time step a little too large does not give a slightly wrong answer, it gives infinity, which is the CFL condition teaching you its lesson once.',
+    firstWin:
+      'Early win: your wave crossing a 3D ocean basin and the arrival time at a coast matching the analytic sqrt(g h) estimate.',
+    problem:
+      'Implement the 2D shallow-water equations with a finite volume scheme in Julia. Validate on three cases with known answers: a still lake (nothing should move, to machine precision), a 1D dam break against the analytic solution, and a long wave whose speed must match sqrt(g h). Demonstrate the CFL limit by stepping just above and just below it. Then run on real bathymetry with a seafloor displacement as the initial condition, compute arrival times at several coastal points, and compare with the published arrival times for a historical event. Add shoaling amplification and report maximum run-up. Finish with a 3D animated ocean surface and an arrival-time map.',
+    deliverableType: '3D animated ocean (PyVista or Makie) plus a Julia shallow-water solver',
+    deliverableWhy:
+      'Arrival times are the operational product, and they can be checked against published observations, which makes this a validated model rather than a pretty animation.',
+    dataSource:
+      'GEBCO bathymetry (or a generated basin offline). Published arrival times for the 2004 Indian Ocean or 2011 Tohoku event for validation.',
+    milestones: [
+      'Julia set-up, and a 1D shallow-water solver validated against the analytic dam break.',
+      'The still-lake test: zero motion to machine precision (this catches most sign errors).',
+      'The CFL study: stable just below the limit, divergent just above.',
+      '2D solver with land-sea boundaries on real bathymetry.',
+      'Arrival times at coastal points, compared with published observations.',
+      '3D animated surface and an arrival-time map.',
+    ],
+    validation: [
+      'A flat lake at rest stays at rest to within 1e-13 after 10,000 steps.',
+      'The 1D dam break matches the analytic solution to within 2% of wave height at the measured time.',
+      'The computed long-wave speed matches sqrt(g h) within 1%, and arrival times at validation points fall within the published uncertainty.',
+    ],
+    tools: ['Julia', 'Python 3 (for plotting)', 'PyVista or Makie', 'pytest and Julia Test'],
+    extensions: [
+      'Add Coriolis and see what it does over long distances.',
+      'Add wetting and drying so the wave actually floods land.',
+      'Invert for the source: given arrival times, where was the quake?',
+    ],
+  },
+  {
+    id: 'n4p2',
+    title: 'Earthquake Early Warning: Seconds That Matter',
+    stage: 4,
+    domain: 'Seismology',
+    difficulty: 'Advanced',
+    time: '4 weeks',
+    prereqs: ['n4p1'],
+    concepts: {
+      math: [
+        'The wave equation, and finite differences in space and time',
+        'Numerical dispersion: why a coarse grid makes waves travel at the wrong speed',
+        'Inversion: finding the source from the arrivals (a least-squares problem)',
+      ],
+      physics: [
+        'P and S waves, and why the gap between them gives distance',
+        'Absorbing boundaries, and why a reflected wave is a bug not a feature',
+        'Magnitude from amplitude, and the saturation problem',
+      ],
+      programming: [
+        '3D stencil computation, and how memory layout decides speed',
+        'Writing simulation output for 3D visualisation (VTK)',
+        'A 3D volume view of waves spreading through the ground',
+      ],
+    },
+    context:
+      'Japan and Mexico operate earthquake early warning systems that stop trains, open lift doors and halt surgery in the seconds before the strong shaking arrives. The warning works because the fast P wave arrives before the destructive S wave, which gives a system a few seconds to locate the quake and estimate its size. Those seconds come from exactly this computation.',
+    explain:
+      'An earthquake sends two waves: a fast one that shakes gently and a slower one that does the damage. If stations near the epicentre detect the first wave, there is time to warn cities further away before the second arrives. You simulate the ground as a 3D elastic medium, watch both waves spread, and then do the inverse problem: given the first arrivals at a handful of stations, where and how big was the quake? Then measure how fast your answer converges as more stations report, because a warning that takes thirty seconds is not a warning.',
+    firstWin:
+      'Early win: a 3D block of ground with your wave spreading through it, and stations lighting up in the right order.',
+    problem:
+      'Implement the 3D elastic (or acoustic as a first step) wave equation with finite differences in Julia or C++. Validate against an analytic point-source solution in a homogeneous medium, and quantify numerical dispersion against grid resolution. Add absorbing boundaries and show that the reflected energy is reduced below a stated threshold. Simulate a quake with a layered velocity structure, record synthetic seismograms at stations, and pick first arrivals automatically. Invert for source location and origin time by least squares, report the error, and measure how the location error shrinks as stations report. Estimate magnitude from amplitude and compare it with the known input. Finish with a 3D volume animation and a warning timeline.',
+    deliverableType: '3D wave volume animation plus a solver and a source inversion',
+    deliverableWhy:
+      'The warning timeline (how many seconds of warning each city gets) is the useful output, and it depends on a solver whose dispersion and boundary errors you have measured.',
+    dataSource:
+      'Synthetic quakes with known source parameters, plus a published layered velocity model. Optionally real waveforms from IRIS if the network allows.',
+    milestones: [
+      'An acoustic 3D wave solver validated against the analytic point-source solution.',
+      'A dispersion study: wave speed error against points per wavelength.',
+      'Absorbing boundaries with measured reflection reduction.',
+      'A layered model, synthetic seismograms and automatic arrival picking.',
+      'Source inversion by least squares, with error against the number of stations.',
+      '3D volume animation and a city-by-city warning timeline.',
+    ],
+    validation: [
+      'The simulated travel time in a homogeneous medium matches distance divided by wave speed to within 1%.',
+      'Reflected energy from the absorbing boundary is at least 30 dB below the incident wave.',
+      'For 50 synthetic quakes, the inverted locations are within a stated error, and that error is reported as a distribution rather than a single lucky case.',
+    ],
+    tools: ['Julia or C++', 'Python 3', 'PyVista or ParaView', 'pytest'],
+    extensions: [
+      'Add full elastic waves with separate P and S speeds (if you started acoustic).',
+      'Train a neural network to invert faster than least squares (this is Stage 5).',
+      'Add real station locations for a region and compute real warning times.',
+    ],
+  },
+  {
+    id: 'n4p3',
+    title: 'Airborne Disease in a Crowded Clinic',
+    stage: 4,
+    domain: 'Fluid Dynamics and Public Health',
+    difficulty: 'Advanced',
+    time: '4-5 weeks',
+    prereqs: ['n4p1'],
+    concepts: {
+      math: [
+        'The Navier-Stokes equations, and the pressure projection that enforces incompressibility',
+        'Advection and diffusion of a passive scalar',
+        'Iterative linear solves inside a time step (the pressure Poisson equation)',
+      ],
+      physics: [
+        'Incompressible flow, viscosity and the Reynolds number',
+        'Buoyancy: warm exhaled air rises',
+        'Dose over time: the Wells-Riley model linking exposure to infection risk',
+      ],
+      programming: [
+        'Stable Fluids: a semi-Lagrangian advection and a projection step',
+        'Boundary conditions for walls, doors and windows',
+        'A 3D smoke-like volume rendering of the aerosol field',
+      ],
+    },
+    context:
+      'Tuberculosis transmission in crowded clinic waiting rooms is a documented occupational and patient risk in high-burden countries, and the WHO recommendation is ventilation. Which window, which fan and which seating layout actually works is a computational fluid dynamics question, and infection risk is then estimated with the Wells-Riley model. This is the fluid simulator with a reason to exist.',
+    explain:
+      'Someone with TB coughs in a waiting room. The droplets that matter are small enough to float, so where they go is decided by the air, which is decided by the windows, the fans, the door, and the heat of bodies. You build a 3D fluid solver, the Stable Fluids method, and release aerosol from a coughing patient. Then you move the windows and the seats and see whose exposure drops. The last step converts exposure into an infection probability, which is what a health officer actually needs.',
+    firstWin:
+      'Early win: a 3D plume of exhaled air rising and bending in the draught from your open window.',
+    problem:
+      'Implement a 3D incompressible fluid solver (Stable Fluids: advect, diffuse, project) with walls, inlets and outlets. Validate on three cases: a lid-driven cavity against published benchmark velocities, Poiseuille flow in a channel against the analytic parabolic profile, and divergence after projection (which must be near zero). Add buoyancy from body heat and an aerosol scalar released by a coughing occupant. Compute per-occupant cumulative exposure, then infection risk with the Wells-Riley model. Compare ventilation layouts (closed, one window, cross-ventilation, a fan, and seat spacing) at equal cost, reporting risk with uncertainty. Finish with a 3D volume rendering.',
+    deliverableType: '3D aerosol volume rendering plus a validated fluid solver and a risk model',
+    deliverableWhy:
+      'A ranked list of ventilation changes with predicted risk reduction is a genuinely useful output, and the solver validation is what separates it from a pretty smoke demo.',
+    dataSource:
+      'Published lid-driven cavity benchmark data for validation. Room geometry defined by you. Wells-Riley parameters from the published literature, cited.',
+    milestones: [
+      'A 2D Stable Fluids solver, with divergence after projection measured and near zero.',
+      'Validation: lid-driven cavity against benchmark, and Poiseuille against the analytic profile.',
+      'Extension to 3D, with walls, inlets and outlets.',
+      'Buoyancy and an aerosol scalar with a cough source.',
+      'Per-occupant exposure and Wells-Riley risk, with uncertainty.',
+      'Ventilation comparison and 3D volume rendering.',
+    ],
+    validation: [
+      'Velocity divergence after the projection step is below 1e-6 everywhere.',
+      'The Poiseuille profile matches the analytic parabola to within 2% away from the inlet.',
+      'Lid-driven cavity centreline velocities match published benchmark values within 5% at the Reynolds number tested.',
+    ],
+    tools: ['C++ or Julia for the solver', 'Python 3', 'PyVista', 'pytest'],
+    extensions: [
+      'Add droplet sizes with settling, not just a passive scalar.',
+      'Add a HEPA filter unit and compare it with opening a window.',
+      'Optimise seat layout automatically under a risk constraint.',
+    ],
+  },
+  {
+    id: 'n4p4',
+    title: 'Heart Arrhythmia: Spiral Waves and the Shock',
+    stage: 4,
+    domain: 'Cardiac Biophysics',
+    difficulty: 'Advanced',
+    time: '4 weeks',
+    prereqs: ['n4p2'],
+    concepts: {
+      math: [
+        'Reaction-diffusion systems, and why they make patterns',
+        'Stiff reaction terms with operator splitting',
+        'Spiral wave formation and break-up as a dynamical transition',
+      ],
+      physics: [
+        'Excitable media: threshold, refractory period and wave propagation',
+        'Why a wave can re-enter and circle forever (the mechanism of arrhythmia)',
+        'Defibrillation as resetting every cell at once',
+      ],
+      programming: [
+        'Operator splitting: diffusion with a stencil, reaction pointwise',
+        'Working on a 3D mesh or a masked grid shaped like a heart',
+        'A 3D animated surface coloured by membrane voltage',
+      ],
+    },
+    context:
+      'Ventricular fibrillation kills quickly and is caused by electrical waves re-entering the heart muscle instead of sweeping across it once. Cardiac modelling groups simulate exactly these spiral waves to study why they start and how a shock stops them, and the models (FitzHugh-Nagumo at the simple end, Aliev-Panfilov and ten Tusscher at the realistic end) are standard tools in the field.',
+    explain:
+      'Heart muscle is an excitable medium: poke it hard enough and a wave of activation sweeps away, then each patch goes dead for a while before it can fire again. That refractory period is what normally stops the wave coming back. But if a wave hits tissue at the wrong moment, it can curl, and a curl becomes a spiral that spins forever, which is an arrhythmia. You build that in 3D, make a spiral on purpose, watch it break into fibrillation, and then deliver a shock and see whether it stops.',
+    firstWin:
+      'Early win: a spiral wave rotating on your 3D heart surface, from a single badly timed stimulus.',
+    problem:
+      'Implement a reaction-diffusion model of cardiac excitation (start with FitzHugh-Nagumo, then Aliev-Panfilov) using operator splitting: an implicit or explicit diffusion step plus a pointwise reaction step. Validate: a planar wave travels at a measured conduction velocity that matches the published scaling with diffusion coefficient, and a wave fails to propagate below the threshold. Reproduce the refractory period numerically. Create a spiral wave with the standard S1-S2 protocol and measure its period. Push the parameters until the spiral breaks up into multiple wavelets (fibrillation). Apply a defibrillating stimulus and measure the success rate against shock strength and timing. Finish with a 3D animated heart surface.',
+    deliverableType: '3D animated cardiac surface plus a validated reaction-diffusion solver',
+    deliverableWhy:
+      'A defibrillation success curve against shock strength is a real scientific figure, and it is only meaningful if conduction velocity and refractory period are validated first.',
+    dataSource:
+      'Published parameter sets for FitzHugh-Nagumo and Aliev-Panfilov, with published conduction velocity and refractory period values for comparison, all cited.',
+    milestones: [
+      'A 1D excitable medium with a measured conduction velocity and a propagation threshold.',
+      'Operator splitting validated against a fully explicit solution at a small step.',
+      'A 2D spiral wave created with the S1-S2 protocol, with its period measured.',
+      'Spiral break-up into fibrillation, with the parameter boundary identified.',
+      '3D heart-shaped domain, and defibrillation success against strength and timing.',
+      '3D animated voltage surface with the shock visible.',
+    ],
+    validation: [
+      'Conduction velocity scales as sqrt(D) with the diffusion coefficient, within 5%, as theory requires.',
+      'A stimulus below threshold produces no propagating wave, and one just above produces one (the threshold is located to within 2%).',
+      'Operator splitting matches the unsplit explicit solution within 1e-4 at a step where both are stable.',
+    ],
+    tools: ['Julia or C++', 'Python 3', 'PyVista', 'pytest'],
+    extensions: [
+      'Add anisotropy: conduction is faster along muscle fibres.',
+      'Add a scar region and see how it anchors a spiral.',
+      'Use a realistic ten Tusscher cell model and compare.',
+    ],
+  },
+  {
+    id: 'n4p5',
+    title: 'Wildfire Commander',
+    stage: 4,
+    domain: 'Wildfire Science',
+    difficulty: 'Intermediate',
+    time: '3 weeks',
+    prereqs: ['n1p3'],
+    concepts: {
+      math: [
+        'Cellular automata and stochastic spread probabilities',
+        'Ensemble runs: a distribution of fire outcomes, not one fire',
+        'Comparing interventions with confidence intervals',
+      ],
+      physics: [
+        'Rothermel-style spread: fuel, wind and slope',
+        'Why fire runs uphill faster and spots ahead of itself',
+        'Fuel moisture and why the same fire behaves differently at night',
+      ],
+      programming: [
+        'Grid neighbourhoods with wind-weighted and slope-weighted probabilities',
+        'Running hundreds of stochastic simulations and summarising them',
+        'A 3D terrain with the fire front and burned scar',
+      ],
+    },
+    context:
+      'Fire agencies use spread models (FARSITE, FlamMap and the Rothermel model behind them) to place crews, plan firebreaks and order evacuations. Fire seasons are lengthening across the Mediterranean, Australia, California and southern Africa, and the decision of where to cut a break has to be made in hours.',
+    explain:
+      'Fire spreads from cell to cell, faster with the wind, faster uphill, faster in dry fuel, and partly at random. That makes it a cellular automaton, and it makes every single fire different, so you never run it once. You run it five hundred times and get a map of burn probability. Then you decide where to cut firebreaks and where to drop water, and the only honest way to compare two plans is to run both over the same five hundred weather draws.',
+    firstWin:
+      'Early win: fire running up a 3D ridge with the wind, leaving a scar, and stopping at the river.',
+    problem:
+      'Build a cellular automaton fire model over real terrain with fuel, slope and wind effects on spread probability, calibrated so that spread rate matches published Rothermel rates for a few fuel types. Add spotting (embers starting fires ahead of the front) and diurnal fuel moisture. Run 500-member ensembles to produce burn probability maps and a distribution of final burned area. Then evaluate interventions on the same ensemble: firebreak placement, water drops with a limited number of sorties, and early detection. Report mean area saved with confidence intervals, and identify where a break is worth cutting. Finish with a 3D terrain fire animation.',
+    deliverableType: '3D terrain fire animation plus an ensemble intervention study',
+    deliverableWhy:
+      'Burn probability maps and a ranked firebreak recommendation are what an agency uses, and the ensemble is what makes the ranking defensible.',
+    dataSource:
+      'SRTM elevation, a generated or published fuel map, and NASA POWER wind and humidity. Rothermel spread rates from the published literature for calibration.',
+    milestones: [
+      'A spread model on a grid, with a hand-checked small case.',
+      'Wind and slope factors calibrated against published spread rates.',
+      'Spotting and diurnal moisture.',
+      '500-member ensembles with burn probability maps.',
+      'Intervention comparison on identical ensembles, with confidence intervals.',
+      '3D terrain animation of the fire front and scar.',
+    ],
+    validation: [
+      'On flat ground with no wind, the fire front advances at the calibrated rate within 10% of the published Rothermel value for that fuel.',
+      'With spread probability set to 1 and no wind, the burned region is exactly the expected geometric shape.',
+      'Intervention comparisons use the same random seeds for every option, and differences are reported with confidence intervals.',
+    ],
+    tools: ['Python 3', 'NumPy', 'PyVista or Ursina', 'pytest', 'rasterio'],
+    extensions: [
+      'Couple the fire to a simple wind model so the fire makes its own wind.',
+      'Add evacuation: roads, travel time and who gets out (reuses Stage 2).',
+      'Replace hand-placed breaks with reinforcement learning (Stage 5).',
+    ],
+  },
+  {
+    id: 'n4p6',
+    title: 'Groundwater Contamination: The Plume Under the Village',
+    stage: 4,
+    domain: 'Hydrology',
+    difficulty: 'Advanced',
+    time: '3-4 weeks',
+    prereqs: ['n4p1'],
+    concepts: {
+      math: [
+        'Advection-diffusion, and the Peclet number',
+        'Numerical dispersion: when your scheme adds diffusion that is not physical',
+        'Upwinding and flux limiters, and the accuracy-versus-stability trade',
+      ],
+      physics: [
+        "Darcy's law and flow through porous media",
+        'Dispersion and retardation: why a contaminant arrives later and smeared',
+        'Drinking water limits, and dose over years',
+      ],
+      programming: [
+        'Solving a steady pressure field, then transporting on it',
+        'Convergence studies on a problem with an analytic solution',
+        'A 3D aquifer volume with the plume rendered inside it',
+      ],
+    },
+    context:
+      'Nitrate from fertiliser and latrines, and arsenic from geology, make well water unsafe for tens of millions of people, and the Bangladesh arsenic crisis is the best known case. Deciding which wells will be affected and when is a groundwater transport problem, and MODFLOW and MT3D solve exactly these equations for regulators.',
+    explain:
+      'Water moves slowly through sand and rock, and whatever is dissolved in it moves with it, spreading as it goes. So a leaking pit latrine today is a contaminated well in five years, a few hundred metres away. You build the flow field first from Darcy\'s law, then transport the contaminant on it, and you meet the classic numerical trap: the obvious scheme smears the plume much more than physics does, so you cannot tell your own numerical error from real dispersion until you measure it.',
+    firstWin:
+      'Early win: a 3D block of aquifer with your plume creeping out from the source toward the village well.',
+    problem:
+      "Solve the steady groundwater flow equation (Darcy plus mass conservation) on a 3D grid with wells as sinks, validated against the analytic Theis or Thiem solution for a pumped well. Then solve advection-dispersion for a contaminant, validated against the 1D analytic Ogata-Banks solution. Quantify numerical dispersion for upwind and higher-order schemes and show it shrinking with grid refinement. Add retardation and decay. Run a scenario: a latrine or dump as a source, village wells as receptors, and report arrival time and peak concentration at each well against the drinking-water limit. Add parameter uncertainty (permeability) by ensemble. Finish with a 3D plume rendering.",
+    deliverableType: '3D aquifer plume rendering plus a validated transport model',
+    deliverableWhy:
+      'Arrival time and peak concentration at each well, with uncertainty, is the decision-relevant output, and it is worthless unless numerical dispersion has been separated from physical dispersion.',
+    dataSource:
+      'Analytic solutions (Thiem, Ogata-Banks) for validation. Aquifer properties from published tables; geometry defined by you.',
+    milestones: [
+      'Steady flow with a pumped well, validated against the analytic drawdown solution.',
+      '1D transport validated against the Ogata-Banks analytic solution.',
+      'Numerical dispersion quantified for two schemes, with a refinement study.',
+      '3D transport with retardation and decay.',
+      'A contamination scenario with arrival times and peak concentrations at wells.',
+      'Permeability ensemble for uncertainty, plus the 3D plume rendering.',
+    ],
+    validation: [
+      'Steady drawdown around a pumped well matches the Thiem solution to within 2% away from the well bore.',
+      '1D transport matches Ogata-Banks to within 2% at three times and three distances.',
+      'Numerical dispersion is measured and reported separately from the physical dispersivity, and falls with grid refinement at the expected rate.',
+    ],
+    tools: ['Python 3', 'NumPy', 'SciPy sparse', 'PyVista', 'pytest'],
+    extensions: [
+      'Add density-driven flow (saltwater intrusion in a coastal aquifer).',
+      'Invert for the source location from well measurements.',
+      'Optimise where to drill a safe new borehole.',
+    ],
+  },
+
+  /* ============================================================ STAGE 5 - HPC and Machine Learning */
+  {
+    id: 'n5p1',
+    title: 'Galaxy Collision: A Billion Years in an Afternoon',
+    stage: 5,
+    domain: 'Astrophysics',
+    difficulty: 'Advanced',
+    time: '4-5 weeks',
+    prereqs: ['n3p1'],
+    concepts: {
+      math: [
+        'The N-body problem, and why O(N^2) is a wall',
+        'Multipole approximation: treating a distant cluster as one mass',
+        'Energy conservation as the measure of a long simulation\'s honesty',
+      ],
+      physics: [
+        'Gravitational dynamics of collisionless systems',
+        'Tidal tails and dynamical friction in galaxy mergers',
+        'Dark matter haloes, and how simulations test them against observed rotation',
+      ],
+      programming: [
+        'Octrees: building, traversing and the opening-angle criterion',
+        'Profiling, then threads, then SIMD, then GPU, with measured speedups at each step',
+        'Rendering a million particles interactively',
+      ],
+    },
+    context:
+      'The Milky Way and Andromeda will merge in a few billion years, and the way we know is simulations of exactly this kind. Cosmological N-body codes (GADGET and its successors) are also the main tool for testing dark matter models against the observed structure of the universe, and the Barnes-Hut octree is the algorithm that made them possible.',
+    explain:
+      'Every star pulls on every other star, so a million stars means a trillion pairs per step, which is hopeless. The trick is that a distant cluster of stars pulls almost exactly like a single mass at its centre, so you build a tree of the sky and lump distant things together. That one idea turns an impossible calculation into an afternoon. Then you make it fast for real: profile it, thread it, and move the force loop to the GPU, measuring the speedup at every step, because unmeasured optimisation is just belief.',
+    firstWin:
+      'Early win: two 3D galaxies passing through each other and pulling out tidal tails, with your own octree doing the work.',
+    problem:
+      'Implement direct-summation N-body with a leapfrog integrator in C++, verified against your Stage 3 solver on a two-body orbit. Then implement a Barnes-Hut octree and verify its forces against direct summation to within a stated tolerance as a function of the opening angle. Profile and report where the time goes. Optimise in stages: memory layout, OpenMP threads, SIMD, and a GPU kernel, with a measured speedup and a verified identical result at each stage. Run a galaxy merger with a disc plus a dark matter halo, and show energy conservation over the run. Produce rotation curves with and without the halo and compare with published observed curves. Finish with an interactive 3D particle render.',
+    deliverableType: '3D interactive particle viewer plus a profiled, parallel C++ N-body code',
+    deliverableWhy:
+      'The speedup table with verified-identical results is the HPC deliverable, and the rotation curve comparison is the science one. The merger animation is what makes people look.',
+    dataSource:
+      'Self-generated initial conditions (Plummer and exponential disc models). Published galaxy rotation curves for comparison.',
+    milestones: [
+      'Direct N-body with leapfrog in C++, verified on a two-body orbit against Stage 3.',
+      'A Barnes-Hut octree, with force error against opening angle measured.',
+      'A profiling report showing where the time actually goes.',
+      'Optimisation stages (layout, threads, SIMD, GPU) with measured speedups and identical results.',
+      'A galaxy merger with a halo, energy conservation reported.',
+      'Rotation curves compared with observations, and the 3D viewer.',
+    ],
+    validation: [
+      'Barnes-Hut forces agree with direct summation to within 0.1% for an opening angle of 0.3, and the error grows as the angle grows (the trade-off is plotted, not assumed).',
+      'Every optimisation stage produces particle positions identical to the reference within floating-point tolerance after 100 steps.',
+      'Total energy drifts by less than 0.1% over the full merger run with the chosen step size.',
+    ],
+    tools: ['C++', 'OpenMP', 'CUDA or OpenCL', 'Python 3', 'VisPy or ParaView'],
+    extensions: [
+      'Add a tree-code timestep hierarchy (different steps for different particles).',
+      'Compare a modified-gravity force law with the dark matter halo on the same rotation curve.',
+      'Scale to multiple nodes with MPI.',
+    ],
+  },
+  {
+    id: 'n5p2',
+    title: 'Drug Docking for Malaria and TB',
+    stage: 5,
+    domain: 'Computational Chemistry',
+    difficulty: 'Advanced',
+    time: '4-5 weeks',
+    prereqs: ['n5p1'],
+    concepts: {
+      math: [
+        'Global optimisation in many dimensions (position, orientation, torsions)',
+        'Boltzmann statistics and why the lowest energy is not the whole story',
+        'Scoring functions, and fitting one to measured binding data',
+      ],
+      physics: [
+        'Molecular force fields: bonded terms, Lennard-Jones and electrostatics',
+        'Molecular dynamics and the equipartition theorem as a correctness test',
+        'Binding free energy, and why entropy matters',
+      ],
+      programming: [
+        'Neighbour lists and periodic boundaries in a particle code',
+        'Parsing molecular file formats and handling real chemistry data',
+        'A 3D molecular viewer with the ligand docking into the pocket',
+      ],
+    },
+    context:
+      'Virtual screening is the first filter in modern drug discovery, and open projects such as Open Source Malaria and the TB Drug Accelerator rely on it to narrow millions of compounds to a few hundred worth synthesising. Artemisinin resistance in malaria and multidrug-resistant TB both make new compounds urgent.',
+    explain:
+      'A drug works by fitting into a pocket on a protein and sticking there. Finding whether a molecule fits is a search over how to position, rotate and bend it, scored by an energy function built from physics: atoms repel when too close, attract a little when near, and charges pull or push. You write the force field and a molecular dynamics engine, test it against thermodynamics, then search for the best fit. The last step is honest evaluation: rank known binders against known non-binders and see whether your score can tell them apart.',
+    firstWin:
+      'Early win: a 3D ligand rotating into a protein pocket and locking in as your score drops.',
+    problem:
+      'Implement a molecular dynamics engine in C++ with Lennard-Jones and Coulomb interactions, neighbour lists and periodic boundaries. Validate: energy conservation in a microcanonical run, the equipartition theorem (temperature from kinetic energy), and the Lennard-Jones equation of state against published values. Then implement a docking search: rigid-body plus torsional degrees of freedom, with an optimiser (simulated annealing or a genetic algorithm), scored by your force field plus a desolvation term. Evaluate on a benchmark set of known binders and decoys for a malaria or TB target, and report enrichment (how much better than random your ranking is), plus a comparison against AutoDock Vina as a baseline. Finish with a 3D molecular viewer.',
+    deliverableType: '3D molecular docking viewer plus a C++ MD engine and a scored screen',
+    deliverableWhy:
+      'An enrichment curve against a public benchmark, with a standard tool as the baseline, is how this work is judged in the field, and it is a strong portfolio item.',
+    dataSource:
+      'Protein structures from the Protein Data Bank and a public benchmark set (DUD-E style) of actives and decoys. Published Lennard-Jones equation of state values for validation.',
+    milestones: [
+      'Lennard-Jones MD in C++ with energy conservation and equipartition verified.',
+      'Neighbour lists and periodic boundaries, with a measured speedup and identical energies.',
+      'Equation of state compared with published values.',
+      'A docking search over position, orientation and torsions.',
+      'Benchmark evaluation: enrichment against decoys, with Vina as a baseline.',
+      '3D molecular viewer of the best poses.',
+    ],
+    validation: [
+      'Total energy in a microcanonical MD run drifts by under 0.1% over 100,000 steps.',
+      'Temperature computed from kinetic energy matches the equipartition prediction within statistical error.',
+      'Pressure and energy for the Lennard-Jones fluid match published equation-of-state values within 5% at two state points.',
+    ],
+    tools: ['C++', 'Python 3', 'NumPy', 'PyVista or NGLView', 'RDKit', 'pytest'],
+    extensions: [
+      'Add flexible receptor side chains.',
+      'Train a machine-learned scoring function and compare with the physics score.',
+      'Run a free-energy perturbation calculation for a pair of close analogues.',
+    ],
+  },
+  {
+    id: 'n5p3',
+    title: 'Neural Surrogate: A Warning Faster Than the Wave',
+    stage: 5,
+    domain: 'Scientific Machine Learning',
+    difficulty: 'Advanced',
+    time: '4 weeks',
+    prereqs: ['n4p1', 'n4p2'],
+    concepts: {
+      math: [
+        'Backpropagation derived and implemented by hand',
+        'Generalisation: training, validation and test, and what overfitting looks like',
+        'Error metrics for fields, not just numbers',
+      ],
+      physics: [
+        'Why a surrogate can be fast: the solution space is far smaller than the grid',
+        'Where surrogates fail: outside the training distribution',
+        'Physics-informed losses: penalising a prediction that breaks conservation',
+      ],
+      programming: [
+        'A neural network from scratch in NumPy, then the same thing in PyTorch',
+        'Generating a training set from your own simulations, at scale',
+        'A 3D side-by-side viewer: simulation against surrogate, with the error field',
+      ],
+    },
+    context:
+      'A tsunami warning that takes twenty minutes to compute is useless for a coast forty minutes away, so operational centres precompute scenario databases. Replacing that with a trained surrogate is an active research area, and the same pattern (train a network on an expensive simulator, then use it in real time) now appears in weather, materials and reservoir modelling.',
+    explain:
+      'Your Stage 4 solver is accurate and slow. For a warning you need an answer in a second, so you train a network to imitate the solver: feed it the source parameters, ask it for the wave field. The lesson that makes this real science rather than a demo is honesty about where the surrogate fails. It will do well on sources like the ones it saw and badly on ones it did not, so you measure that boundary deliberately instead of hoping nobody notices.',
+    firstWin:
+      'Early win: your hand-written network, no libraries, learning a known function and matching the analytic derivative of its own loss.',
+    problem:
+      'Implement a neural network from scratch in NumPy: forward pass, backpropagation, and gradient checking against finite differences. Reproduce the same model in PyTorch and confirm identical gradients. Generate a training set from your Stage 4 tsunami or earthquake solver (hundreds to thousands of runs with varied source parameters). Train a surrogate mapping source parameters to arrival times and peak amplitudes, with proper train/validation/test splits. Report speedup against the solver and accuracy on the held-out test set. Then test extrapolation deliberately: sources outside the training range, and report the degradation honestly. Add a physics-informed loss term and measure whether it helps. Finish with a 3D side-by-side viewer with an error field.',
+    deliverableType: '3D side-by-side viewer plus a from-scratch network and a trained surrogate',
+    deliverableWhy:
+      'The deliverable is an accuracy-versus-speedup result on held-out data plus a documented failure region, which is exactly what a referee would ask for.',
+    dataSource:
+      'Your own Stage 4 solver output, with the generation script and seeds saved so the dataset is reproducible.',
+    milestones: [
+      'A from-scratch network with gradient checking against finite differences.',
+      'The PyTorch equivalent, with gradients matching the hand-written version.',
+      'A reproducible training set generated from the Stage 4 solver.',
+      'A trained surrogate with train/validation/test splits and a speedup measurement.',
+      'A deliberate extrapolation study showing where the surrogate fails.',
+      'A physics-informed loss comparison, and the 3D side-by-side viewer.',
+    ],
+    validation: [
+      'Hand-computed gradients match finite differences to within 1e-6 for every layer.',
+      'PyTorch and NumPy implementations give the same loss and gradients to within 1e-6 on identical weights and inputs.',
+      'Test-set error is reported on data never used in training or model selection, and the extrapolation error is reported separately.',
+    ],
+    tools: ['Python 3', 'NumPy', 'PyTorch', 'PyVista', 'pytest'],
+    extensions: [
+      'Try a Fourier neural operator and compare with the plain network.',
+      'Use active learning: let the network ask for the simulations it needs most.',
+      'Quantify predictive uncertainty with an ensemble of networks.',
+    ],
+  },
+  {
+    id: 'n5p4',
+    title: 'Cassava Doctor: Diagnosing a Leaf',
+    stage: 5,
+    domain: 'Agricultural AI',
+    difficulty: 'Intermediate',
+    time: '3-4 weeks',
+    prereqs: ['n5p3'],
+    concepts: {
+      math: [
+        'Convolution as an operation, and what a learned filter is',
+        'Cross-entropy, class imbalance and why accuracy is a misleading metric',
+        'Confidence calibration: a model that says 90% should be right 90% of the time',
+      ],
+      physics: [
+        'Image formation: light, colour and why the same leaf looks different at noon',
+        'Spectral signatures of plant stress (the link to vegetation indices)',
+        'Why a model can learn the background instead of the disease',
+      ],
+      programming: [
+        'A convolution implemented by hand, then the library version',
+        'Data augmentation, splits by field rather than by photo, and leakage',
+        'Grad-CAM heat maps rendered over the leaf',
+      ],
+    },
+    context:
+      'Cassava feeds hundreds of millions of people, and cassava mosaic and brown streak disease cause large losses across Africa. Makerere University in Uganda collected and published a large labelled dataset of smallholder cassava leaf photos precisely so that models like this could be built, and extension services need diagnosis at the point of the field, not the lab.',
+    explain:
+      'You train a network to look at a photo of a leaf and name the disease. The part that separates a real result from a demo is proving the model looks at the disease rather than at the soil, the shadow, or the photographer\'s thumb. So you make the model show you where it looked, you split the data by field so the same field is never in both training and test, and you report the metrics that matter when classes are uneven.',
+    firstWin:
+      'Early win: your hand-written convolution producing exactly the same output as the library version on a test image.',
+    problem:
+      'Implement 2D convolution and pooling by hand and verify against PyTorch. Build a small CNN and train it on the public cassava leaf dataset with augmentation. Split by field or session, not randomly by photo, and explain why. Report per-class precision, recall and a confusion matrix, not just accuracy, and calibrate the confidence. Produce Grad-CAM heat maps and audit a sample of them: how often is the model looking at the lesion? Compare against a transfer-learning baseline (a pretrained backbone) and against a trivial majority-class baseline. Test robustness: brightness, blur and a photo of a different crop entirely, and report what the model does when it should say "I do not know".',
+    deliverableType: '3D or overlay leaf viewer with Grad-CAM, plus a trained and audited classifier',
+    deliverableWhy:
+      'The audited Grad-CAM sample and the field-wise split are what make this credible; a number on a random split would not be.',
+    dataSource:
+      'The public cassava leaf disease dataset (Makerere University, Uganda), with the license and citation recorded in the report.',
+    milestones: [
+      'Hand-written convolution and pooling, matching PyTorch exactly.',
+      'A small CNN trained with augmentation, on a field-wise split.',
+      'Per-class metrics, a confusion matrix and confidence calibration.',
+      'Grad-CAM maps, with an audit of where the model looks.',
+      'Baselines: majority class and transfer learning, compared fairly.',
+      'A robustness and out-of-distribution test, with an abstain option.',
+    ],
+    validation: [
+      'Hand-written convolution output matches torch.nn.functional.conv2d to within 1e-6.',
+      'No field or photo session appears in both the training and test sets, and this is checked programmatically.',
+      'Reported metrics include per-class recall, and the majority-class baseline is reported alongside, so the improvement is visible.',
+    ],
+    tools: ['Python 3', 'NumPy', 'PyTorch', 'OpenCV', 'pytest'],
+    extensions: [
+      'Shrink the model for a phone and measure the accuracy you lose.',
+      'Add a severity score, not just a class.',
+      'Test on photos you take yourself and report the drop.',
+    ],
+  },
+  {
+    id: 'n5p5',
+    title: 'AI Pilot: Landing the Booster',
+    stage: 5,
+    domain: 'Control and Reinforcement Learning',
+    difficulty: 'Advanced',
+    time: '4 weeks',
+    prereqs: ['n3p1', 'n5p3'],
+    concepts: {
+      math: [
+        'Optimal control and the suicide-burn calculation',
+        'Markov decision processes, value and policy',
+        'Policy gradients, and why the reward shape decides the behaviour',
+      ],
+      physics: [
+        '2D rocket dynamics with variable mass and gimballed thrust',
+        'Stopping distance: v^2 / (2a), and the burn height it implies',
+        'PD control, and why a controller with no damping oscillates',
+      ],
+      programming: [
+        'Building a Gymnasium environment with an honest reward',
+        'Training, evaluating and seeding reinforcement learning runs properly',
+        'A 3D landing viewer with thrust vector and fuel gauge',
+      ],
+    },
+    context:
+      'Reusable boosters changed launch economics, and the landing is a real-time optimal control problem solved onboard. The academic version (convex guidance, then learned policies) is active research, and the lesson about reward design is the central practical lesson of applied reinforcement learning.',
+    explain:
+      'A booster falls, and it must arrive at the pad with almost no speed left, having spent as little fuel as possible. You compute the classical answer first, the burn height from the stopping distance, and you build a PD controller that does the job, because you need a baseline that is not a neural network. Then you let an agent learn it, and you find out the hard way that the reward you wrote is not the reward you meant: it will hover forever, or crash softly, or spend all its fuel, until the reward says what you actually want.',
+    firstWin:
+      'Early win: your hand-computed burn height landing the rocket in 3D with fuel to spare, before any AI is involved.',
+    problem:
+      'Build a 2D (then 3D) rocket landing simulator with variable mass, gimballed thrust and a fuel limit. Validate against hand calculations: the suicide-burn height for a given drop, and the analytic touchdown speed for a constant-thrust burn. Implement a PD controller baseline and tune it, reporting landing success rate and fuel used. Then wrap the simulator as a Gymnasium environment and train a policy with PPO. Compare against the PD baseline on identical seeded scenarios: success rate, fuel, and touchdown speed. Run a reward-design study: at least three reward functions, with the resulting behaviours described honestly (including the degenerate ones). Test on wind and mass variation never seen in training. Finish with a 3D landing viewer.',
+    deliverableType: '3D landing viewer plus a validated simulator, a PD baseline and a trained policy',
+    deliverableWhy:
+      'Beating a tuned classical controller on unseen conditions is the only claim worth making, and the reward-design study is the part that shows you understand what you built.',
+    dataSource:
+      'Self-generated, with physics checked against hand calculations and published thrust-to-weight figures.',
+    milestones: [
+      'A rocket simulator with variable mass, validated against hand calculations.',
+      'The suicide-burn height computed correctly for the given drop height (not the textbook value for a different speed).',
+      'A tuned PD controller baseline with a measured success rate.',
+      'A Gymnasium environment with a documented reward.',
+      'PPO training, compared against PD on identical seeds.',
+      'A reward-design study and an unseen-conditions test, plus the 3D viewer.',
+    ],
+    validation: [
+      'With constant thrust and no gimbal, the simulated touchdown speed matches the analytic result to within 1e-6.',
+      'The burn height derived for a 1,000 m drop at thrust-to-weight 3 is computed from the correct condition (fall speed equals stopping speed), not copied from a 140 m/s case, and is verified by simulation.',
+      'The trained policy and the PD baseline are compared on the same 200 seeded scenarios, including wind and mass variations absent from training.',
+    ],
+    tools: ['Python 3', 'NumPy', 'Gymnasium', 'Stable-Baselines3', 'Ursina', 'pytest'],
+    extensions: [
+      'Add a convex guidance solver and compare all three controllers.',
+      'Add sensor noise and delay, and see which controller degrades more gracefully.',
+      'Land on a moving barge.',
+    ],
+  },
+  {
+    id: 'n5p6',
+    title: 'Flood Rescue Drones',
+    stage: 5,
+    domain: 'Disaster Response',
+    difficulty: 'Advanced',
+    time: '4 weeks',
+    prereqs: ['n4p1', 'n5p5'],
+    concepts: {
+      math: [
+        'Search theory: probability of detection and optimal effort allocation',
+        'Neuroevolution: evolving a controller without gradients',
+        'Multi-agent credit assignment: who deserves the reward',
+      ],
+      physics: [
+        'Shallow-water flooding over real terrain',
+        'Sensor footprint and detection probability against altitude',
+        'Energy limits: battery against search area',
+      ],
+      programming: [
+        'Coupling two simulations (water and agents) with consistent time steps',
+        'Evolving a population of neural controllers, with held-out evaluation',
+        'A 3D flood scene with drones, water level and found survivors',
+      ],
+    },
+    context:
+      'Floods are the most frequent natural disaster worldwide, and search time decides survival. Drone search is used in real operations, and the allocation of limited search effort over a changing flood is a genuinely hard decision problem that classical search theory addresses only partially.',
+    explain:
+      'Water is rising over a real landscape and people are stranded on high ground that is shrinking. You have a few drones with limited battery and a camera that sees better low and covers more high. You evolve a team of controllers that decides where to look, and the water keeps moving while they do it, which is what makes it hard. The honest test is a flood and a survivor distribution the team never trained on.',
+    firstWin:
+      'Early win: your 3D flood rising over terrain, with islands of dry land appearing where people would actually be.',
+    problem:
+      'Couple your Stage 4 shallow-water solver (or a simplified version) to a multi-agent drone simulation. Model detection probability as a function of altitude and water state. Implement a classical baseline: greedy highest-probability search and a lawnmower sweep. Then evolve neural controllers for a drone team by neuroevolution, with fitness based on survivors found within a time limit, evaluated on multiple flood scenarios per generation. Select the champion on held-out scenarios, then test on a terrain and survivor distribution never seen. Report survivors found against time for every method with confidence intervals, and analyse what the evolved team does differently. Finish with a 3D flood and search viewer.',
+    deliverableType: '3D flood search viewer plus an evolved multi-agent controller and baselines',
+    deliverableWhy:
+      'Survivors-found-against-time curves against classical baselines, on unseen terrain, is the result; the 3D view is how you see the team\'s strategy.',
+    dataSource:
+      'Real elevation data for the terrain. Flooding from your own solver; survivor locations generated from terrain-based rules, with the generator held out from training.',
+    milestones: [
+      'A flood simulation over real terrain, with dry-land islands identified over time.',
+      'A detection model with a tested altitude trade-off.',
+      'Classical baselines: greedy and sweep, scored.',
+      'Neuroevolution of a drone team, with multi-scenario fitness.',
+      'Champion selection on held-out scenarios and a test on unseen terrain.',
+      '3D viewer and the survivors-against-time comparison.',
+    ],
+    validation: [
+      'With detection probability 1 and unlimited battery, every method finds all survivors, which confirms the scoring harness is not the bottleneck.',
+      'The evolved champion is selected on scenarios excluded from fitness evaluation, and the final number is from terrain never used in training or selection.',
+      'All methods are compared on identical seeds, with confidence intervals reported.',
+    ],
+    tools: ['Python 3', 'NumPy', 'PyVista or Ursina', 'pytest'],
+    extensions: [
+      'Add communication limits between drones.',
+      'Add a ground rescue team with travel time over flooded roads.',
+      'Compare neuroevolution with multi-agent reinforcement learning.',
+    ],
+  },
+  {
+    id: 'n5p7',
+    title: 'Drought Early Warning from Space',
+    stage: 5,
+    domain: 'Climate Services',
+    difficulty: 'Advanced',
+    time: '4 weeks',
+    prereqs: ['n5p3'],
+    concepts: {
+      math: [
+        'Time series: autocorrelation, seasonality and trend',
+        'Forecast skill scores, and why a persistence baseline is the bar to beat',
+        'Probabilistic forecasts and proper scoring rules',
+      ],
+      physics: [
+        'The water balance: rainfall, evapotranspiration and soil moisture',
+        'Vegetation response lag: why greenness follows rain by weeks',
+        'Teleconnections: why ENSO carries information months ahead',
+      ],
+      programming: [
+        'Satellite and reanalysis data pipelines, with cloud masking and gap filling',
+        'Strict temporal splits, and the leakage that ruins climate ML',
+        'A 3D animated map of a region greening and browning',
+      ],
+    },
+    context:
+      'FEWS NET and the IGAD Climate Prediction and Applications Centre issue drought warnings that trigger food aid months before a famine, and the 2011 Horn of Africa famine is the case that showed what a late warning costs. Forecasts combine satellite vegetation indices, rainfall and sea surface temperature indices, which is the dataset you work with.',
+    explain:
+      'Satellites measure how green the land is, every few days, for forty years. Rain comes first, greenness follows weeks later, and the ocean carries a hint of the rain months ahead. You build a forecast from that, and the discipline is entirely in the evaluation: you must never let the model see the future, not even indirectly through a normalisation computed over all years, and you must beat the dumbest useful baseline, which is assuming next month looks like this month.',
+    firstWin:
+      'Early win: a 3D animated map of East Africa greening and browning through the seasons, from real satellite data.',
+    problem:
+      'Build a data pipeline for a vegetation index (NDVI from MODIS or similar), rainfall (CHIRPS or NASA POWER) and an ENSO index for an East African region. Handle clouds and gaps explicitly. Compute drought indicators (standardised precipitation index and a vegetation condition index) and validate them against published drought years. Forecast the indicator 1, 2 and 3 months ahead with three models: persistence, a linear regression with lags, and a neural network, all with strictly temporal splits (train on early years, test on later years only). Report skill against persistence with confidence intervals, and a probabilistic forecast scored with a proper scoring rule. Check for leakage explicitly. Finish with a 3D animated map and a forecast dashboard.',
+    deliverableType: '3D animated regional map plus a validated forecasting pipeline',
+    deliverableWhy:
+      'Skill against a persistence baseline on years the model never saw is the only forecast claim worth making, and the leakage check is what makes it trustworthy.',
+    dataSource:
+      'MODIS or AVHRR NDVI, CHIRPS or NASA POWER rainfall, and a published ENSO index. Known drought years from published sources for indicator validation.',
+    milestones: [
+      'A reproducible data pipeline with cloud masking and gap filling.',
+      'Drought indicators computed and validated against published drought years.',
+      'Strictly temporal train/test splits, with a programmatic leakage check.',
+      'Three forecast models at 1, 2 and 3 months, with skill against persistence.',
+      'Probabilistic forecasts with a proper scoring rule.',
+      '3D animated map and a forecast dashboard.',
+    ],
+    validation: [
+      'Normalisation statistics are computed on training years only, and a test asserts no test-period data enters them.',
+      'The persistence baseline is reported alongside every model, and improvements are given with confidence intervals.',
+      'The computed drought indicators flag the known major drought years in the region, which is checked against published sources.',
+    ],
+    tools: ['Python 3', 'NumPy', 'xarray', 'PyTorch', 'PyVista', 'pytest'],
+    extensions: [
+      'Add soil moisture from SMAP and see whether skill improves.',
+      'Forecast at the district level and check where the model is worst.',
+      'Link the forecast to a simple crop model to estimate yield loss.',
+    ],
+  },
+
+  /* ============================================================ STAGE 6 - Research Preparation */
+  {
+    id: 'n6p1',
+    title: 'Reproduce a Published Result',
+    stage: 6,
+    domain: 'Research Practice',
+    difficulty: 'Advanced',
+    time: '3-4 weeks',
+    prereqs: ['n5p3'],
+    concepts: {
+      math: ['Reading methods sections precisely enough to implement them', 'Identifying the figure that is the paper\'s actual claim', 'Quantifying agreement rather than eyeballing it'],
+      physics: ['Whatever the chosen paper needs, read from the paper rather than from memory'],
+      programming: ['Reproducible environments, pinned versions and seeds', 'Writing code from a methods description, not from an existing repository', 'Publishing a reproduction report with the gaps named'],
+    },
+    context:
+      'Reproducibility is the currency of computational science: a result nobody can rerun is a claim, not a finding. Journals increasingly require code and data, and funders require reproducibility statements. Reproducing someone else\'s figure, including the parts their methods section left out, is the single best preparation for doing your own research.',
+    explain:
+      'Pick a paper connected to one of your projects and reproduce one figure from it, working from the methods section, not from their code. You will find the gaps: a parameter never stated, a boundary condition implied, an initial condition that matters. You document every gap and what you assumed, and you report how close you got, numerically. This is what referees do, and it is what makes a master\'s application credible.',
+    firstWin:
+      'Early win: your version of the paper\'s figure next to theirs, with the differences visible and explained.',
+    problem:
+      'Choose a published computational paper related to one of your projects. Implement the method from the paper\'s description alone. Reproduce one key figure and compare quantitatively (not visually) against the published values, digitising the figure if necessary. Document every ambiguity in the methods and the assumption you made for each. Report where you agree, where you do not, and your best explanation for the differences. Pin your environment, fix your seeds, and publish the reproduction so someone else can rerun it.',
+    deliverableType: 'A reproduction report with code, data and a quantitative comparison',
+    deliverableWhy:
+      'A reproduction with named gaps is a real contribution, and it is a stronger portfolio item than another simulation, because it shows judgement rather than just coding.',
+    dataSource: 'The chosen paper and its data if available; digitised figure values if not.',
+    milestones: [
+      'Paper chosen, with the target figure and the claim it supports identified.',
+      'The method implemented from the text alone, with every ambiguity logged.',
+      'A quantitative comparison with the published values.',
+      'An explanation of the differences, tested where possible.',
+      'A pinned, seeded, rerunnable environment.',
+      'A published reproduction report.',
+    ],
+    validation: [
+      'The comparison is numerical, with a stated metric and tolerance, rather than a visual impression.',
+      'Every assumption not stated in the paper is listed, and the sensitivity of the result to the most important ones is tested.',
+      'A second person (or a fresh container) can rerun the reproduction from the repository alone.',
+    ],
+    tools: ['Whatever the paper requires', 'Docker or a pinned environment', 'Git'],
+    extensions: [
+      'Extend the paper\'s result to a case they did not try.',
+      'Contact the authors about a genuine ambiguity.',
+      'Submit the reproduction to a reproducibility venue (ReScience and similar).',
+    ],
+  },
+  {
+    id: 'n6p2',
+    title: 'Uncertainty and Sensitivity of Your Own Model',
+    stage: 6,
+    domain: 'Research Practice',
+    difficulty: 'Advanced',
+    time: '3 weeks',
+    prereqs: ['n6p1'],
+    concepts: {
+      math: ['Monte Carlo and Latin hypercube sampling of parameter space', 'Variance-based sensitivity (Sobol indices) and what first-order and total effects mean', 'Confidence and credible intervals on a model output'],
+      physics: ['Which parameters a physical model is genuinely sensitive to, and why'],
+      programming: ['Running hundreds to thousands of model evaluations efficiently', 'Storing and analysing ensemble output', 'Plots that show uncertainty rather than hiding it'],
+    },
+    context:
+      'A model result without an uncertainty estimate cannot be used for a decision, and sensitivity analysis is how a modeller finds out which measurements would be worth making. Every serious computational paper now carries this analysis, and reviewers ask for it when it is missing.',
+    explain:
+      'Take one of your own models and stop asking what it predicts. Ask instead how much that prediction would change if every input were as uncertain as it really is. You sample the parameters, run the model hundreds of times, and get a distribution instead of a number. Then you ask which input is responsible for the spread, because that tells you what to measure next, and that is a research finding in itself.',
+    firstWin:
+      'Early win: your model\'s single prediction replaced by a shaded uncertainty band that is honest about what you do not know.',
+    problem:
+      'Pick one of your own models (cholera, tsunami, superbug or drought are good candidates). Define a defensible uncertainty range for every parameter, citing sources. Run a Monte Carlo or Latin hypercube ensemble and report the output distribution with intervals. Compute variance-based sensitivity indices (first-order and total) and rank the parameters, being explicit that the ranking depends on the ranges chosen. Identify which parameter, if measured better, would most reduce output uncertainty. If the model is expensive, use your Stage 5 surrogate and report the extra error that introduces. Publish the analysis with all ranges and seeds.',
+    deliverableType: 'An uncertainty and sensitivity report with ensemble code and figures',
+    deliverableWhy:
+      'This is the section of a paper that reviewers trust a modeller by, and it converts one of your existing projects into a research-grade result.',
+    dataSource: 'Your own model, with parameter ranges from published literature, each one cited.',
+    milestones: [
+      'Parameter ranges defined and cited for every input.',
+      'A sampling design (Monte Carlo and Latin hypercube) with convergence checked.',
+      'Output distributions with intervals.',
+      'Sobol first-order and total indices, with the range-dependence stated.',
+      'A measurement recommendation: which parameter to pin down first.',
+      'A published, seeded analysis.',
+    ],
+    validation: [
+      'Sensitivity indices are shown to be converged: they change by less than a stated tolerance when the sample size is doubled.',
+      'First-order indices sum to no more than one, and the gap to the total indices is interpreted as interaction, not ignored.',
+      'The reported ranking is accompanied by the parameter ranges used, so another modeller can see why it came out that way.',
+    ],
+    tools: ['Python 3', 'SALib', 'NumPy', 'Matplotlib', 'pytest'],
+    extensions: [
+      'Calibrate the model with Bayesian inference and compare the posterior with your assumed ranges.',
+      'Use the surrogate to run a much larger ensemble and check the extra error.',
+      'Do a value-of-information calculation for the measurement you recommend.',
+    ],
+  },
+  {
+    id: 'n6p3',
+    title: 'Research Proposal and Pilot Study',
+    stage: 6,
+    domain: 'Research Practice',
+    difficulty: 'Advanced',
+    time: '3-4 weeks',
+    prereqs: ['n6p2'],
+    concepts: {
+      math: ['Framing a question that a computation can actually answer', 'Designing an experiment with a null result that would be informative'],
+      physics: ['The science of your chosen area, read from the literature'],
+      programming: ['A pilot implementation that tests feasibility before you commit months', 'Version control, data management and a project plan'],
+    },
+    context:
+      'Master\'s and doctoral applications are judged on whether you can pose a question, not only answer one. A proposal with a working pilot behind it is far stronger than a proposal alone, and the pilot is what tells you whether the question is tractable.',
+    explain:
+      'Write the proposal you would send with a master\'s application: a question nobody has answered, why it matters, what you would compute, what result would count as an answer, and what would count as a failure. Then build the smallest version that tests whether it is feasible. The pilot usually changes the proposal, which is the point.',
+    firstWin:
+      'Early win: a one-page proposal and a figure from your pilot that shows the question is answerable.',
+    problem:
+      'Write a research proposal: background with a real literature review, a specific question, a method, a work plan with milestones, and the criteria that would make the result publishable or the question answered negatively. Then implement a pilot: the smallest computation that tests feasibility, with a result and an honest assessment of what it showed. Revise the proposal in light of the pilot, and state what you learned. Include a data management and reproducibility plan.',
+    deliverableType: 'A research proposal plus a pilot study with code and results',
+    deliverableWhy:
+      'This is the document that supports a master\'s application, and the pilot is the evidence that the proposal is not just ambition.',
+    dataSource: 'The literature for your chosen question, plus whatever the pilot needs.',
+    milestones: [
+      'A literature review that establishes what is already known.',
+      'A specific, answerable question with success and failure criteria.',
+      'A method and a work plan with milestones.',
+      'A pilot implementation and its result.',
+      'A revised proposal, with what the pilot changed stated explicitly.',
+      'A data management and reproducibility plan.',
+    ],
+    validation: [
+      'The question is specific enough that someone else could tell whether it had been answered.',
+      'The pilot produces a result, including a negative one, and the proposal is revised in response rather than left unchanged.',
+      'Every claim about what is already known is supported by a citation.',
+    ],
+    tools: ['Zotero or similar', 'LaTeX or Markdown', 'Git', 'whatever the pilot needs'],
+    extensions: [
+      'Send the proposal to a researcher in the field for comment.',
+      'Turn the pilot into a workshop paper or a preprint.',
+      'Apply for compute time on a national or regional HPC facility.',
+    ],
+  },
+];

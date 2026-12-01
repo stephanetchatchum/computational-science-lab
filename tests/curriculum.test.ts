@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGES, GUIDES, GUIDES_2D, ORIGINAL_IDS, buildProjects, defaultApprovals, hasCycle, milestonesFor, revisionsFor, stageWorkload, weeks, type Approvals } from '../src/content/curriculum';
+import { STAGES, GUIDES, GUIDES_2D, ORIGINAL_IDS, buildArchivedProjects as buildProjects, defaultApprovals, hasCycle, milestonesFor, revisionsFor, stageWorkload, weeks, type Approvals } from '../src/content/curriculum';
 import { AUDIT_ITEMS, DEMOTIONS, NEW_PROJECTS, REVISED_ORDER, REVISIONS, FINDINGS } from '../src/content/audit';
 import { HERO_VIZ, STEP_VIZ, LAB, setupStepsData, setupPageHTML, guideMarkdown } from '../src/content/legacy/guideExtras.js';
 import { VIZ } from '../src/content/legacy/viz.js';

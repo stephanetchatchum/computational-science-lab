@@ -6,16 +6,33 @@ import { STAGES, PROJECTS as LEGACY_PROJECTS, CAPSTONE, GUIDES as LEGACY_GUIDES,
 import { NEW_GUIDES } from './stages';
 import { REDESIGNED_PROJECTS, REDESIGNED_GUIDES } from './redesigned';
 import { AUDIT_ITEMS, NEW_PROJECTS, PREREQ_CHANGES, REVISED_ORDER, REVISIONS, DEMOTIONS, type ApprovalState, type Revision } from './audit';
+import { PROJECTS_V3, GUIDES_V3 } from './v3';
 
-/** The original projects and guides, with the two redesigned AI projects (s5p4, s5p5) swapped in. */
-const PROJECTS: LegacyProject[] = LEGACY_PROJECTS.map(p => REDESIGNED_PROJECTS[p.id] ?? p);
-const GUIDES: Record<string, Guide> = { ...LEGACY_GUIDES, ...REDESIGNED_GUIDES };
+export { PROJECTS_V3, GUIDES_V3 };
+export { CORE_PATH_V3, SIDE_LABS_V3, isCoreV3, isV3 } from './v3';
+
+/**
+ * The original 40 projects, with the two redesigned AI projects (s5p4, s5p5) swapped in.
+ * Kept as an archive after the Dec 2026 rewrite: nothing already built is lost.
+ */
+export const ARCHIVED_PROJECTS: LegacyProject[] = LEGACY_PROJECTS.map(p => REDESIGNED_PROJECTS[p.id] ?? p);
+export const ARCHIVED_GUIDES: Record<string, Guide> = { ...LEGACY_GUIDES, ...REDESIGNED_GUIDES };
+
+/**
+ * The live curriculum is v3 (Dec 2026): 27 bigger 3D portfolio projects plus the research stage.
+ * Written at the learner's request to replace 40 small exercises. See docs/CURRICULUM_V3.md.
+ */
+const PROJECTS: LegacyProject[] = PROJECTS_V3;
+const GUIDES: Record<string, Guide> = { ...ARCHIVED_GUIDES, ...GUIDES_V3 };
 export const isRedesigned = (id: string) => id in REDESIGNED_PROJECTS;
 
 export { STAGES, CAPSTONE, GUIDES, GUIDES_2D };
 export type { LegacyProject, Guide };
 
-export const ORIGINAL_IDS = PROJECTS.map(p => p.id);
+/** The archived 40: kept so the original content can still be checked and read. */
+export const ORIGINAL_IDS = ARCHIVED_PROJECTS.map(p => p.id);
+/** The live curriculum's ids. */
+export const CURRICULUM_IDS = PROJECTS.map(p => p.id);
 
 export interface Project extends LegacyProject {
   /** 'original' = from the HTML; 'audit' = new project from the audit (spec only, no build guide) */
@@ -78,7 +95,19 @@ const SPEC_ALIGN: Record<string, { item: string; apply: (p: Project) => Partial<
 
 /** Projects in learning order, with approved prerequisite edges applied. Original ids are never changed. */
 export function buildProjects(a: Approvals): Project[] {
-  const base: Project[] = PROJECTS.map(p => ({ ...p, prereqs: [...p.prereqs], origin: 'original' as const }));
+  return assemble(PROJECTS, a);
+}
+
+/**
+ * The archived 40-project curriculum, assembled the way it was before the Dec 2026 rewrite.
+ * Used by the tests that guard the original content, and by the archive view.
+ */
+export function buildArchivedProjects(a: Approvals): Project[] {
+  return assemble(ARCHIVED_PROJECTS, a);
+}
+
+function assemble(source: LegacyProject[], a: Approvals): Project[] {
+  const base: Project[] = source.map(p => ({ ...p, prereqs: [...p.prereqs], origin: 'original' as const }));
   const added = NEW_PROJECTS.filter(n => isApproved(a, n.item)).map(newProject);
   const all = [...base, ...added];
   for (const ch of PREREQ_CHANGES) {
