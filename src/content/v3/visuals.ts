@@ -5,10 +5,12 @@
  * that themselves in Python, Julia or C++. Each entry is keyed by the step's index in the guide.
  *
  * Widgets live in src/lab/v3/ and are registered into the VIZ registry on import.
+ * All sixteen core-path projects are covered.
  */
 import type { Visual } from '../stages';
 
 export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
+  /* ---------------------------------------------------------------- stage 0 */
   n0p1: {
     0: { widget: 'energycube', caption: 'Turn the diameter up and watch the energy run away from you: it grows with the cube of the size. The 20 m sphere is Chelyabinsk, for scale.', lead: true },
     1: { widget: 'energycube', caption: 'Check your own function against this: at 20 m, 3300 kg/m³ and 19 km/s it should read 2.5e15 J, which is 0.596 megatons.' },
@@ -22,6 +24,8 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     3: { widget: 'dropcurve', caption: 'Turn the drag to zero and the two curves must sit exactly on top of each other. That is the test in your file.' },
     7: { widget: 'terrainfly', caption: 'Raise the cruise altitude until the whole route is green, then ask what that cost in battery.' },
   },
+
+  /* ---------------------------------------------------------------- stage 1 */
   n1p1: {
     2: { widget: 'stepsize', caption: 'The V you are about to measure. Both methods get worse below their best step, because the subtraction loses digits.', lead: true },
     5: { widget: 'orbitshell', caption: 'The grid in action: only objects in neighbouring cells are compared. Watch the comparison count against what every pair would cost.', lead: true },
@@ -31,5 +35,81 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     0: { widget: 'flock3d', caption: 'Each rule on its own, by turning the other two to zero. This is the behaviour your three functions have to produce.', lead: true },
     1: { widget: 'flock3d', caption: 'Set every weight to zero except the wind. The swarm should move at exactly the wind speed, which is the test you will write.' },
     4: { widget: 'flock3d', caption: 'Wind plus rules: the swarm holds together and still drifts. Both effects are visible at once.' },
+  },
+
+  /* ---------------------------------------------------------------- stage 2 */
+  n2p1: {
+    2: { widget: 'sinogram', caption: 'One angle at a time: the rays that cross the disc are the ones that carry a measurement, and the dashed curve is the exact answer your operator must reproduce.', lead: true },
+    4: { widget: 'ctcondition', caption: 'Why filtered back projection streaks at low angle counts, and why the naive solve fails: the system amplifies noise more and more as angles are removed.' },
+    5: { widget: 'ctcondition', caption: 'The study you are about to run. Slide the noise and watch the orange curve lift away from the blue one.', lead: true },
+  },
+  n2p2: {
+    0: { widget: 'depthdose', caption: 'With scattering off, the dose is a pure exponential. That is the exact case your Monte Carlo has to match before anything else counts.', lead: true },
+    2: { widget: 'depthdose', caption: 'Switch scattering on and the maximum moves below the surface. That build-up region is the thing a simple attenuation model cannot produce.' },
+    4: { widget: 'beamdose', caption: 'Superposition, in one picture: each beam cooks its whole path, but only the overlap gets the full dose.', lead: true },
+    6: { widget: 'beamdose', caption: 'Add beams and watch the tumour-to-organ ratio climb. That ratio is what your optimiser is really maximising.' },
+  },
+  n2p4: {
+    0: { widget: 'tobler', caption: 'The curve you are about to fit. Note where the maximum sits: fastest walking is a gentle downhill, not the flat.', lead: true },
+    2: { widget: 'tobler', caption: 'Drag the slope to +0.1 and read the minutes per kilometre. That is why a travel-time map is not a distance map.' },
+    3: { widget: 'traveltime', caption: 'The map your Dijkstra will produce: colour is hours to care over real ground, not kilometres.', lead: true },
+    7: { widget: 'traveltime', caption: 'Add clinics one at a time and watch the red zone shrink. Greedy siting is exactly this, done by a loop instead of by hand.' },
+  },
+
+  /* ---------------------------------------------------------------- stage 3 */
+  n3p1: {
+    0: { widget: 'orderplot', caption: 'The three slopes your test demands: 1, 2 and 4. Computed live on y′ = −y, whose exact answer is 1/e.', lead: true },
+    2: { widget: 'orderplot', caption: 'Note where the curves flatten at the bottom: below about 1e−12 the error stops shrinking because floating point has run out of digits.' },
+    4: { widget: 'solverrace', caption: 'Same orbit, same step, two methods. Watch Euler gain energy out of nothing and spiral outward while RK4 stays on the circle.', lead: true },
+    5: { widget: 'solverrace', caption: 'The energy readings are the point of this step: a solver that conserves nothing cannot be trusted over a long run.' },
+    6: { widget: 'slingshot', caption: 'The analytic turn angle, live. Try v = 0.6 and r_p = 0.192: it should read 49.6°, which is one of the three cases in your test.', lead: true },
+    7: { widget: 'slingshot', caption: 'The gain can never exceed twice the planet speed. Push the sliders and watch it approach that bound but never cross it.' },
+  },
+  n3p2: {
+    3: { widget: 'deflect', caption: 'Slide the lead time and watch the miss distance grow almost in proportion. Acting early beats acting hard, and this is why.', lead: true },
+    4: { widget: 'deflect', caption: 'Now hold the lead time and change the nudge. You are reading off the inverse problem your shooting method will solve.' },
+  },
+  n3p3: {
+    0: { widget: 'siwr', caption: 'Both routes to a new infection, side by side. Turn the water route to zero and the outbreak dies although nothing about the people changed.', lead: true },
+    2: { widget: 'siwr', caption: 'Find the parameters where R₀ crosses 1. That threshold is the thing you are about to confirm numerically.' },
+    3: { widget: 'watertown', caption: 'Contamination moving along pipes, with cases appearing downstream days later. That delay is the model’s signature.', lead: true },
+    6: { widget: 'watertown', caption: 'Chlorination works on the pipes, vaccination on the houses. Which one wins depends on the picture in front of you.' },
+  },
+  n3p4: {
+    3: { widget: 'stiffness', caption: 'Push the step just past the limit and the explicit solution does not degrade, it explodes. Verified: for k = 1000 the limit is 0.002.', lead: true },
+    4: { widget: 'stiffness', caption: 'The implicit curve stays stable at every step you can set. That is the whole reason to pay for a solve each step.' },
+    6: { widget: 'resistance', caption: 'Monotherapy clears the sensitive strain and breeds the resistant one. Switch to cycling and watch the orange curve lose ground.', lead: true },
+    7: { widget: 'resistance', caption: 'Change the fitness cost and the best schedule changes with it. That is why your result is a map, not a single winner.' },
+  },
+
+  /* ---------------------------------------------------------------- stage 4 */
+  n4p1: {
+    0: { widget: 'shoaling', caption: 'The two facts this project rests on: the wave is fast and flat in deep water, slow and tall at the coast, both from c = √(gh).', lead: true },
+    3: { widget: 'cfl', caption: 'The limit, demonstrated. Below it the wave propagates; a few percent above it the solution is unbounded within a few dozen steps.', lead: true },
+    5: { widget: 'shoaling', caption: 'Read the deep-water speed in km/h and the crossing time for 1700 km. Those are the numbers your arrival times must be near.' },
+    6: { widget: 'shoaling', caption: 'Change the shelf depth and watch the height gain: that is Green’s law, which your measured exponent should be close to.' },
+  },
+  n4p2: {
+    0: { widget: 'quakewave', caption: 'Two rings, one quake. The gap between them passing a city is the warning that city gets, and it is the whole product of this project.', lead: true },
+    4: { widget: 'quakewave', caption: 'Stations light up as the fast wave reaches them. Your inversion has only those arrival times to work from.' },
+    6: { widget: 'quakewave', caption: 'Move the speed ratio and watch the warning time change. Near the epicentre it goes to zero: that is the blind zone.' },
+  },
+  n4p3: {
+    4: { widget: 'plume', caption: 'Buoyancy and a draught, fighting over where the aerosol goes. Open the window and the plume leaves the room instead of filling it.', lead: true },
+    5: { widget: 'plume', caption: 'The exposure numbers are sums over each person, which is exactly what your Wells-Riley step needs as its input.' },
+    6: { widget: 'plume', caption: 'Compare layouts by changing one thing at a time, with the same source. That discipline is what makes the ranking defensible.' },
+  },
+
+  /* ---------------------------------------------------------------- stage 5 */
+  n5p1: {
+    2: { widget: 'octree', caption: 'Every green box is a group of stars treated as one mass. Widen the opening angle for fewer boxes, less work and more error.', lead: true },
+    3: { widget: 'octree', caption: 'The force error and the operation count are both measured here against exact summation. That trade-off curve is your result.' },
+    5: { widget: 'merger', caption: 'Tidal tails are not drawn in: they are what the force law does to stars on the far side of each disc.', lead: true },
+  },
+  n5p3: {
+    0: { widget: 'gradcheck', caption: 'The gradient check you are about to write, as a picture. The flat bottom is where your analytic gradient must agree to 1e−6.', lead: true },
+    1: { widget: 'gradcheck', caption: 'Too large a step and the difference is a poor approximation; too small and cancellation ruins it. Pick h from the bottom of the V.' },
+    5: { widget: 'extrapolate', caption: 'Inside the shaded training range the surrogate tracks the solver. Outside it the error climbs, which is the study this step asks for.', lead: true },
+    6: { widget: 'extrapolate', caption: 'Narrow the training range and watch the outside error grow. This is the figure that gives your surrogate a stated valid domain.' },
   },
 };
