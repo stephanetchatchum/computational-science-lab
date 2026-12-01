@@ -193,6 +193,13 @@ export function heat(t: number, alpha = 1) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+/**
+ * Camera distance that makes content of the given half-size fill the frame.
+ * From the projection: a point at distance R from the target lands 0.42·min(W,H)·R/dist from the
+ * centre, so R/dist ≈ 0.6 puts it near the edge.
+ */
+export const fit = (halfSize: number) => halfSize / 0.6;
+
 /** Start a widget's state with a camera and a scene ready to use. */
 export function start3d(c: VizCtx, k?: Partial<Cam>) {
   const camera = cam(k);

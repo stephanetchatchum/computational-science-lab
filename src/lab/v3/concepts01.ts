@@ -9,7 +9,7 @@
  * to implement, so the widget and the guide cannot drift apart.
  */
 import { VIZ, type VizCtx } from '../../content/legacy/viz.js';
-import { begin, heat, orbit, start3d, unit, add, scale, type V3 } from '../viz3d';
+import { begin, fit, heat, orbit, start3d, unit, add, scale, type V3 } from '../viz3d';
 
 const STEP = { kind: 'step' } as const;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -43,11 +43,11 @@ VIZ.energycube = {
     { k: 'v', label: 'Speed', min: 5, max: 30, val: 19, step: 0.5, unit: ' km/s' },
     { k: 'rho', label: 'Density', min: 1500, max: 8000, val: 3300, step: 100, unit: ' kg/m³' },
   ],
-  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: 150, pitch: 0.35 }) }; },
+  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: fit(46), pitch: 0.3 }) }; },
   pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
   draw(c: VizCtx, S: any, P: any) {
     const s = begin(c, S);
-    s.floor(60, 12);
+    s.floor(44, 11);
     // The reference rock (Chelyabinsk, 20 m) next to the one you chose.
     s.sphere([-28, 0, 10], 10, 'rgba(130,160,190,.55)');
     s.txt([-28, 0, 26], '20 m reference', '#8aa0b6');
@@ -69,16 +69,16 @@ VIZ.energycube = {
 
 VIZ.impactcone = {
   ...STEP,
-  title: 'What a 2% impact probability looks like',
+  title: 'What an impact probability actually is',
   eq: 'p = (trials that pass within one Earth radius) ÷ (all trials)',
-  note: 'Each faint line is one possible path, given that the telescope measurements have error. Red lines hit. Raise the measurement error and watch the cone widen. Drag to turn.',
+  note: 'Each faint line is one possible path, given that the telescope measurements have error. Red lines hit. Drag the aim offset to move the swarm across Earth and watch the probability climb, and the measurement error to widen the cone. Drag the picture to turn it.',
   h: 340,
   params: [
     { k: 'sigma', label: 'Measurement error', min: 0, max: 3, val: 1, step: 0.05, unit: ' (relative)' },
-    { k: 'aim', label: 'Aim offset', min: -2.5, max: 2.5, val: 0.6, step: 0.05, unit: ' Earth radii' },
+    { k: 'aim', label: 'Aim offset', min: 0, max: 6, val: 2.4, step: 0.05, unit: ' Earth radii' },
     { k: 'n', label: 'Trials drawn', min: 20, max: 300, val: 140, step: 10 },
   ],
-  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: 34, pitch: 0.3, yaw: 0.9 }) }; },
+  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: fit(8.5), pitch: 0.26, yaw: 0.9 }) }; },
   pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
   draw(c: VizCtx, S: any, P: any) {
     const s = begin(c, S);
@@ -86,11 +86,11 @@ VIZ.impactcone = {
     s.txt([0, 0, 1.5], 'Earth', '#58a6ff');
     const r = rand(7);
     let hits = 0;
-    const start: V3 = [-14, 0, 0];
+    const start: V3 = [-8, 0, 0];
     for (let i = 0; i < P.n; i++) {
       const [g1, g2] = gauss(r);
       const dy = P.aim + g1 * P.sigma * 0.5, dz = g2 * P.sigma * 0.5;
-      const end: V3 = [14, dy * 1.6, dz * 1.6];
+      const end: V3 = [8, dy, dz];
       // Closest approach of the straight line to the origin.
       const d = unit([end[0] - start[0], end[1] - start[1], end[2] - start[2]]);
       const t = -(start[0] * d[0] + start[1] * d[1] + start[2] * d[2]);
@@ -165,7 +165,7 @@ VIZ.terrainfly = {
     { k: 'alt', label: 'Cruise altitude', min: 20, max: 260, val: 90, step: 5, unit: ' m' },
     { k: 'ridge', label: 'Ridge height', min: 40, max: 240, val: 160, step: 5, unit: ' m' },
   ],
-  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: 20, pitch: 0.42, yaw: 0.7 }) }; },
+  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: fit(7.0), pitch: 0.34, yaw: 0.7, target: [0, 0, 0.7] }) }; },
   pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
   draw(c: VizCtx, S: any, P: any) {
     const s = begin(c, S);
@@ -214,31 +214,37 @@ VIZ.dropcurve = {
   params: [
     { k: 'h', label: 'Release height', min: 20, max: 200, val: 100, step: 5, unit: ' m' },
     { k: 'v', label: 'Forward speed', min: 5, max: 40, val: 20, step: 1, unit: ' m/s' },
-    { k: 'k', label: 'Drag', min: 0, max: 0.08, val: 0.02, step: 0.002 },
+    { k: 'k', label: 'Drag', min: 0, max: 0.03, val: 0.006, step: 0.001 },
   ],
-  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: 9, pitch: 0.22, yaw: 0.55 }) }; },
+  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: fit(2.9), pitch: 0.18, yaw: 0.5, target: [0, 0, 1.2] }) }; },
   pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
   draw(c: VizCtx, S: any, P: any) {
     const s = begin(c, S);
-    s.floor(4, 8);
-    const g = 9.81, SC = 0.02;
+    const g = 9.81;
     const fall = (k: number) => {
-      const pts: V3[] = []; let x = 0, z = P.h, vx = P.v, vz = 0; const dt = 0.01;
-      for (let i = 0; i < 4000 && z > 0; i++) {
+      const pts: [number, number][] = []; let x = 0, z = P.h, vx = P.v, vz = 0; const dt = 0.005;
+      for (let i = 0; i < 8000 && z > 0; i++) {
         const sp = Math.hypot(vx, vz) || 1e-9;
         vx += -k * sp * vx * dt; vz += (-g - k * sp * vz) * dt;
         x += vx * dt; z += vz * dt;
-        if (i % 4 === 0) pts.push([x * SC - 2, 0, Math.max(z, 0) * SC]);
+        if (i % 6 === 0) pts.push([x, Math.max(z, 0)]);
       }
+      pts.push([x, 0]);
       return { pts, range: x };
     };
     const noDrag = fall(0), withDrag = fall(P.k);
-    s.line(noDrag.pts, 'rgba(160,185,210,.75)', 1.6);
-    s.line(withDrag.pts, '#f0883e', 2.2);
-    s.dot([-2, 0, P.h * SC], 4, '#e6edf3', 8);
-    s.txt([-2, 0, P.h * SC + 0.35], 'release', '#e6edf3');
-    s.dot([withDrag.range * SC - 2, 0, 0], 5, '#3fb950', 10);
-    s.txt([withDrag.range * SC - 2, 0, 0.35], 'pad', '#3fb950');
+    // Scale so whichever is larger, the fall or the range, fills the frame.
+    const span = Math.max(P.h, noDrag.range, 1);
+    const SC = 4 / span, x0 = -(noDrag.range * SC) / 2;
+    const to3 = ([x, z]: [number, number]): V3 => [x0 + x * SC, 0, z * SC];
+    s.floor(2.6, 8);
+    s.line(noDrag.pts.map(to3), 'rgba(160,185,210,.7)', 1.6);
+    s.line(withDrag.pts.map(to3), '#f0883e', 2.4);
+    s.dot(to3([0, P.h]), 5, '#e6edf3', 10);
+    s.txt(to3([0, P.h * 1.1]), 'release', '#e6edf3');
+    s.dot(to3([withDrag.range, 0]), 5, '#3fb950', 10);
+    s.txt([x0 + withDrag.range * SC, 0, 0.3], 'pad', '#3fb950');
+    s.dot(to3([noDrag.range, 0]), 4, 'rgba(160,185,210,.9)');
     S.exact = P.v * Math.sqrt((2 * P.h) / g);
     S.drag = withDrag.range;
     s.render();
@@ -266,7 +272,7 @@ VIZ.orbitshell = {
     { k: 'warn', label: 'Warning distance', min: 0.02, max: 0.3, val: 0.09, step: 0.01, unit: ' Earth radii' },
   ],
   init(P: any, c: VizCtx) {
-    const S: any = { ...start3d(c, { dist: 9, pitch: 0.34, yaw: 0.4 }) };
+    const S: any = { ...start3d(c, { dist: fit(1.75), pitch: 0.3, yaw: 0.4 }) };
     const r = rand(11);
     S.obj = Array.from({ length: 1200 }, () => {
       const alt = 1.06 + 0.5 * r() ** 2;
@@ -378,7 +384,7 @@ VIZ.flock3d = {
     { k: 'wind', label: 'Wind', min: 0, max: 2, val: 0.3, step: 0.05 },
   ],
   init(_P: any, c: VizCtx) {
-    const S: any = { ...start3d(c, { dist: 16, pitch: 0.3, yaw: 0.5 }) };
+    const S: any = { ...start3d(c, { dist: fit(6.2), pitch: 0.24, yaw: 0.5, target: [0, 0, 2.2] }) };
     const r = rand(5);
     S.p = []; S.v = [];
     for (let i = 0; i < 160; i++) {
@@ -428,7 +434,7 @@ VIZ.flock3d = {
   },
   draw(c: VizCtx, S: any) {
     const s = begin(c, S);
-    s.floor(7, 14);
+    s.floor(6, 12);
     for (let i = 0; i < S.p.length; i++) {
       const sp = Math.hypot(S.v[i][0], S.v[i][1], S.v[i][2]);
       s.dot(S.p[i], 2.6, heat(clamp(sp / 2.2, 0, 1), 0.95));
