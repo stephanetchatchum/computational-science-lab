@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VIZ } from '../src/content/legacy/viz.js';
-import { CONCEPTS_01, impactEnergy, megatons } from '../src/lab/v3/concepts01';
+import { CONCEPTS_01, trimSpeed, sinkRate, cornerLimit, stoppingDistance, tyreTemp } from '../src/lab/v3/concepts01';
 import { CONCEPTS_2, walkingSpeed, discChord } from '../src/lab/v3/concepts2';
 import { CONCEPTS_3, turnAngle, r0siwr, stepRK4, energy } from '../src/lab/v3/concepts3';
 import { CONCEPTS_45, waveSpeed, cflDt } from '../src/lab/v3/concepts45';
@@ -58,11 +58,22 @@ describe('v3 concept visuals', () => {
     expect(Math.abs(energy(y) - e0) / Math.abs(e0)).toBeLessThan(1e-9);
   });
 
-  it('the energy formula matches the verified numbers in the guide', () => {
-    const mt = megatons(impactEnergy(20, 3300, 19000));
-    expect(mt).toBeCloseTo(0.596, 2);
-    // Doubling the diameter multiplies energy by eight.
-    expect(impactEnergy(40, 3300, 19000) / impactEnergy(20, 3300, 19000)).toBeCloseTo(8, 10);
+  it('the Stage 0 widgets reproduce the guides verified numbers', () => {
+    // Aircraft: stall speed, glide ratio and sink rate on a 3-degree slope.
+    expect(trimSpeed(2200, 16, 1.6)).toBeCloseTo(37.10, 1);
+    expect(sinkRate(70, 3)).toBeCloseTo(3.664, 3);
+    // Car: the friction limit, dry and wet, and stopping distances from 30 m/s.
+    expect(cornerLimit(1.0, 50)).toBeCloseTo(22.147, 2);
+    expect(cornerLimit(0.4, 50)).toBeCloseTo(14.007, 2);
+    expect(stoppingDistance(30, 1.0)).toBeCloseTo(45.87, 1);
+    expect(stoppingDistance(30, 0.4)).toBeCloseTo(114.68, 1);
+    // Tyre temperature follows the analytic exponential.
+    const run = (dt: number) => { let T = 20; for (let i = 0; i < Math.round(20 / dt); i++) T = tyreTemp(T, 90, 0.12, dt); return T; };
+    const exact = 90 + (20 - 90) * Math.exp(-0.12 * 20);
+    expect(exact).toBeCloseTo(83.65, 2);
+    expect(run(0.001)).toBeCloseTo(exact, 2);
+    // First order: halving the step halves the error.
+    expect(Math.abs(run(0.02) - exact) / Math.abs(run(0.01) - exact)).toBeCloseTo(2, 1);
   });
   it('animated widgets advance when the slider value arrives as a string', async () => {
     // Regression: solverrace compared P.dt (a string from the slider) against a stored number,

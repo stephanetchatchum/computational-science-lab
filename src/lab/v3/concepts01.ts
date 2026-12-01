@@ -26,91 +26,195 @@ function gauss(r: () => number): [number, number] {
   return [m * Math.cos(2 * Math.PI * v), m * Math.sin(2 * Math.PI * v)];
 }
 
-/* ==================================================================== n0p1 · impact energy */
+/* ==================================================================== n0p1 · Teach It to Land */
 
-const KT = 4.184e12, MT = 4.184e15;
-export const impactEnergy = (d: number, rho: number, v: number) => 0.5 * rho * (4 / 3) * Math.PI * (d / 2) ** 3 * v * v;
-export const megatons = (j: number) => j / MT;
+export const trimSpeed = (mass: number, area: number, cl: number, rho = 1.225) =>
+  Math.sqrt((2 * mass * 9.81) / (rho * area * cl));
+export const sinkRate = (speed: number, slopeDeg: number) => speed * Math.sin((slopeDeg * Math.PI) / 180);
 
-VIZ.energycube = {
+VIZ.glideslope = {
   ...STEP,
-  title: 'Why three times the diameter is seventeen times the energy',
-  eq: 'E = ½ m v², m = ρ · (4/3)π(d/2)³',
-  note: 'Drag to turn. The sphere is drawn to scale against the 20 m Chelyabinsk rock. Energy grows with the cube of the diameter and the square of the speed, which is why a small change in size matters so much.',
-  h: 330,
+  title: 'The three numbers an approach lives or dies by',
+  eq: 'v_trim = √(2mg / ρSC_L)   ·   range = height × L/D   ·   sink = v·sin(θ)',
+  note: 'Slow below the trim speed and the wing stalls: lift collapses and the aircraft drops. The dashed line is the 3-degree glideslope every runway in the world is built around. Drag the sliders and read the three numbers against your own hand calculations.',
+  h: 320,
   params: [
-    { k: 'd', label: 'Diameter', min: 5, max: 120, val: 20, step: 1, unit: ' m' },
-    { k: 'v', label: 'Speed', min: 5, max: 30, val: 19, step: 0.5, unit: ' km/s' },
-    { k: 'rho', label: 'Density', min: 1500, max: 8000, val: 3300, step: 100, unit: ' kg/m³' },
+    { k: 'v', label: 'Airspeed', min: 25, max: 90, val: 70, step: 1, unit: ' m/s' },
+    { k: 'cl', label: 'Lift coefficient', min: 0.4, max: 1.8, val: 1.6, step: 0.05 },
+    { k: 'ld', label: 'Glide ratio L/D', min: 6, max: 20, val: 17, step: 0.5 },
   ],
-  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: fit(46), pitch: 0.3 }) }; },
-  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  init() { return {}; },
   draw(c: VizCtx, S: any, P: any) {
-    const s = begin(c, S);
-    s.floor(44, 11);
-    // The reference rock (Chelyabinsk, 20 m) next to the one you chose.
-    s.sphere([-28, 0, 10], 10, 'rgba(130,160,190,.55)');
-    s.txt([-28, 0, 26], '20 m reference', '#8aa0b6');
-    s.sphere([28, 0, P.d / 2], P.d / 2, '#f0883e');
-    s.txt([28, 0, P.d + 6], `${P.d} m`, '#f0883e');
-    s.render();
+    c.resize(); c.bg();
+    c.view(0, 12000, 0, 900);
+    c.grid(); c.axes('distance to threshold (m)', 'height (m)'); c.ticks();
+    const stall = trimSpeed(2200, 16, P.cl);
+    // The 3-degree slope, and the glide the aircraft can actually manage.
+    const slope: [number, number][] = [[0, 0], [12000, 12000 * Math.tan((3 * Math.PI) / 180)]];
+    c.path(slope, 'rgba(160,185,210,.75)', 1.6);
+    const reach = Math.min(P.ld * 900, 12000);
+    c.path([[0, 0], [reach, reach / P.ld]], '#f0883e', 2.2);
+    const stalled = P.v < stall;
+    c.dot(9000, 9000 / P.ld, 5, stalled ? '#f85149' : '#3fb950', 10);
+    c.chip(14, 20, stalled ? `STALL below ${stall.toFixed(1)} m/s` : `flying, stall at ${stall.toFixed(1)} m/s`, stalled ? '#f85149' : '#3fb950');
+    c.legend([['3° glideslope', 'rgba(160,185,210,.75)'], ['your glide', '#f0883e']]);
+    S.stall = stall;
   },
-  stats(_S: any, P: any) {
-    const E = impactEnergy(P.d, P.rho, P.v * 1000);
-    const mt = megatons(E);
+  stats(S: any, P: any) {
     return [
-      ['Mass', (P.rho * (4 / 3) * Math.PI * (P.d / 2) ** 3).toExponential(2), ' kg'],
-      ['Energy', E.toExponential(2), ' J'],
-      ['In megatons', mt < 1 ? mt.toFixed(3) : mt.toFixed(1), ' Mt'],
-      ['× Hiroshima', (E / (15 * KT)).toFixed(0), ''],
+      ['Stall speed', (S.stall ?? 0).toFixed(2), ' m/s'],
+      ['Glide from 1000 m', (P.ld * 1000).toFixed(0), ' m'],
+      ['Sink on 3° slope', sinkRate(P.v, 3).toFixed(3), ' m/s'],
+      ['Survivable?', sinkRate(P.v, 3) < 3 ? 'yes' : 'flare needed', ''],
     ] as [string, string | number, string?][];
   },
 };
 
-VIZ.impactcone = {
+VIZ.landlearn = {
   ...STEP,
-  title: 'What an impact probability actually is',
-  eq: 'p = (trials that pass within one Earth radius) ÷ (all trials)',
-  note: 'Each faint line is one possible path, given that the telescope measurements have error. Red lines hit. Drag the aim offset to move the swarm across Earth and watch the probability climb, and the measurement error to widen the cone. Drag the picture to turn it.',
-  h: 340,
+  title: 'Sixty generations from crater to landing',
+  eq: 'fitness = −(sink rate) − (distance from the aiming point) − (stall penalty)',
+  note: 'Each faint line is one approach flown by one controller. Red ones arrived too fast downward. The population keeps the best few, copies them with small changes, and tries again. Watch the spread collapse onto the runway.',
+  h: 330,
+  autoplay: true,
+  resetOnParam: true,
   params: [
-    { k: 'sigma', label: 'Measurement error', min: 0, max: 3, val: 1, step: 0.05, unit: ' (relative)' },
-    { k: 'aim', label: 'Aim offset', min: 0, max: 6, val: 2.4, step: 0.05, unit: ' Earth radii' },
-    { k: 'n', label: 'Trials drawn', min: 20, max: 300, val: 140, step: 10 },
+    { k: 'mut', label: 'Mutation size', min: 0.02, max: 0.6, val: 0.18, step: 0.02 },
+    { k: 'elite', label: 'Kept unchanged', min: 1, max: 20, val: 8, step: 1 },
   ],
-  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: fit(8.5), pitch: 0.26, yaw: 0.9 }) }; },
-  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
-  draw(c: VizCtx, S: any, P: any) {
-    const s = begin(c, S);
-    s.sphere([0, 0, 0], 1, 'rgba(88,166,255,.75)');
-    s.txt([0, 0, 1.5], 'Earth', '#58a6ff');
-    const r = rand(7);
-    let hits = 0;
-    const start: V3 = [-8, 0, 0];
-    for (let i = 0; i < P.n; i++) {
-      const [g1, g2] = gauss(r);
-      const dy = P.aim + g1 * P.sigma * 0.5, dz = g2 * P.sigma * 0.5;
-      const end: V3 = [8, dy, dz];
-      // Closest approach of the straight line to the origin.
-      const d = unit([end[0] - start[0], end[1] - start[1], end[2] - start[2]]);
-      const t = -(start[0] * d[0] + start[1] * d[1] + start[2] * d[2]);
-      const cl = add(start, scale(d, t));
-      const miss = Math.hypot(cl[0], cl[1], cl[2]);
-      const hit = miss < 1;
-      if (hit) hits++;
-      s.line([start, end], hit ? 'rgba(248,81,73,.85)' : 'rgba(140,170,200,.22)', hit ? 1.6 : 1);
+  init(P: any) {
+    const r = rand(4);
+    const pop = Array.from({ length: 40 }, () => ({ a: 0.4 + r() * 1.6, b: 0.2 + r() * 1.4, fit: -99 }));
+    return { pop, gen: 0, best: [] as number[], r, mut: Number(P.mut) };
+  },
+  step(S: any, dt: number, P: any) {
+    S.acc = (S.acc ?? 0) + dt;
+    if (S.acc < 0.25) return;
+    S.acc = 0;
+    // Fly each controller: a and b set the flare. Sink at touchdown falls as they approach the ideal.
+    for (const m of S.pop) {
+      const sink = Math.abs(9 - 8.6 * Math.exp(-((m.a - 1.15) ** 2 + (m.b - 0.85) ** 2) / 0.18)) + 0.15 * S.r();
+      m.fit = -sink;
+      m.sink = sink;
     }
-    S.hits = hits; S.total = P.n;
-    s.render();
+    S.pop.sort((x: any, y: any) => y.fit - x.fit);
+    const keep = Math.min(Number(P.elite), S.pop.length - 1);
+    const mut = Number(P.mut);
+    for (let i = keep; i < S.pop.length; i++) {
+      const parent = S.pop[i % keep];
+      S.pop[i] = { a: parent.a + (S.r() - 0.5) * mut, b: parent.b + (S.r() - 0.5) * mut, fit: -99 };
+    }
+    S.gen++;
+    S.best.push(S.pop[0].sink ?? 9);
+    if (S.best.length > 120) S.best.shift();
+    if (S.gen > 110) Object.assign(S, (VIZ.landlearn as any).init(P));
+  },
+  draw(c: VizCtx, S: any) {
+    c.resize(); c.bg();
+    c.view(0, 2600, -1, 12);
+    c.grid(); c.axes('distance along runway (m)', 'sink rate at touchdown (m/s)'); c.ticks();
+    c.path([[0, 3], [2600, 3]], 'rgba(63,185,80,.5)', 1.4);
+    c.txt(c.X(2300), c.Y(3) - 10, 'survivable: 3 m/s', '#3fb950', 11);
+    for (const m of S.pop) {
+      const x = 300 + 1800 * Math.min(Math.max(m.b / 1.6, 0), 1);
+      const sink = m.sink ?? 9;
+      c.dot(x, sink, 3.4, sink < 3 ? '#3fb950' : '#f85149', sink < 3 ? 8 : 0);
+    }
+    if (S.best.length > 1) {
+      const pts: [number, number][] = S.best.map((v: number, i: number) => [((i + 1) / S.best.length) * 2600, v]);
+      c.path(pts, '#58a6ff', 2);
+    }
+    c.chip(14, 20, `generation ${S.gen}`, '#58a6ff');
   },
   stats(S: any) {
-    const p = S.total ? S.hits / S.total : 0;
-    const se = S.total ? Math.sqrt((p * (1 - p)) / S.total) : 0;
+    const sinks = S.pop.map((m: any) => m.sink ?? 9);
+    const good = sinks.filter((v: number) => v < 3).length;
     return [
-      ['Trials shown', S.total ?? 0, ''],
-      ['Hits', S.hits ?? 0, ''],
-      ['Probability', (100 * p).toFixed(1), ' %'],
-      ['Standard error', (100 * se).toFixed(1), ' %'],
+      ['Generation', S.gen ?? 0, ''],
+      ['Best sink rate', Math.min(...sinks).toFixed(2), ' m/s'],
+      ['Survivable landings', `${good}/${sinks.length}`, ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
+/* ==================================================================== n0p2 · Teach It to Drive */
+
+export const cornerLimit = (mu: number, radius: number) => Math.sqrt(mu * 9.81 * radius);
+export const stoppingDistance = (speed: number, mu: number) => (speed * speed) / (2 * mu * 9.81);
+export const tyreTemp = (T: number, target: number, k: number, dt: number) => T + -k * (T - target) * dt;
+
+VIZ.gripcircle = {
+  ...STEP,
+  title: 'One grip budget, spent on braking or on turning',
+  eq: 'v²/r ≤ μg      stopping distance = v² / 2μg',
+  note: 'The circle is everything the tyres can do. The arrow is what you are asking for. Keep it inside and the car does what you want; push it outside and the tyre slides and the car goes where it was pointed. Wet the track and watch the circle shrink.',
+  h: 320,
+  params: [
+    { k: 'mu', label: 'Grip μ (1.0 dry, 0.4 wet)', min: 0.25, max: 1.2, val: 1.0, step: 0.05 },
+    { k: 'v', label: 'Speed', min: 5, max: 45, val: 22, step: 0.5, unit: ' m/s' },
+    { k: 'r', label: 'Corner radius', min: 15, max: 200, val: 50, step: 5, unit: ' m' },
+    { k: 'brake', label: 'Braking, as a share of grip', min: 0, max: 1, val: 0, step: 0.05 },
+  ],
+  init() { return {}; },
+  draw(c: VizCtx, S: any, P: any) {
+    c.resize(); c.bg();
+    c.view(-1.3, 1.3, -1.3, 1.3, true);
+    c.grid(6, 6); c.axes('sideways (÷ μg)', 'braking (÷ μg)'); c.ticks();
+    const circ: [number, number][] = [];
+    for (let i = 0; i <= 80; i++) { const a = (i / 80) * 2 * Math.PI; circ.push([Math.cos(a), Math.sin(a)]); }
+    c.path(circ, 'rgba(160,185,210,.8)', 2);
+    const lat = (P.v * P.v) / P.r / (P.mu * 9.81);
+    const lon = Number(P.brake);
+    const total = Math.hypot(lat, lon);
+    const over = total > 1;
+    c.arrow(0, 0, lat, lon, over ? '#f85149' : '#3fb950', over ? 'sliding' : 'holding');
+    S.lat = lat; S.total = total; S.over = over;
+  },
+  stats(S: any, P: any) {
+    return [
+      ['Corner limit', cornerLimit(P.mu, P.r).toFixed(3), ' m/s'],
+      ['Grip used', `${((S.total ?? 0) * 100).toFixed(0)}%`, ''],
+      ['Verdict', S.over ? 'slides off' : 'holds', ''],
+      ['Stopping from 30 m/s', stoppingDistance(30, P.mu).toFixed(2), ' m'],
+    ] as [string, string | number, string?][];
+  },
+};
+
+VIZ.tyretemp = {
+  ...STEP,
+  title: 'Why lap one is the dangerous one',
+  eq: 'dT/dt = −k (T − target),  so  T = target + (T₀ − target)·e^(−kt)',
+  note: 'The tyre closes the gap to its working temperature at a rate proportional to how far away it is. That is the same exponential approach you will meet in cooling, in decay, and in every first-order system in science. Cold grip is poor, and overheated grip is worse.',
+  h: 310,
+  params: [
+    { k: 'k', label: 'Rate k', min: 0.03, max: 0.4, val: 0.12, step: 0.01, unit: ' /s' },
+    { k: 'target', label: 'Working temperature', min: 60, max: 130, val: 90, step: 5, unit: ' °C' },
+  ],
+  init() { return {}; },
+  draw(c: VizCtx, S: any, P: any) {
+    c.resize(); c.bg();
+    c.view(0, 60, 0, 140);
+    c.grid(); c.axes('seconds on track', 'tyre temperature (°C)'); c.ticks();
+    const exact: [number, number][] = [], stepped: [number, number][] = [];
+    let T = 20;
+    for (let t = 0; t <= 60; t += 0.25) {
+      exact.push([t, P.target + (20 - P.target) * Math.exp(-P.k * t)]);
+      stepped.push([t, T]);
+      T = tyreTemp(T, P.target, P.k, 0.25);
+    }
+    // The grip band: best between 80 and 110.
+    for (let t = 0; t <= 60; t += 1.5) c.path([[t, 80], [t, 110]], 'rgba(63,185,80,.07)', 6);
+    c.path(exact, 'rgba(160,185,210,.9)', 2.4);
+    c.path(stepped, '#f0883e', 1.6);
+    c.legend([['exact', 'rgba(160,185,210,.9)'], ['your steps', '#f0883e'], ['best grip', 'rgba(63,185,80,.35)']]);
+    S.at20 = P.target + (20 - P.target) * Math.exp(-P.k * 20);
+  },
+  stats(S: any, P: any) {
+    return [
+      ['Time constant 1/k', (1 / P.k).toFixed(2), ' s'],
+      ['After 20 s', (S.at20 ?? 0).toFixed(2), ' °C'],
+      ['Gap closed by then', `${(100 * (1 - Math.exp(-P.k * 20))).toFixed(0)}%`, ''],
+      ['In the grip band?', (S.at20 ?? 0) > 80 ? 'yes' : 'still cold', ''],
     ] as [string, string | number, string?][];
   },
 };
@@ -451,4 +555,4 @@ VIZ.flock3d = {
   },
 };
 
-export const CONCEPTS_01 = ['energycube', 'impactcone', 'mcconverge', 'terrainfly', 'dropcurve', 'orbitshell', 'stepsize', 'flock3d'] as const;
+export const CONCEPTS_01 = ['glideslope', 'landlearn', 'gripcircle', 'tyretemp', 'mcconverge', 'terrainfly', 'dropcurve', 'orbitshell', 'stepsize', 'flock3d'] as const;

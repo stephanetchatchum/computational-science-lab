@@ -59,7 +59,7 @@ export const SIDE_LABS_V3: { id: string; title: string; inProject: string; repla
   {
     id: 'lab-solar-battery',
     title: 'The power budget',
-    inProject: 'n0p2',
+    inProject: 'n0p3',
     replaces: 's3p5',
     teaches: 'Solar and battery sizing as a two-variable constrained optimisation on real irradiance.',
   },

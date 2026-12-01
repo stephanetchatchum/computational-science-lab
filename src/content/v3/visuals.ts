@@ -12,11 +12,18 @@ import type { Visual } from '../stages';
 export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
   /* ---------------------------------------------------------------- stage 0 */
   n0p1: {
-    0: { widget: 'energycube', caption: 'Turn the diameter up and watch the energy run away from you: it grows with the cube of the size. The 20 m sphere is Chelyabinsk, for scale.', lead: true },
-    1: { widget: 'energycube', caption: 'Check your own function against this: at 20 m, 3300 kg/m³ and 19 km/s it should read 2.5e15 J, which is 0.596 megatons.' },
-    6: { widget: 'impactcone', caption: 'This is what a probability means here. Each faint line is one possible path given the measurement error; the red ones hit.', lead: true },
-    7: { widget: 'mcconverge', caption: 'The slope you are about to measure. Four times the trials, half the error, and the line is dead straight on log-log axes.' },
-    8: { widget: 'impactcone', caption: 'Drag the measurement error down to see what more sightings do: the cone narrows and the probability moves toward 0 or 1.' },
+    0: { widget: 'glideslope', caption: 'The scene you are about to build, and the three numbers it lives by: stall speed, glide ratio, and the sink rate on a 3-degree slope.', lead: true },
+    1: { widget: 'glideslope', caption: 'Check your paper answers here: 2200 kg on a 16 m² wing at C_L 1.6 stalls at 37.10 m/s, and 70 m/s on a 3-degree slope sinks at 3.664 m/s.' },
+    4: { widget: 'landlearn', caption: 'What a bad controller looks like: it reaches the runway and arrives at nine metres a second downward. That number is what everything after this optimises.', lead: true },
+    6: { widget: 'landlearn', caption: 'The loop you are writing. Keep the best few, copy them with small changes, repeat. Watch the red dots turn green somewhere around generation thirty.', lead: true },
+    7: { widget: 'mcconverge', caption: 'Why a thousand approaches and not ten: the uncertainty in your survival rate falls as one over the square root of the number you fly.' },
+  },
+  n0p2: {
+    0: { widget: 'gripcircle', caption: 'The whole project in one picture. The circle is everything the tyres can do; the arrow is what you are asking for.', lead: true },
+    1: { widget: 'gripcircle', caption: 'Set μ to 1.0 and a 50 m radius, then raise the speed. It holds at 22.1 m/s and slides at 22.2. Wet it to 0.4 and the limit drops to 14.0.' },
+    2: { widget: 'gripcircle', caption: 'Now add braking. Every share of grip you spend slowing down is grip you no longer have to turn with, which is why you brake in a straight line.' },
+    3: { widget: 'tyretemp', caption: 'Your first exponential process. The tyre closes the gap to its working temperature at a rate proportional to how far away it is.', lead: true },
+    5: { widget: 'landlearn', caption: 'The same learning loop as the aircraft, and it behaves the same way: a spread of bad attempts, then the good ones take over.' },
   },
   n0p3: {
     0: { widget: 'terrainfly', caption: 'Why the terrain grid has to be right: a few metres of error in the height and your route goes through the ridge instead of over it.', lead: true },
