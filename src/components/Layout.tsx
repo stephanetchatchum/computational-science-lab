@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { isCoreV3 } from '../content/curriculum';
 import { useApp } from '../state/AppState';
 import { dueReviews } from '../state/store';
 import { QuickNote } from './QuickNote';
@@ -9,6 +10,7 @@ import { ICONS } from './Icons';
 const NAV: { to: string; label: string; icon: string; end?: boolean }[] = [
   { to: '/', label: 'Today', icon: 'compass', end: true },
   { to: '/setup', label: 'Setup (do this first)', icon: 'wrench' },
+  { to: '/core', label: 'Core path', icon: 'target' },
   { to: '/curriculum', label: 'Project Library', icon: 'grid' },
   { to: '/lab', label: 'Concept lab', icon: 'flask' },
   { to: '/review', label: 'Review', icon: 'review' },
@@ -87,6 +89,7 @@ export function Layout() {
   const mainRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setMenu(false); if (!loc.search.includes('step=')) window.scrollTo({ top: 0 }); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const required = projects.length;
+  const coreDone = projects.filter(p => isCoreV3(p.id) && done.has(p.id)).length;
   const doneCount = projects.filter(p => done.has(p.id)).length;
   const due = dueReviews(state).length;
   const focus = state.settings.focusMode;
@@ -105,6 +108,7 @@ export function Layout() {
             <NavLink key={n.to} to={n.to} end={n.end}>
               <span className="nav-i">{ICONS[n.icon]}</span>{n.label}
               {n.to === '/curriculum' && <span className="count">{required}</span>}
+              {n.to === '/core' && <span className="count">{coreDone}/16</span>}
               {n.to === '/review' && due > 0 && <span className="count hot">{due}</span>}
             </NavLink>
           ))}

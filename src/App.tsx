@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { AppStateProvider } from './state/AppState';
 import Dashboard from './pages/Dashboard';
 import Curriculum from './pages/Curriculum';
+import Core from './pages/Core';
 import Project from './pages/Project';
 import { LabIndex, LessonPage } from './pages/Lab';
 import Review from './pages/Review';
@@ -37,6 +38,7 @@ export default function App() {
             <Routes>
               <Route element={<Layout />}>
                 <Route index element={<Dashboard />} />
+                <Route path="core" element={<Core />} />
                 <Route path="curriculum" element={<Curriculum />} />
                 <Route path="project/:id" element={<ErrorBoundary><Project /></ErrorBoundary>} />
                 <Route path="lab" element={<LabIndex />} />

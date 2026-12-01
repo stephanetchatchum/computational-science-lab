@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePage } from '../components/Layout';
 import { useApp } from '../state/AppState';
-import { STAGES, stageProjects, stagePrereqs, stageWorkload, stageConcepts, isUnlocked, isApproved, type Project } from '../content/curriculum';
+import { STAGES, stageProjects, stagePrereqs, stageWorkload, stageConcepts, isUnlocked, isApproved, isCoreV3, type Project } from '../content/curriculum';
 import { SPECIALISATION_TRACK } from '../content/audit';
 import { stepsDone, projectFraction, stepCount } from '../lib/progress';
 import { DomainBadge, VisualBadge } from '../components/Badges';
@@ -28,6 +28,7 @@ export function ProjectRow({ p }: { p: Project }) {
       </span>
       <span className="mini-bar">{stepCount(state, p) > 0 && <span className="bar"><span style={{ width: `${projectFraction(state, p) * 100}%` }} /></span>}</span>
       <span className="tag-row">
+        {isCoreV3(p.id) && <span className="badge green" title="One of the 16 projects that cover every concept">core</span>}
         {p.origin === 'audit' && <span className="badge violet">new</span>}
         {!hasGuide(p.id) && <span className="badge">spec</span>}
         <VisualBadge p={p} compact /><DomainBadge domain={p.domain} />

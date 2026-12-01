@@ -177,3 +177,17 @@ describe('side labs cover the concepts that lost their project', () => {
     expect(SIDE_LABS_V3.map(l => l.replaces).sort()).toEqual(['s1p3', 's3p4', 's3p5', 's4p5']);
   });
 });
+
+describe('the core path page', () => {
+  it('is reachable and lists the 16 in order', async () => {
+    const { render, screen, cleanup } = await import('@testing-library/react');
+    const App = (await import('../src/App')).default;
+    window.location.hash = '#/core';
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Core path' })).toBeTruthy();
+    const ids = (await screen.findAllByText(/^n\dp\d$/)).map(e => e.textContent);
+    expect(ids).toEqual([...CORE_PATH_V3]);
+    cleanup();
+    window.location.hash = '';
+  });
+});
