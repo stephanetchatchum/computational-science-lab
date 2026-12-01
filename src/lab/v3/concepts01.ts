@@ -1,0 +1,448 @@
+/**
+ * Concept visuals for the core path, stages 0 and 1.
+ *
+ * These are teaching aids, not the projects themselves: each one shows a single idea in 3D so the
+ * concept is visible before the learner writes the code. All of them are built from the shared
+ * engines in viz3d.ts, so adding one is configuration rather than a new program.
+ *
+ * Every number shown here is computed in this file by the same formula the guide asks the learner
+ * to implement, so the widget and the guide cannot drift apart.
+ */
+import { VIZ, type VizCtx } from '../../content/legacy/viz.js';
+import { begin, heat, orbit, start3d, unit, add, scale, type V3 } from '../viz3d';
+
+const STEP = { kind: 'step' } as const;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** A small deterministic generator, so a widget looks the same every time it is opened. */
+function rand(seed: number) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+/** Two standard normals from two uniforms (Box-Muller). */
+function gauss(r: () => number): [number, number] {
+  const u = Math.max(r(), 1e-12), v = r();
+  const m = Math.sqrt(-2 * Math.log(u));
+  return [m * Math.cos(2 * Math.PI * v), m * Math.sin(2 * Math.PI * v)];
+}
+
+/* ==================================================================== n0p1 · impact energy */
+
+const KT = 4.184e12, MT = 4.184e15;
+export const impactEnergy = (d: number, rho: number, v: number) => 0.5 * rho * (4 / 3) * Math.PI * (d / 2) ** 3 * v * v;
+export const megatons = (j: number) => j / MT;
+
+VIZ.energycube = {
+  ...STEP,
+  title: 'Why three times the diameter is seventeen times the energy',
+  eq: 'E = ½ m v², m = ρ · (4/3)π(d/2)³',
+  note: 'Drag to turn. The sphere is drawn to scale against the 20 m Chelyabinsk rock. Energy grows with the cube of the diameter and the square of the speed, which is why a small change in size matters so much.',
+  h: 330,
+  params: [
+    { k: 'd', label: 'Diameter', min: 5, max: 120, val: 20, step: 1, unit: ' m' },
+    { k: 'v', label: 'Speed', min: 5, max: 30, val: 19, step: 0.5, unit: ' km/s' },
+    { k: 'rho', label: 'Density', min: 1500, max: 8000, val: 3300, step: 100, unit: ' kg/m³' },
+  ],
+  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: 150, pitch: 0.35 }) }; },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    s.floor(60, 12);
+    // The reference rock (Chelyabinsk, 20 m) next to the one you chose.
+    s.sphere([-28, 0, 10], 10, 'rgba(130,160,190,.55)');
+    s.txt([-28, 0, 26], '20 m reference', '#8aa0b6');
+    s.sphere([28, 0, P.d / 2], P.d / 2, '#f0883e');
+    s.txt([28, 0, P.d + 6], `${P.d} m`, '#f0883e');
+    s.render();
+  },
+  stats(_S: any, P: any) {
+    const E = impactEnergy(P.d, P.rho, P.v * 1000);
+    const mt = megatons(E);
+    return [
+      ['Mass', (P.rho * (4 / 3) * Math.PI * (P.d / 2) ** 3).toExponential(2), ' kg'],
+      ['Energy', E.toExponential(2), ' J'],
+      ['In megatons', mt < 1 ? mt.toFixed(3) : mt.toFixed(1), ' Mt'],
+      ['× Hiroshima', (E / (15 * KT)).toFixed(0), ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
+VIZ.impactcone = {
+  ...STEP,
+  title: 'What a 2% impact probability looks like',
+  eq: 'p = (trials that pass within one Earth radius) ÷ (all trials)',
+  note: 'Each faint line is one possible path, given that the telescope measurements have error. Red lines hit. Raise the measurement error and watch the cone widen. Drag to turn.',
+  h: 340,
+  params: [
+    { k: 'sigma', label: 'Measurement error', min: 0, max: 3, val: 1, step: 0.05, unit: ' (relative)' },
+    { k: 'aim', label: 'Aim offset', min: -2.5, max: 2.5, val: 0.6, step: 0.05, unit: ' Earth radii' },
+    { k: 'n', label: 'Trials drawn', min: 20, max: 300, val: 140, step: 10 },
+  ],
+  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: 34, pitch: 0.3, yaw: 0.9 }) }; },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    s.sphere([0, 0, 0], 1, 'rgba(88,166,255,.75)');
+    s.txt([0, 0, 1.5], 'Earth', '#58a6ff');
+    const r = rand(7);
+    let hits = 0;
+    const start: V3 = [-14, 0, 0];
+    for (let i = 0; i < P.n; i++) {
+      const [g1, g2] = gauss(r);
+      const dy = P.aim + g1 * P.sigma * 0.5, dz = g2 * P.sigma * 0.5;
+      const end: V3 = [14, dy * 1.6, dz * 1.6];
+      // Closest approach of the straight line to the origin.
+      const d = unit([end[0] - start[0], end[1] - start[1], end[2] - start[2]]);
+      const t = -(start[0] * d[0] + start[1] * d[1] + start[2] * d[2]);
+      const cl = add(start, scale(d, t));
+      const miss = Math.hypot(cl[0], cl[1], cl[2]);
+      const hit = miss < 1;
+      if (hit) hits++;
+      s.line([start, end], hit ? 'rgba(248,81,73,.85)' : 'rgba(140,170,200,.22)', hit ? 1.6 : 1);
+    }
+    S.hits = hits; S.total = P.n;
+    s.render();
+  },
+  stats(S: any) {
+    const p = S.total ? S.hits / S.total : 0;
+    const se = S.total ? Math.sqrt((p * (1 - p)) / S.total) : 0;
+    return [
+      ['Trials shown', S.total ?? 0, ''],
+      ['Hits', S.hits ?? 0, ''],
+      ['Probability', (100 * p).toFixed(1), ' %'],
+      ['Standard error', (100 * se).toFixed(1), ' %'],
+    ] as [string, string | number, string?][];
+  },
+};
+
+VIZ.mcconverge = {
+  ...STEP,
+  title: 'Monte Carlo error falls as one over the square root of N',
+  eq: 'standard error ∝ N^(−1/2)',
+  note: 'Each point is a run. The straight line on log-log axes is the law: four times as many trials, half the error. This is the rate behind every Monte Carlo result you will produce.',
+  h: 300,
+  params: [{ k: 'seed', label: 'Re-run with seed', min: 1, max: 40, val: 1, step: 1 }],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    c.resize(); c.bg();
+    c.view(2, 5.4, -3.4, -0.6);
+    c.grid(); c.axes('log₁₀ N', 'log₁₀ error'); c.ticks();
+    const r = rand(P.seed * 977 + 13);
+    const pts: [number, number][] = [];
+    for (let k = 0; k < 14; k++) {
+      const N = Math.round(10 ** (2.2 + k * 0.22));
+      let sum = 0, sum2 = 0;
+      for (let i = 0; i < Math.min(N, 4000); i++) { const [g] = gauss(r); sum += g; sum2 += g * g; }
+      const m = Math.min(N, 4000);
+      const sd = Math.sqrt(Math.max(sum2 / m - (sum / m) ** 2, 1e-9));
+      const se = sd / Math.sqrt(N);
+      pts.push([Math.log10(N), Math.log10(se)]);
+    }
+    c.path(pts.map(([x, y]) => [x, y]), '#58a6ff', 1.2);
+    for (const [x, y] of pts) c.dot(x, y, 3, '#58a6ff', 6);
+    // The exact −1/2 line through the first point.
+    const [x0, y0] = pts[0];
+    c.path([[2, y0 - 0.5 * (2 - x0)], [5.4, y0 - 0.5 * (5.4 - x0)]], '#3fb950', 1.4);
+    c.legend([['your runs', '#58a6ff'], ['slope −1/2', '#3fb950']]);
+    const n = pts.length;
+    const mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n;
+    const num = pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0);
+    const den = pts.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+    _S.slope = num / den;
+  },
+  stats(S: any) { return [['Fitted slope', (S.slope ?? 0).toFixed(3), ''], ['Theory', '−0.500', '']] as [string, string | number, string?][]; },
+};
+
+/* ==================================================================== n0p3 · drone and drop */
+
+VIZ.terrainfly = {
+  ...STEP,
+  title: 'Does the route clear the ridge?',
+  eq: 'ground clearance = flight altitude − terrain height',
+  note: 'The red section is where the drone is below the terrain, which no table would show you. Raise the cruise altitude until the whole route turns green, then look at what that costs in energy.',
+  h: 340,
+  params: [
+    { k: 'alt', label: 'Cruise altitude', min: 20, max: 260, val: 90, step: 5, unit: ' m' },
+    { k: 'ridge', label: 'Ridge height', min: 40, max: 240, val: 160, step: 5, unit: ' m' },
+  ],
+  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: 20, pitch: 0.42, yaw: 0.7 }) }; },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    const H = (x: number, y: number) => P.ridge * Math.exp(-((x * x) / 6 + (y * y) / 26)) / 100;
+    const N = 22, span = 7;
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const x0 = -span + (2 * span * i) / N, y0 = -span + (2 * span * j) / N;
+        const x1 = -span + (2 * span * (i + 1)) / N, y1 = -span + (2 * span * (j + 1)) / N;
+        const h = H((x0 + x1) / 2, (y0 + y1) / 2);
+        const col = heat(clamp(h / (P.ridge / 100), 0, 1), 0.5);
+        s.tri([x0, y0, H(x0, y0)], [x1, y0, H(x1, y0)], [x1, y1, H(x1, y1)], col);
+        s.tri([x0, y0, H(x0, y0)], [x1, y1, H(x1, y1)], [x0, y1, H(x0, y1)], col);
+      }
+    }
+    const alt = P.alt / 100;
+    let blocked = 0;
+    const steps = 60;
+    for (let i = 0; i < steps; i++) {
+      const xa = -span + (2 * span * i) / steps, xb = -span + (2 * span * (i + 1)) / steps;
+      const bad = H(xa, 0) > alt || H(xb, 0) > alt;
+      if (bad) blocked++;
+      s.seg([xa, 0, alt], [xb, 0, alt], bad ? '#f85149' : '#3fb950', 2.4);
+    }
+    s.dot([-span, 0, alt], 4, '#e6edf3', 8);
+    s.dot([span, 0, alt], 4, '#d2a8ff', 8);
+    s.txt([span, 0, alt + 0.5], 'clinic', '#d2a8ff');
+    S.blocked = (100 * blocked) / steps;
+    s.render();
+  },
+  stats(S: any, P: any) {
+    return [
+      ['Clearance over ridge', (P.alt - P.ridge).toFixed(0), ' m'],
+      ['Route below terrain', (S.blocked ?? 0).toFixed(0), ' %'],
+      ['Verdict', (S.blocked ?? 0) > 0 ? 'would crash' : 'clears', ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
+VIZ.dropcurve = {
+  ...STEP,
+  title: 'Where to release the package',
+  eq: 'no drag: t = √(2h/g), range = v·t',
+  note: 'The grey curve is the textbook answer with no air. The orange one has quadratic drag, which always lands the package short. The gap between them is why you solve for the release point instead of guessing.',
+  h: 330,
+  params: [
+    { k: 'h', label: 'Release height', min: 20, max: 200, val: 100, step: 5, unit: ' m' },
+    { k: 'v', label: 'Forward speed', min: 5, max: 40, val: 20, step: 1, unit: ' m/s' },
+    { k: 'k', label: 'Drag', min: 0, max: 0.08, val: 0.02, step: 0.002 },
+  ],
+  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: 9, pitch: 0.22, yaw: 0.55 }) }; },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    s.floor(4, 8);
+    const g = 9.81, SC = 0.02;
+    const fall = (k: number) => {
+      const pts: V3[] = []; let x = 0, z = P.h, vx = P.v, vz = 0; const dt = 0.01;
+      for (let i = 0; i < 4000 && z > 0; i++) {
+        const sp = Math.hypot(vx, vz) || 1e-9;
+        vx += -k * sp * vx * dt; vz += (-g - k * sp * vz) * dt;
+        x += vx * dt; z += vz * dt;
+        if (i % 4 === 0) pts.push([x * SC - 2, 0, Math.max(z, 0) * SC]);
+      }
+      return { pts, range: x };
+    };
+    const noDrag = fall(0), withDrag = fall(P.k);
+    s.line(noDrag.pts, 'rgba(160,185,210,.75)', 1.6);
+    s.line(withDrag.pts, '#f0883e', 2.2);
+    s.dot([-2, 0, P.h * SC], 4, '#e6edf3', 8);
+    s.txt([-2, 0, P.h * SC + 0.35], 'release', '#e6edf3');
+    s.dot([withDrag.range * SC - 2, 0, 0], 5, '#3fb950', 10);
+    s.txt([withDrag.range * SC - 2, 0, 0.35], 'pad', '#3fb950');
+    S.exact = P.v * Math.sqrt((2 * P.h) / g);
+    S.drag = withDrag.range;
+    s.render();
+  },
+  stats(S: any) {
+    return [
+      ['No-drag range', (S.exact ?? 0).toFixed(2), ' m'],
+      ['With drag', (S.drag ?? 0).toFixed(2), ' m'],
+      ['Short by', ((S.exact ?? 0) - (S.drag ?? 0)).toFixed(2), ' m'],
+    ] as [string, string | number, string?][];
+  },
+};
+
+/* ==================================================================== n1p1 · debris and search */
+
+VIZ.orbitshell = {
+  ...STEP,
+  title: 'Twenty thousand objects, and the pairs that come too close',
+  eq: 'v = √(μ/r), so a lower orbit is a faster orbit',
+  note: 'Every dot is a tracked object. A red flash is a pair inside the warning distance right now. Drag to turn. This is the picture that makes the screening problem obvious: checking every pair means 200 million comparisons per step.',
+  h: 350,
+  autoplay: true,
+  params: [
+    { k: 'n', label: 'Objects drawn', min: 100, max: 1200, val: 500, step: 50 },
+    { k: 'warn', label: 'Warning distance', min: 0.02, max: 0.3, val: 0.09, step: 0.01, unit: ' Earth radii' },
+  ],
+  init(P: any, c: VizCtx) {
+    const S: any = { ...start3d(c, { dist: 9, pitch: 0.34, yaw: 0.4 }) };
+    const r = rand(11);
+    S.obj = Array.from({ length: 1200 }, () => {
+      const alt = 1.06 + 0.5 * r() ** 2;
+      const inc = Math.acos(2 * r() - 1);
+      return { a: alt, inc, node: r() * 2 * Math.PI, ph: r() * 2 * Math.PI, w: Math.pow(alt, -1.5) };
+    });
+    S.n = P.n;
+    return S;
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number) { S.t += dt; },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    s.sphere([0, 0, 0], 1, 'rgba(88,166,255,.6)');
+    const pts: V3[] = [];
+    for (let i = 0; i < P.n; i++) {
+      const o = S.obj[i];
+      const th = o.ph + o.w * S.t * 0.6;
+      const x = o.a * Math.cos(th), y = o.a * Math.sin(th) * Math.cos(o.inc), z = o.a * Math.sin(th) * Math.sin(o.inc);
+      const cn = Math.cos(o.node), sn = Math.sin(o.node);
+      pts.push([x * cn - y * sn, x * sn + y * cn, z]);
+    }
+    // A uniform grid, the same idea the guide asks for: only compare objects in nearby cells.
+    const cell = Math.max(P.warn, 0.02);
+    const bins = new Map<string, number[]>();
+    const key = (p: V3) => `${Math.floor(p[0] / cell)},${Math.floor(p[1] / cell)},${Math.floor(p[2] / cell)}`;
+    pts.forEach((p, i) => { const k = key(p); const b = bins.get(k); if (b) b.push(i); else bins.set(k, [i]); });
+    const close = new Set<number>();
+    let checks = 0;
+    for (const [k, list] of bins) {
+      const [bx, by, bz] = k.split(',').map(Number);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const other = bins.get(`${bx + dx},${by + dy},${bz + dz}`); if (!other) continue;
+        for (const i of list) for (const j of other) {
+          if (j <= i) continue;
+          checks++;
+          const a = pts[i], b = pts[j];
+          if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < P.warn) { close.add(i); close.add(j); }
+        }
+      }
+    }
+    pts.forEach((p, i) => s.dot(p, close.has(i) ? 3.4 : 1.5, close.has(i) ? '#f85149' : 'rgba(190,210,230,.8)', close.has(i) ? 10 : 0));
+    S.checks = checks; S.pairs = close.size / 2;
+    s.render();
+  },
+  stats(S: any, P: any) {
+    const brute = (P.n * (P.n - 1)) / 2;
+    return [
+      ['Objects', P.n, ''],
+      ['Close right now', Math.round(S.pairs ?? 0), ' pairs'],
+      ['Grid comparisons', Math.round(S.checks ?? 0), ''],
+      ['Every pair would be', brute, ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
+VIZ.stepsize = {
+  ...STEP,
+  title: 'The step size that is too small',
+  eq: "f'(x) ≈ [f(x+h) − f(x)] / h   against   [f(x+h) − f(x−h)] / 2h",
+  note: 'Too big a step and the formula is wrong. Too small and floating point cancellation takes over. The V is real and you will meet it again. Verified: the forward difference is best near h = 1e−8, the central one near h = 1e−5.',
+  h: 310,
+  init() { return {}; },
+  draw(c: VizCtx, S: any) {
+    c.resize(); c.bg();
+    c.view(-16, 0, -12, 0);
+    c.grid(); c.axes('log₁₀ h', 'log₁₀ error'); c.ticks();
+    const df = Math.cos(1);
+    const fw: [number, number][] = [], ce: [number, number][] = [];
+    let bf = [0, 1e9], bc = [0, 1e9];
+    for (let k = 1; k <= 16; k += 0.25) {
+      const h = 10 ** -k;
+      const ef = Math.abs((Math.sin(1 + h) - Math.sin(1)) / h - df);
+      const ec = Math.abs((Math.sin(1 + h) - Math.sin(1 - h)) / (2 * h) - df);
+      fw.push([-k, Math.log10(Math.max(ef, 1e-18))]);
+      ce.push([-k, Math.log10(Math.max(ec, 1e-18))]);
+      if (ef < bf[1]) bf = [-k, ef];
+      if (ec < bc[1]) bc = [-k, ec];
+    }
+    c.path(fw, '#f0883e', 1.8); c.path(ce, '#58a6ff', 1.8);
+    c.dot(bf[0], Math.log10(bf[1]), 4, '#f0883e', 8);
+    c.dot(bc[0], Math.log10(bc[1]), 4, '#58a6ff', 8);
+    c.legend([['forward', '#f0883e'], ['central', '#58a6ff']]);
+    S.bf = bf; S.bc = bc;
+  },
+  stats(S: any) {
+    return [
+      ['Best h, forward', `1e${(S.bf?.[0] ?? 0).toFixed(1)}`, ''],
+      ['Its error', (S.bf?.[1] ?? 0).toExponential(1), ''],
+      ['Best h, central', `1e${(S.bc?.[0] ?? 0).toFixed(1)}`, ''],
+      ['Its error', (S.bc?.[1] ?? 0).toExponential(1), ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
+/* ==================================================================== n1p2 · flocking */
+
+VIZ.flock3d = {
+  ...STEP,
+  title: 'Three rules make a swarm',
+  eq: 'steer = w₁·separation + w₂·alignment + w₃·cohesion',
+  note: 'Turn each rule off and watch what it was holding together. Separation alone scatters, alignment alone drifts, cohesion alone collapses to a ball. Nobody is steering the swarm: this is emergence.',
+  h: 350,
+  autoplay: true,
+  params: [
+    { k: 'sep', label: 'Separation', min: 0, max: 3, val: 1.4, step: 0.1 },
+    { k: 'ali', label: 'Alignment', min: 0, max: 3, val: 1, step: 0.1 },
+    { k: 'coh', label: 'Cohesion', min: 0, max: 3, val: 0.9, step: 0.1 },
+    { k: 'wind', label: 'Wind', min: 0, max: 2, val: 0.3, step: 0.05 },
+  ],
+  init(_P: any, c: VizCtx) {
+    const S: any = { ...start3d(c, { dist: 16, pitch: 0.3, yaw: 0.5 }) };
+    const r = rand(5);
+    S.p = []; S.v = [];
+    for (let i = 0; i < 160; i++) {
+      S.p.push([(r() - 0.5) * 6, (r() - 0.5) * 6, 1.5 + r() * 3] as V3);
+      S.v.push([(r() - 0.5) * 0.6, (r() - 0.5) * 0.6, (r() - 0.5) * 0.2] as V3);
+    }
+    return S;
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number, P: any) {
+    const n = S.p.length, R = 1.8, RS = 0.8;
+    const np: V3[] = [], nv: V3[] = [];
+    for (let i = 0; i < n; i++) {
+      let sx = 0, sy = 0, sz = 0, ax = 0, ay = 0, az = 0, cx = 0, cy = 0, cz = 0, cnt = 0, scnt = 0;
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        const dx = S.p[j][0] - S.p[i][0], dy = S.p[j][1] - S.p[i][1], dz = S.p[j][2] - S.p[i][2];
+        const d = Math.hypot(dx, dy, dz);
+        if (d > R) continue;
+        cnt++; ax += S.v[j][0]; ay += S.v[j][1]; az += S.v[j][2];
+        cx += S.p[j][0]; cy += S.p[j][1]; cz += S.p[j][2];
+        if (d < RS && d > 1e-6) { sx -= dx / d; sy -= dy / d; sz -= dz / d; scnt++; }
+      }
+      let vx = S.v[i][0], vy = S.v[i][1], vz = S.v[i][2];
+      if (scnt) { vx += P.sep * (sx / scnt) * dt; vy += P.sep * (sy / scnt) * dt; vz += P.sep * (sz / scnt) * dt; }
+      if (cnt) {
+        vx += P.ali * (ax / cnt - vx) * dt; vy += P.ali * (ay / cnt - vy) * dt; vz += P.ali * (az / cnt - vz) * dt;
+        vx += P.coh * (cx / cnt - S.p[i][0]) * dt * 0.5;
+        vy += P.coh * (cy / cnt - S.p[i][1]) * dt * 0.5;
+        vz += P.coh * (cz / cnt - S.p[i][2]) * dt * 0.5;
+      }
+      vx += P.wind * dt;
+      // Keep them above the ground and inside the box.
+      if (S.p[i][2] < 1) vz += 2 * dt;
+      const sp = Math.hypot(vx, vy, vz), cap = 2.2;
+      if (sp > cap) { vx *= cap / sp; vy *= cap / sp; vz *= cap / sp; }
+      nv.push([vx, vy, vz]);
+      np.push([S.p[i][0] + vx * dt, S.p[i][1] + vy * dt, S.p[i][2] + vz * dt]);
+    }
+    // Recentre so the swarm never drifts out of view; the wind is still visible in the readout.
+    const mx = np.reduce((a, p) => a + p[0], 0) / n;
+    for (const p of np) p[0] -= mx;
+    S.p = np; S.v = nv; S.t += dt;
+    const mvx = nv.reduce((a, v) => a + v[0], 0) / n, mvy = nv.reduce((a, v) => a + v[1], 0) / n;
+    S.spread = Math.sqrt(np.reduce((a, p) => a + p[0] ** 2 + p[1] ** 2, 0) / n);
+    S.align = Math.hypot(mvx, mvy) / (nv.reduce((a, v) => a + Math.hypot(v[0], v[1]), 0) / n || 1);
+  },
+  draw(c: VizCtx, S: any) {
+    const s = begin(c, S);
+    s.floor(7, 14);
+    for (let i = 0; i < S.p.length; i++) {
+      const sp = Math.hypot(S.v[i][0], S.v[i][1], S.v[i][2]);
+      s.dot(S.p[i], 2.6, heat(clamp(sp / 2.2, 0, 1), 0.95));
+      s.seg(S.p[i], add(S.p[i], scale(unit(S.v[i]), 0.35)), 'rgba(200,220,240,.5)', 1);
+    }
+    s.render();
+  },
+  stats(S: any) {
+    return [
+      ['Locusts', S.p?.length ?? 0, ''],
+      ['Spread', (S.spread ?? 0).toFixed(2), ''],
+      ['Alignment', ((S.align ?? 0) * 100).toFixed(0), ' %'],
+    ] as [string, string | number, string?][];
+  },
+};
+
+export const CONCEPTS_01 = ['energycube', 'impactcone', 'mcconverge', 'terrainfly', 'dropcurve', 'orbitshell', 'stepsize', 'flock3d'] as const;
