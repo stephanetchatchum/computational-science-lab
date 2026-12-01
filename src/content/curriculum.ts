@@ -95,7 +95,9 @@ const SPEC_ALIGN: Record<string, { item: string; apply: (p: Project) => Partial<
 
 /** Projects in learning order, with approved prerequisite edges applied. Original ids are never changed. */
 export function buildProjects(a: Approvals): Project[] {
-  return assemble(PROJECTS, a);
+  // The audit's proposals (extra projects, prerequisite edges, spec rewrites) all target the
+  // archived curriculum's ids, so they are applied only there — never to the live v3 list.
+  return assemble(PROJECTS, a, false);
 }
 
 /**
@@ -103,11 +105,12 @@ export function buildProjects(a: Approvals): Project[] {
  * Used by the tests that guard the original content, and by the archive view.
  */
 export function buildArchivedProjects(a: Approvals): Project[] {
-  return assemble(ARCHIVED_PROJECTS, a);
+  return assemble(ARCHIVED_PROJECTS, a, true);
 }
 
-function assemble(source: LegacyProject[], a: Approvals): Project[] {
+function assemble(source: LegacyProject[], a: Approvals, withAudit: boolean): Project[] {
   const base: Project[] = source.map(p => ({ ...p, prereqs: [...p.prereqs], origin: 'original' as const }));
+  if (!withAudit) return base;
   const added = NEW_PROJECTS.filter(n => isApproved(a, n.item)).map(newProject);
   const all = [...base, ...added];
   for (const ch of PREREQ_CHANGES) {

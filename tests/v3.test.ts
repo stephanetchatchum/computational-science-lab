@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROJECTS_V3, GUIDES_V3, CORE_PATH_V3, SIDE_LABS_V3, isCoreV3, isV3 } from '../src/content/v3';
-import { CURRICULUM_IDS, ORIGINAL_IDS, buildProjects, defaultApprovals, hasCycle } from '../src/content/curriculum';
+import { CURRICULUM_IDS, ORIGINAL_IDS, buildArchivedProjects, buildProjects, defaultApprovals, hasCycle } from '../src/content/curriculum';
+import { AUDIT_ITEMS } from '../src/content/audit';
 
 const a = defaultApprovals();
 
@@ -28,6 +29,20 @@ describe('curriculum v3 shape', () => {
     expect(CURRICULUM_IDS).toEqual(PROJECTS_V3.map(p => p.id));
     // 35 original ids; the 5 audit-proposed projects bring the archive to 40 when approved.
     expect(ORIGINAL_IDS.length).toBe(35);
+  });
+
+  it('the audit never adds its projects to the live curriculum', () => {
+    // Regression: the audit's five proposed projects carry archived ids (s1p6, s2p6, ...)
+    // and were briefly being appended to v3, which showed 35 projects instead of 30.
+    for (const approvals of [defaultApprovals(), Object.fromEntries(AUDIT_ITEMS.map(i => [i.id, 'approved' as const]))]) {
+      const live = buildProjects(approvals);
+      expect(live.length).toBe(30);
+      expect(live.every(p => isV3(p.id))).toBe(true);
+      expect(live.filter(p => p.stage === 4).length).toBe(6);
+      expect(live.filter(p => p.stage === 5).length).toBe(7);
+    }
+    // The archive still gets them.
+    expect(buildArchivedProjects(defaultApprovals()).length).toBe(40);
   });
 
   it('prerequisites exist and make no cycle', () => {
