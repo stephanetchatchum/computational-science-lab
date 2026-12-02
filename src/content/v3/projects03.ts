@@ -13,7 +13,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
   /* ============================================================ STAGE 0 - Computational Foundations */
   {
     id: 'n0p1',
-    title: 'Teach It to Land',
+    title: 'Nobody Is Flying It',
     stage: 0,
     domain: 'Aviation Safety',
     difficulty: 'Beginner',
@@ -74,7 +74,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
   },
   {
     id: 'n0p2',
-    title: 'Teach It to Drive',
+    title: 'The Edge of Grip',
     stage: 0,
     domain: 'Autonomous Vehicles',
     difficulty: 'Beginner',

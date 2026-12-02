@@ -12,7 +12,7 @@ import { CodeBlock } from '../components/CodeBlock';
 import { VizWidget, StepVisuals } from '../components/VizWidget';
 import { Reveal } from '../components/Reveal';
 import { QuickNote } from '../components/QuickNote';
-import { DomainBadge, VisualBadge } from '../components/Badges';
+import { DomainBadge, WrittenBadge } from '../components/Badges';
 import { LESSONS } from '../content/lessons';
 import { SNAPSHOTS } from '../content/dataSnapshots';
 import { snapshotUrl, snapshotsPage } from '../config';
@@ -200,7 +200,7 @@ export default function Project() {
 
   return (
     <div className="page">
-      <div className="tag-row"><span className="mono faint">{p.id}</span><span className="faint">· Stage {p.stage} · {p.time}</span><DomainBadge domain={p.domain} /><VisualBadge p={p} />
+      <div className="tag-row"><span className="mono faint">{p.id}</span><span className="faint">· Stage {p.stage} · {p.time}</span><DomainBadge domain={p.domain} /><WrittenBadge p={p} />
         {done.has(p.id) && <span className="badge green">complete</span>}{locked && <span className="badge amber">locked</span>}</div>
       <h1 style={{ margin: '8px 0 6px' }}>{p.title}</h1>
       {p.specRevised && <p className="faint" style={{ fontSize: '.8rem', margin: '0 0 6px' }}><span className="badge violet">revised · {p.specRevised}</span> The description was corrected to match what the guide actually builds. The original text is under Details.</p>}

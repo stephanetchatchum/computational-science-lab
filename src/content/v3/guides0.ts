@@ -16,7 +16,7 @@ const S = (
   code: string | null = null,
 ): GuideStep => ({ t, why, do: d, run, see, hint, code });
 
-/* ====================================================== n0p1 Teach It to Land */
+/* ====================================================== n0p1 Nobody Is Flying It */
 const LAND_T1 = `import numpy as np
 from src.flight import trim_speed, glide_distance, sink_rate
 
@@ -57,7 +57,7 @@ def test_halving_the_step_barely_changes_the_answer():
 `;
 
 export const LAND_GUIDE: Guide = {
-  slug: 'teach-it-to-land',
+  slug: 'nobody-is-flying-it',
   pip: ['numpy', 'pytest', 'matplotlib', 'ursina'],
   files: [
     ['src/__init__.py', 'empty file; lets Python import from src'],
@@ -237,7 +237,7 @@ export const LAND_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n0p2 Teach It to Drive */
+/* ====================================================== n0p2 The Edge of Grip */
 const DRIVE_T1 = `import numpy as np
 from src.grip import corner_limit, stopping_distance, friction_circle
 
@@ -287,7 +287,7 @@ def test_it_cools_back_toward_ambient():
 `;
 
 export const DRIVE_GUIDE: Guide = {
-  slug: 'teach-it-to-drive',
+  slug: 'the-edge-of-grip',
   pip: ['numpy', 'pytest', 'matplotlib', 'ursina'],
   files: [
     ['src/__init__.py', 'empty file'],

@@ -5,7 +5,7 @@ import { useApp } from '../state/AppState';
 import { STAGES, stageProjects, stagePrereqs, stageWorkload, stageConcepts, isUnlocked, isApproved, isCoreV3, type Project } from '../content/curriculum';
 import { SPECIALISATION_TRACK } from '../content/audit';
 import { stepsDone, projectFraction, stepCount } from '../lib/progress';
-import { DomainBadge, VisualBadge } from '../components/Badges';
+import { DomainBadge, WrittenBadge } from '../components/Badges';
 import { hasGuide } from '../content/guides';
 
 function StatusIcon({ p }: { p: Project }) {
@@ -31,7 +31,7 @@ export function ProjectRow({ p }: { p: Project }) {
         {isCoreV3(p.id) && <span className="badge green" title="One of the 16 projects that cover every concept">core</span>}
         {p.origin === 'audit' && <span className="badge violet">new</span>}
         {!hasGuide(p.id) && <span className="badge">spec</span>}
-        <VisualBadge p={p} compact /><DomainBadge domain={p.domain} />
+        <WrittenBadge p={p} /><DomainBadge domain={p.domain} />
       </span>
     </Link>
   );

@@ -9,7 +9,8 @@ import { Md } from '../components/Markup';
 import { VizWidget } from '../components/VizWidget';
 import { HERO_VIZ } from '../content/legacy/guideExtras.js';
 import { REDESIGNED_HERO } from '../content/redesigned';
-import { QUICK_WIN_IDS, QUICK_WIN_TEXT, DomainBadge } from '../components/Badges';
+import { DomainBadge } from '../components/Badges';
+import { CORE_PATH_V3 } from '../content/curriculum';
 
 const LADDER = ['hand oracle', 'analytic solution', 'convergence order', 'calibration', 'held-out test', 'uncertainty quantification', 'reproduction'];
 const RUNG_BY_STAGE = [0, 0, 2, 3, 4, 5, 6, 6];
@@ -44,7 +45,9 @@ export default function Dashboard() {
   const rung = topStage < 0 ? -1 : RUNG_BY_STAGE[topStage];
   const hero = cur ? REDESIGNED_HERO[cur.id] ?? HERO_VIZ[cur.id] : undefined;
   const recent = [...state.history].reverse().filter(h => h.kind !== 'visit').slice(0, 6);
-  const quick = QUICK_WIN_IDS.map(id => projectById(id)).filter(Boolean) as NonNullable<ReturnType<typeof projectById>>[];
+  // The first four of the core path: every project is a live simulation now, so the useful
+  // shortcut is "what comes first", not "which ones move".
+  const quick = (CORE_PATH_V3 as readonly string[]).slice(0, 4).map(id => projectById(id)).filter(Boolean) as NonNullable<ReturnType<typeof projectById>>[];
 
   return (
     <div className="page">
@@ -69,8 +72,8 @@ export default function Dashboard() {
       )}
 
       <section className="section">
-        <div className="qw-head"><h2>🎮 Start here — the fastest path to something moving on screen</h2></div>
-        <p className="muted" style={{ fontSize: '.92rem', marginBottom: 12 }}>{QUICK_WIN_TEXT}</p>
+        <div className="qw-head"><h2>Start here</h2></div>
+        <p className="muted" style={{ fontSize: '.92rem', marginBottom: 12 }}>The first four projects on the core path, in order. Each one is a simulation you watch run from the first step, and each teaches something the next one needs.</p>
         <div className="qw-row">
           {quick.map(p => {
             const unlocked = isUnlocked(p, done);
