@@ -167,59 +167,6 @@ VIZ.slingshot = {
   },
 };
 
-/* ==================================================================== n3p2 · deflection */
-
-VIZ.deflect = {
-  ...STEP,
-  title: 'A centimetre per second, ten years early',
-  eq: 'Δv = β · m_spacecraft · v_impact ÷ m_asteroid',
-  note: 'Both paths are the same rock. One got a nudge, the other did not. Slide the lead time and watch the miss distance grow almost in proportion: acting early is worth far more than acting hard. Verified: DART at β = 3.3 gives 2.7 mm/s and a 33-minute period change.',
-  h: 330,
-  params: [
-    { k: 'dv', label: 'Nudge', min: 0, max: 20, val: 6, step: 0.5, unit: ' mm/s' },
-    { k: 'lead', label: 'Lead time', min: 0.5, max: 20, val: 8, step: 0.5, unit: ' years' },
-  ],
-  init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: fit(7), pitch: 0.55, yaw: 0.4 }) }; },
-  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
-  draw(c: VizCtx, S: any, P: any) {
-    const s = begin(c, S);
-    s.dot([0, 0, 0], 7, '#f0d060', 14);
-    s.txt([0, 0, 0.5], 'Sun', '#f0d060');
-    const earthR = 4.5;
-    const circ: V3[] = [];
-    for (let i = 0; i <= 80; i++) { const a = (i / 80) * 2 * Math.PI; circ.push([earthR * Math.cos(a), earthR * Math.sin(a), 0]); }
-    s.line(circ, 'rgba(88,166,255,.5)', 1.4);
-    const meet: V3 = [earthR, 0, 0];
-    s.sphere(meet, 0.3, 'rgba(88,166,255,.95)');
-    // Along-track nudge changes the period, so the rock arrives early or late: the miss grows with lead time.
-    const missAU = (P.dv / 1000) * P.lead * 3.156e7 * 3 / 1.496e11;
-    const missEarthRadii = (missAU * 1.496e11) / 6.371e6;
-    const bend = clamp(missAU * 60, 0, 2.2);
-    const a0: V3[] = [], a1: V3[] = [];
-    for (let i = 0; i <= 60; i++) {
-      const t = i / 60;
-      const ang = Math.PI * 0.75 * (1 - t);
-      const r = 7.5 - (7.5 - earthR) * t;
-      a0.push([r * Math.cos(ang), r * Math.sin(ang), 0]);
-      a1.push([r * Math.cos(ang), r * Math.sin(ang) + bend * t * t, 0]);
-    }
-    s.line(a0, '#f85149', 2);
-    s.line(a1, '#3fb950', 2.4);
-    s.txt(a1[a1.length - 1], 'deflected', '#3fb950');
-    S.miss = missEarthRadii;
-    s.render();
-  },
-  stats(S: any, P: any) {
-    const miss = S.miss ?? 0;
-    return [
-      ['Nudge', P.dv.toFixed(1), ' mm/s'],
-      ['Lead time', P.lead.toFixed(1), ' years'],
-      ['Miss distance', miss.toFixed(2), ' Earth radii'],
-      ['Verdict', miss > 1 ? 'misses' : 'still hits', ''],
-    ] as [string, string | number, string?][];
-  },
-};
-
 /* ==================================================================== n3p3 · cholera */
 
 /** R0 for SIWR: person-to-person plus the water route. Verified: 2.0 for the guide's test parameters. */
@@ -422,4 +369,72 @@ VIZ.resistance = {
   },
 };
 
-export const CONCEPTS_3 = ['solverrace', 'orderplot', 'slingshot', 'deflect', 'siwr', 'watertown', 'stiffness', 'resistance'] as const;
+
+/* ==================================================================== n3p2 · Landing on a Comet */
+
+const G_CONST = 6.674e-11;
+/** Published 67P figures: mass 9.982e12 kg, mean radius about 1650 m. */
+export const surfaceGravity = (M: number, R: number) => (G_CONST * M) / (R * R);
+export const escapeSpeed = (M: number, R: number) => Math.sqrt((2 * G_CONST * M) / R);
+
+VIZ.cometbounce = {
+  ...STEP,
+  title: 'Gravity so weak you could walk off it',
+  eq: 'g = GM/R²   ·   v_escape = √(2GM/R)   ·   bounce height = e² × drop',
+  note: 'Comet 67P pulls at about 25 millionths of Earth gravity, so its escape speed is under one metre per second. Arrive a few centimetres per second too fast and the lander bounces away for an hour, which is exactly what happened to Philae in 2014.',
+  h: 330,
+  autoplay: true,
+  resetOnParam: true,
+  params: [
+    { k: 'v', label: 'Touchdown speed', min: 0.01, max: 1.2, val: 0.35, step: 0.01, unit: ' m/s' },
+    { k: 'e', label: 'Bounce (restitution)', min: 0, max: 0.9, val: 0.5, step: 0.05 },
+  ],
+  init(_P: any, c: VizCtx) {
+    return { ...start3d(c, { dist: fit(2.4), pitch: 0.3, yaw: 0.5 }), h: 1.3, vz: 0, bounces: 0, trail: [] as V3[], t: 0 };
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number, P: any) {
+    // Scaled so one world unit is 1000 m; g in those units.
+    const g = surfaceGravity(9.982e12, 1650) / 1000;
+    const speed = Number(P.v) / 1000;
+    const e = Number(P.e);
+    const h = Math.min(dt * 40, 0.4);
+    if (S.t === 0) S.vz = -speed;
+    S.vz -= g * h * 60;
+    S.h += S.vz * h * 60;
+    if (S.h <= 1.0) {                       // the surface, at radius 1
+      S.h = 1.0;
+      if (Math.abs(S.vz) > 1e-7) { S.vz = -S.vz * e; S.bounces++; }
+      if (Math.abs(S.vz) < 1e-6) S.vz = 0;
+    }
+    S.t += h;
+    S.trail.push([0, 0, S.h]);
+    if (S.trail.length > 400) S.trail.shift();
+    if (S.t > 90) { S.h = 1.3; S.vz = 0; S.bounces = 0; S.trail = []; S.t = 0; }
+  },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    // A two-lobed comet, drawn as two spheres.
+    s.sphere([0, 0, 0], 1, 'rgba(150,140,130,.6)');
+    s.sphere([0.75, 0.35, 0.1], 0.55, 'rgba(140,130,120,.5)');
+    s.line(S.trail, 'rgba(240,136,62,.7)', 1.6);
+    s.dot([0, 0, S.h], 5, '#f0883e', 10);
+    s.txt([0, 0, S.h + 0.12], 'lander', '#f0883e');
+    const esc = escapeSpeed(9.982e12, 1650);
+    if (Number(P.v) > esc) { s.txt([0, 0, 1.9], 'faster than escape speed', '#f85149'); }
+    s.render();
+  },
+  stats(S: any, P: any) {
+    const g = surfaceGravity(9.982e12, 1650);
+    const esc = escapeSpeed(9.982e12, 1650);
+    const drop = 300;                                  // metres, for the bounce-height readout
+    return [
+      ['Surface gravity', g.toExponential(2), ' m/s²'],
+      ['Escape speed', esc.toFixed(3), ' m/s'],
+      ['Bounces so far', S.bounces ?? 0, ''],
+      ['Bounce from 300 m', (Number(P.e) ** 2 * drop).toFixed(0), ' m'],
+    ] as [string, string | number, string?][];
+  },
+};
+
+export const CONCEPTS_3 = ['solverrace', 'orderplot', 'slingshot', 'cometbounce', 'siwr', 'watertown', 'stiffness', 'resistance'] as const;

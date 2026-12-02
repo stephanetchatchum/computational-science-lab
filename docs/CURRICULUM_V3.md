@@ -26,10 +26,10 @@ groundwater transport.
 | n2p2 | Radiation Shield: Keep the Crew Alive | 2 | s2p2 |
 | n2p3 | Build a Bridge That Doesn't Fall | 2 | s4p4, s1p3 |
 | n2p4 | Ambulance Rush | 2 | s2p3, s2p4, s2p5, s1p1 |
-| n3p1 | Gravitational Slingshot + ODE suite | 3 Numerical Methods | s3p1, s3p2 |
-| n3p2 | Asteroid Deflection (DART) | 3 | new |
-| n3p3 | Cholera and the Water Network | 3 | s3p3 |
-| n3p4 | Beat the Superbug | 3 | s3p4 (nonlinear dynamics) |
+| n3p1 | Voyager: Reach Neptune on One Tank | 3 Numerical Methods | s3p1, s3p2 |
+| n3p2 | Landing on a Comet | 3 | new |
+| n3p3 | Cholera: Stop It Before It Reaches the Town | 3 | s3p3 |
+| n3p4 | The Drug Is Losing | 3 | s3p4 (nonlinear dynamics) |
 | n4p1 | Tsunami Early Warning | 4 PDEs | s5p6 |
 | n4p2 | Earthquake Early Warning | 4 | s4p6 |
 | n4p3 | Airborne Disease in a Clinic | 4 | new (fluids with a use) |

@@ -14,7 +14,7 @@ const S = (
   code: string | null = null,
 ): GuideStep => ({ t, why, do: d, run, see, hint, code });
 
-/* ====================================================== n3p1 Gravitational Slingshot + ODE suite */
+/* ====================================================== n3p1 Voyager: Reach Neptune on One Tank */
 const ODE_T1 = `import numpy as np
 from src.solvers import euler, midpoint, rk4
 
@@ -59,7 +59,7 @@ def test_turn_angle_matches_the_analytic_formula():
 `;
 
 export const ODE_GUIDE: Guide = {
-  slug: 'gravitational-slingshot',
+  slug: 'voyager-one-tank',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'ursina'],
   files: [
     ['src/__init__.py', 'empty file'],
@@ -80,6 +80,19 @@ export const ODE_GUIDE: Guide = {
     ['Gravity assist', 'gaining speed in the Sun\'s frame by turning in the planet\'s frame'],
   ],
   steps: [
+    S(
+      'Put the solar system on screen',
+      'Draw it before you solve it. You need to see the planets on their circles, because the whole mission is about arriving where one of them happens to be.',
+      [
+        'Make the files above, then open **src/viewer.py**.',
+        'Build an Ursina scene: the Sun, and four planets on circular orbits at the right relative radii, moving at the right relative speeds.',
+        'Put a probe at Earth, pointing outward, not moving yet.',
+        'Open **src/main.py**, import the scene, and run it.',
+      ],
+      'python -m src.main',
+      'A 3D solar system with the planets going round at visibly different speeds, and your probe parked at Earth waiting to be launched.',
+      'Use toy units: G = 1, Sun mass 1. Real SI numbers make everything either 1e11 or 1e-11 and hide your mistakes.',
+    ),
     S(
       'Write the checks for the solvers',
       'This solver is the engine for every project after this one. Its accuracy has to be measured, not assumed, and the test does the measuring.',
@@ -194,6 +207,19 @@ export const ODE_GUIDE: Guide = {
       'The successful region usually looks like a narrow curved band. That shape is the real content: a launch window.',
     ),
     S(
+      'Fly the whole mission',
+      'One flyby is a trick. Four in a row, with the planets where they actually are, is a mission, and it is the reason Voyager exists.',
+      [
+        'Put four planets on rails at the relative radii and periods of Jupiter, Saturn, Uranus and Neptune.',
+        'Search over launch date and launch speed for a trajectory that passes each in turn and reaches the outermost.',
+        'Report the total speed gained from flybys against the launch speed, and the travel time.',
+        'Then shift the planet phases by a few months and show the same launch no longer works at all.',
+      ],
+      'python -m src.search',
+      'A trajectory that reaches the outer planet on flybys alone, and the same launch failing completely once the alignment is wrong.',
+      'That alignment is why the real mission launched in 1977: the four-planet geometry recurs roughly every 175 years. Your own search will show how narrow the window is.',
+    ),
+    S(
       'Build the 3D viewer',
       'Watching the probe whip past the planet and speed up is the moment the physics becomes obvious.',
       [
@@ -231,160 +257,166 @@ export const ODE_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n3p2 Asteroid Deflection */
-const DART_T1 = `import numpy as np
-from src.deflect import delta_v, period_change
+/* ====================================================== n3p2 Landing on a Comet */
+const COMET_T1 = `import numpy as np
+from src.body import surface_gravity, escape_speed, gravity_at
 
-def test_delta_v_is_momentum_over_mass():
-    # beta = 1 means no ejecta bonus: pure momentum transfer.
-    dv = delta_v(m_spacecraft=570.0, v_impact=6140.0, m_asteroid=4.3e9, beta=1.0)
-    assert np.isclose(dv, 570.0 * 6140.0 / 4.3e9, rtol=1e-12)
+# Comet 67P: published mass 9.982e12 kg, mean radius about 1650 m.
+M, R = 9.982e12, 1650.0
 
-def test_beta_scales_linearly():
-    a = delta_v(570.0, 6140.0, 4.3e9, beta=1.0)
-    b = delta_v(570.0, 6140.0, 4.3e9, beta=3.0)
-    assert np.isclose(b / a, 3.0, rtol=1e-12)
+def test_surface_gravity_and_escape_speed():
+    assert np.isclose(surface_gravity(M, R), 2.447e-4, rtol=0.01)
+    assert np.isclose(escape_speed(M, R), 0.899, rtol=0.01)
 
-def test_dart_period_change_matches_the_published_value():
-    # Dimorphos: orbit radius about 1190 m, period about 11.92 h.
-    # The published period change is about 33 minutes.
-    dv = delta_v(570.0, 6140.0, 4.3e9, beta=3.32)
-    dT = period_change(dv, radius=1190.0, period=11.92 * 3600.0)
-    assert 30.0 * 60.0 < dT < 36.0 * 60.0
+def test_shape_gravity_reduces_to_a_point_far_away():
+    # A cloud of mass elements must look like a point mass from ten radii out.
+    pts = np.random.default_rng(0).normal(0.0, R / 3, (400, 3))
+    far = np.array([10 * R, 0.0, 0.0])
+    a_shape = np.linalg.norm(gravity_at(far, pts, M))
+    a_point = 6.674e-11 * M / (10 * R) ** 2
+    assert abs(a_shape - a_point) / a_point < 0.01
+
+def test_drop_from_one_metre_takes_about_ninety_seconds():
+    g = surface_gravity(M, R)
+    assert np.isclose(np.sqrt(2 * 1.0 / g), 90.4, rtol=0.02)
+    assert np.isclose(np.sqrt(2 * g * 1.0), 0.0221, rtol=0.02)
 `;
 
-export const DART_GUIDE: Guide = {
-  slug: 'asteroid-deflection',
+export const COMET_GUIDE: Guide = {
+  slug: 'landing-on-a-comet',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'ursina'],
   files: [
     ['src/__init__.py', 'empty file'],
-    ['src/deflect.py', 'momentum transfer, beta, and the period change'],
-    ['src/threat.py', 'an Earth-crossing orbit and the miss distance'],
-    ['src/sweep.py', 'miss distance against impulse, direction and lead time'],
-    ['src/shoot.py', 'the minimum impulse, by a shooting method'],
-    ['src/viewer.py', '3D mission: approach, impact, shifted orbit'],
-    ['tests/test_dart.py', 'the checks'],
+    ['src/body.py', 'the comet: its shape, its spin, and the gravity it makes'],
+    ['src/lander.py', 'propagation, touchdown detection and bouncing'],
+    ['src/shoot.py', 'finding release conditions that reach the target'],
+    ['src/sensitivity.py', 'how much a millimetre per second costs you'],
+    ['src/viewer.py', '3D comet with the trajectory and the bounces'],
+    ['src/main.py', 'watch the descent'],
+    ['tests/test_comet.py', 'the checks'],
   ],
   words: [
-    ['Impulse', 'a sudden change in velocity, which is how a spacecraft impact is modelled'],
-    ['Beta factor', 'the multiplier from ejecta thrown off the asteroid; beta = 1 means no bonus'],
-    ['Lead time', 'how long before the predicted impact you act; the most important variable by far'],
-    ['Shooting method', 'adjusting an input until the simulation lands on the answer you want'],
-    ['Keyhole', 'a small region where a deflection sets up a worse return later'],
+    ['Escape speed', 'how fast you must be going to never come back; under 1 m/s here'],
+    ['Restitution', 'how much speed a bounce keeps; 0 is a dead stop, 1 is a perfect bounce'],
+    ['Shooting method', 'guess the release, simulate, see where it lands, adjust, repeat'],
+    ['Spin phase', 'where the comet has rotated to; your landing site is moving under you'],
   ],
   steps: [
     S(
-      'Write the checks for momentum transfer',
-      'One formula, with one uncertain multiplier. Pin the formula down first so the uncertainty is in the right place.',
+      'Put the comet on screen',
+      'You cannot reason about this body from intuition, so look at it first. It is not a sphere, and that turns out to matter.',
       [
-        'Open **tests/test_dart.py** and paste the code below. Run it. It fails.',
-        'The physics: a spacecraft of mass m hitting at speed v transfers momentum m v, so the asteroid speed changes by beta m v / M.',
-        'On paper: for DART, 570 kg at 6.14 km/s into 4.3e9 kg with beta = 1. What is the speed change in millimetres per second?',
+        'Make the files above, then open **src/body.py** and build an irregular shape: two overlapping lumps, like 67P, made from a cloud of mass elements.',
+        'Open **src/viewer.py** and draw it in 3D, rotating at its published period.',
+        'Mark a target landing region on one of the lumps.',
+        'Open **src/main.py**, import the scene, and run it.',
       ],
-      'python -m pytest -q tests/test_dart.py',
-      'A red **ModuleNotFoundError** for src.deflect.',
-      'VERIFIED: with beta = 1 you get 0.814 mm/s. That is tiny, which is the whole point: it only matters because it acts for years.',
-      DART_T1,
+      'python -m src.main',
+      'A 3D two-lobed comet slowly rotating, with your target region marked and moving as it spins.',
+      'Build it from mass elements rather than a mesh. Those elements are what you sum gravity over two steps from now.',
     ),
     S(
-      'Write the deflection and reproduce DART',
-      'A real mission with a published answer is the best validation you will ever get for free.',
+      'Work out how weak the gravity actually is',
+      'These numbers decide everything else in the project, and most people do not believe them until they compute them.',
       [
-        'Open **src/deflect.py**. Write {{delta_v(m_spacecraft, v_impact, m_asteroid, beta)}}.',
-        'Write {{period_change(dv, radius, period)}}: for a near-circular orbit the fractional period change is three times the fractional speed change.',
-        'Run the checks, which require the DART case to land between 30 and 36 minutes.',
+        "On paper, with 67P's published mass of 9.982e12 kg and a mean radius of 1650 m: compute the surface gravity, GM/R².",
+        'Compute the escape speed, sqrt(2GM/R), and convert it to km/h.',
+        'Work out what a 100 kg lander weighs on the surface, in grams.',
+        'Paste the tests below and run them.',
       ],
-      'python -m pytest -q tests/test_dart.py',
-      'VERIFIED: **3 passed**. With beta = 3.32 you get 2.70 mm/s and a period change of 33.2 minutes, matching the published value of about 33 minutes.',
-      'Beta above 1 is not cheating. The ejecta blasted off the asteroid carry momentum away, pushing back harder than the spacecraft alone.',
+      'python -m pytest -q tests/test_comet.py',
+      'A red **ModuleNotFoundError** for src.body, and three numbers that should surprise you.',
+      'VERIFIED: the surface gravity is 2.45e-4 m/s², about 25 millionths of Earth. Escape speed is 0.90 m/s, which is 3.2 km/h, so a brisk walk gets you off it. A 100 kg lander weighs 24 grams.',
+      COMET_T1,
     ),
     S(
-      'Build the threat scenario',
-      'An asteroid actually on course for Earth, propagated with the solver you already validated.',
+      'Make gravity come from a shape, not a point',
+      'Over a lumpy body the pull does not point at the centre, and that bends the descent in ways your orbital intuition gets wrong.',
       [
-        'Open **src/threat.py**. Set up an Earth-crossing orbit using your Stage 3 solver, with the Sun as the central body.',
-        'Add Earth on its orbit, and compute the miss distance at the encounter.',
-        'Tune the initial conditions until the nominal case hits Earth.',
+        'Open **src/body.py**. Write {{gravity_at(position, elements, total_mass)}}: sum the pull of every mass element.',
+        'Verify it reduces to GM/r² at ten radii out, which the test checks for you.',
+        'Draw the field as short arrows on a plane cutting through the comet, and look at where it stops pointing at the centre.',
       ],
-      'python -m src.threat',
-      'A trajectory that intersects Earth at a known time.',
-      'Use the adaptive solver here. A close encounter needs small steps, and a fixed step that is small enough everywhere will be painfully slow.',
+      'python -m pytest -q tests/test_comet.py',
+      '**3 passed**, and an arrow field that leans noticeably away from the centre near the neck between the two lobes.',
+      'That lean is real. On 67P some regions have an effective downhill that points sideways relative to the local surface, which is deeply counter-intuitive and entirely correct.',
     ),
     S(
-      'Map miss distance against impulse and lead time',
-      'The central result of planetary defence: acting early is worth far more than acting hard.',
+      'Drop something and wait',
+      'The slowest exciting thing in this curriculum. A one-metre drop takes a minute and a half.',
       [
-        'Open **src/sweep.py**. Apply an impulse at a chosen lead time, propagate, and record the miss distance.',
-        'Sweep impulse magnitude, direction (along track, across track, radial) and lead time from months to decades.',
-        'Plot miss distance against lead time for a fixed impulse, and report how close to linear it is.',
+        'Open **src/lander.py**. Propagate the lander with your Stage 3 adaptive solver, using the shape gravity.',
+        'Detect touchdown against the surface and record the arrival speed.',
+        'Drop it from 1 m and from 10 m, and compare the times and speeds against your hand calculations.',
       ],
-      'python -m src.sweep',
-      'UNVERIFIED numbers, but the pattern is certain: miss distance grows roughly in proportion to lead time, and the along-track direction is by far the most effective.',
-      'Along-track works best because it changes the orbital period, so the asteroid arrives early or late. A sideways push barely changes where the orbit goes.',
+      'python -m src.main',
+      'VERIFIED: a drop from 1 m takes about 90 seconds and arrives at 0.022 m/s. From 10 m it takes about 286 seconds.',
+      'If your drop takes a fraction of a second, Earth gravity has crept in. It is the easiest mistake here and the hardest to catch by eye.',
     ),
     S(
-      'Solve the inverse problem',
-      'Now the useful question: what is the smallest push that saves us, given how long we have?',
+      'Make it bounce, the way Philae did',
+      'The failure that defines this mission. A landing is a collision, and if it keeps even a little speed it leaves again.',
       [
-        'Open **src/shoot.py**. For a target miss distance of one Earth radius, find the minimum impulse by a shooting method: guess, simulate, adjust.',
-        'Use your own bisection from Stage 1 on the miss-distance function.',
-        'Verify the answer by feeding it back through the forward simulation and confirming the requested miss to within 1%.',
+        'Add a restitution coefficient: on contact the normal velocity reverses and is multiplied by it.',
+        'Verify against the analytic result: bounce height is restitution squared times drop height.',
+        'Now arrive at 0.5 m/s with a restitution of 0.5 and see how far the lander travels before it comes down again.',
       ],
-      'python -m pytest -q tests/test_dart.py',
-      'A minimum impulse that, fed back through the simulation, produces the requested miss distance within 1%.',
-      'That feedback check is the whole validation. An optimiser that converges to a number is not evidence until the forward model agrees.',
+      'python -m src.main',
+      'A lander that touches down, rises for a very long time, and arrives somewhere else entirely, possibly on the other lobe.',
+      'Philae did exactly this in November 2014: its harpoons failed, it bounced, rose for nearly two hours, bounced again, and came to rest in shadow where it could not charge. Your simulation should make that feel inevitable rather than unlucky.',
     ),
     S(
-      'Carry the beta uncertainty through',
-      'The honest part of the project: your answer is only as good as the most uncertain number in it.',
+      'Solve the mission backwards',
+      'Now the useful question: what release conditions put the lander in the target region, slowly enough to stay there?',
       [
-        'Take a plausible range for beta from the published DART analysis and cite it.',
-        'For each lead time, report the required spacecraft mass across that beta range, not a single number.',
-        'Plot required mass against lead time as a band rather than a line.',
+        'Open **src/shoot.py**. Define success: first touchdown inside the target, under a stated speed, and still there an hour later.',
+        'Search over release position and velocity with a shooting method, using the bisection you wrote in Stage 1.',
+        'Verify by feeding the answer back through the forward simulation.',
       ],
       'python -m src.shoot',
-      'A band, not a line: the required spacecraft mass with its uncertainty from beta alone.',
-      'This is the figure a mission planner would actually read. A single line here would be misleading, because beta is genuinely not well known.',
+      'A release condition that lands in the target and stays, confirmed by the forward run.',
+      'Search in millimetres per second. The whole descent happens at walking pace, so a coarse step will stride straight over every solution you have.',
     ),
     S(
-      'Build the 3D mission viewer',
-      'Two trajectories from one nudge is the clearest picture in planetary defence.',
+      'Find out how precise you have to be',
+      'This is the result: the number that tells a mission planner whether the release can be executed at all.',
       [
-        'Open **src/viewer.py**. Draw the Sun, Earth\'s orbit, and the asteroid\'s orbit before and after the deflection.',
-        'Animate the spacecraft approach and the impact, then show the two paths diverging to the encounter.',
-        'Display the impulse, the lead time and the resulting miss distance on screen.',
+        'Open **src/sensitivity.py**. Perturb the release velocity by 1 mm/s in each direction and measure how far the landing site moves.',
+        'Do the same for release position, and for the comet spin phase in degrees.',
+        'Report metres of landing error per millimetre per second, and per degree of spin.',
       ],
-      'python -m src.viewer',
-      'A 3D mission where a 1 cm/s nudge visibly becomes a planet-radius miss.',
-      'Exaggerate nothing. The honest version is more striking: the two orbits look identical for years and then separate.',
+      'python -m src.sensitivity',
+      'UNVERIFIED: your numbers. Expect tens or hundreds of metres of landing error per millimetre per second, which is why this is hard.',
+      'Compare that with what a real spacecraft can execute. If the required precision is finer than that, the honest conclusion is that the mission needs anchoring rather than better aim, which is exactly what Rosetta concluded.',
     ),
     S(
       'Write it up',
-      'The DART validation plus the lead-time trade-off is the deliverable.',
+      'The sensitivity study is the result; the bounce is the picture.',
       [
-        'README: the DART reproduction with its numbers, the lead-time relationship, the minimum-impulse results with the feedback check, and the beta uncertainty band.',
-        '**Limits**: impulsive deflection only, no asteroid shape or spin, two-body dynamics with no other planets, and beta taken from one mission.',
-        'Add the lead-time plot and the required-mass band.',
+        'README: surface gravity and escape speed with your hand calculations, the point-mass reduction check, the bounce validation, the mission solution, and the sensitivity numbers.',
+        '**Limits**: a simplified two-lobe shape rather than the real one, uniform density, no outgassing, and one restitution coefficient for the whole surface.',
+        'Add a screenshot of the bounce trajectory and the sensitivity table.',
       ],
       null,
-      'A README that reports the DART reproduction and a lead-time trade-off chart.',
-      'The practical conclusion deserves its own sentence: how many years of warning this method needs to work at all.',
+      'A README whose headline is metres of landing error per millimetre per second of release error.',
+      'Say plainly that the Philae sequence is a qualitative reference, not a validation. You are not reproducing their trajectory; you are showing why that class of outcome was likely.',
     ),
   ],
   done: [
-    'With beta = 1 the speed change is exactly momentum over mass.',
-    'The DART case reproduces a period change of about 33 minutes with beta near 3.3.',
-    'The minimum impulse, fed back through the forward model, gives the requested miss within 1%.',
-    'Required spacecraft mass is reported as a band over the beta range.',
+    "67P's surface gravity comes out at 2.45e-4 m/s² and escape speed at 0.90 m/s from published figures.",
+    'Shape gravity reduces to GM/r² within 1% at ten radii.',
+    'A 1 m drop takes about 90 s and arrives at 0.022 m/s.',
+    'Bounce height matches restitution squared times drop height.',
+    'The shooting solution is confirmed by the forward simulation, and sensitivity is reported per mm/s.',
   ],
   stuck: [
-    ['The deflection does nothing', 'Your impulse is applied at the encounter rather than years before. Lead time is everything.'],
-    ['The shooting method will not converge', 'The miss distance is not monotonic in your impulse because the geometry flips. Bracket a smaller range first.'],
-    ['The period change is ten times too big', 'Check you used three times the fractional speed change, not three times the speed change.'],
+    ['The lander falls in a fraction of a second', 'Earth gravity has crept in. Print the acceleration magnitude: it should be about 2.4e-4.'],
+    ['The search never finds a landing', 'Your velocity steps are far too large for a body with a 0.9 m/s escape speed. Work in millimetres per second.'],
+    ['The lander tunnels through the surface', 'Your adaptive solver is taking steps larger than the contact region. Cap the step size near the surface.'],
   ],
 };
 
-/* ====================================================== n3p3 Cholera and the Water Network */
+/* ====================================================== n3p3 Cholera: Stop It Before It Reaches the Town */
 const SIWR_T1 = `import numpy as np
 from src.siwr import r0, simulate, reduces_to_sir
 
@@ -407,7 +439,7 @@ def test_without_water_it_is_exactly_sir():
 `;
 
 export const SIWR_GUIDE: Guide = {
-  slug: 'cholera-water-network',
+  slug: 'cholera-stop-it',
   pip: ['numpy', 'scipy', 'pandas', 'pytest', 'matplotlib', 'pyvista'],
   files: [
     ['src/__init__.py', 'empty file'],
@@ -429,6 +461,19 @@ export const SIWR_GUIDE: Guide = {
     ['Held-back data', 'data you refuse to fit to, so you can test the fit honestly'],
   ],
   steps: [
+    S(
+      'Put the town on screen',
+      'Draw the town and its water before any equations. Where the pipes go is the whole reason this disease behaves differently from the ones you know.',
+      [
+        'Make the files above, then open **src/viewer.py**.',
+        'Build a 3D scene: nine small settlements, a well at each, and pipes joining them into a network.',
+        'Draw a cluster of houses around each well, all healthy for now.',
+        'Open **src/main.py**, import the scene, and run it.',
+      ],
+      'python -m src.main',
+      'A 3D town with wells and pipes and nothing wrong with it yet.',
+      'Lay the network out so some settlements sit downstream of others. That asymmetry is what makes the intervention question interesting.',
+    ),
     S(
       'Derive R0 on paper, then write the check',
       'R0 is not a formula to look up. Deriving it is how you understand why attacking the water works.',
@@ -517,6 +562,18 @@ export const SIWR_GUIDE: Guide = {
       'Make the dependence explicit: when the water route dominates, chlorination wins; when person-to-person dominates, vaccination does. That conditional answer is the honest one.',
     ),
     S(
+      'Decide where the chlorine goes',
+      'The model is only worth building if something is decided by it. You have enough chlorine for two wells a day and nine settlements.',
+      [
+        'Open **src/intervene.py**. Treating a well raises its bacterial decay rate sharply for several days.',
+        'Write three policies: treat the wells with the most cases, treat the wells with the highest bacterial load, and treat the wells upstream of the densest settlements.',
+        'Score all three over 200 outbreaks on identical seeds, reporting total cases with confidence intervals.',
+      ],
+      'python -m src.intervene',
+      'UNVERIFIED: your numbers. What must hold is identical seeds across policies, and the upstream policy beating the most-cases policy, because by the time a settlement has cases the water has already moved on.',
+      'Treating where the cases are is the intuitive policy and usually the worst one. That lag is the point of the whole project.',
+    ),
+    S(
       'Build the 3D town viewer',
       'The network is the insight. Seeing the pipes stain and the cases follow is what makes it obvious.',
       [
@@ -555,7 +612,7 @@ export const SIWR_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n3p4 Beat the Superbug */
+/* ====================================================== n3p4 The Drug Is Losing */
 const BUG_T1 = `import numpy as np
 from src.growth import logistic_exact, simulate_strains
 from src.stiff import explicit_stability_limit, implicit_step
@@ -589,7 +646,7 @@ def test_implicit_step_is_stable_at_a_huge_step():
 `;
 
 export const BUG_GUIDE: Guide = {
-  slug: 'beat-the-superbug',
+  slug: 'the-drug-is-losing',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'pyvista'],
   files: [
     ['src/__init__.py', 'empty file'],
@@ -610,6 +667,19 @@ export const BUG_GUIDE: Guide = {
     ['Implicit step', 'solving for the new value rather than extrapolating to it; stable at large steps'],
   ],
   steps: [
+    S(
+      'Put the colony on screen',
+      'Before any equations, watch a colony grow. You need the picture of unchecked growth before you can see what the drug does to it.',
+      [
+        'Make the files above, then open **src/viewer.py**.',
+        'Build a 3D scene: a dish, and a cloud of points that doubles on a fixed timer with nothing stopping it.',
+        'Run it and watch it fill the dish and keep going, which is already wrong.',
+        'Open **src/main.py**, import the scene, and run it.',
+      ],
+      'python -m src.main',
+      'A 3D colony growing without limit and filling the whole view, which is exactly what the carrying capacity in the next step fixes.',
+      'Keep this unbounded version. Putting it beside the logistic one is the clearest way to see what a carrying capacity does.',
+    ),
     S(
       'Write the checks, starting with one strain',
       'The logistic curve has an exact solution. Build to that before any drugs or mutations exist.',
@@ -750,7 +820,7 @@ export const BUG_GUIDE: Guide = {
 
 export const GUIDES_V3_STAGE3: Record<string, Guide> = {
   n3p1: ODE_GUIDE,
-  n3p2: DART_GUIDE,
+  n3p2: COMET_GUIDE,
   n3p3: SIWR_GUIDE,
   n3p4: BUG_GUIDE,
 };

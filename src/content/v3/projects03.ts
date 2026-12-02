@@ -610,7 +610,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
   /* ============================================================ STAGE 3 - Numerical Methods and Dynamical Modelling */
   {
     id: 'n3p1',
-    title: 'Gravitational Slingshot: Stealing a Planet\'s Speed',
+    title: 'Voyager: Reach Neptune on One Tank',
     stage: 3,
     domain: 'Orbital Mechanics',
     difficulty: 'Intermediate',
@@ -636,9 +636,9 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       'Voyager 2 reached Neptune only because Jupiter, Saturn and Uranus each threw it faster, and every outer-planet mission since has been designed with the same manoeuvre. The solver you write here is the one you reuse for the rest of the curriculum, which is why its accuracy has to be proved rather than hoped for.',
     explain:
-      "A probe cannot gain speed from a planet's gravity, because what gravity gives on the way in it takes back on the way out. Unless the planet is moving. Seen from the planet, the probe arrives and leaves at the same speed, just turned; seen from the Sun, that turn adds the planet's motion. That is the whole trick, and it is worth a few kilometres per second. To simulate it you need an integrator you trust, so you build four and measure their error, then watch energy drift as the proof of which ones are honest.",
+      "You have a probe, a launcher that cannot possibly throw it as far as Neptune, and a row of planets. The trick is that a planet cannot give you speed, but a moving planet can: seen from the planet the probe arrives and leaves at the same speed, just turned, and seen from the Sun that turn adds the planet's own motion. You get a few kilometres per second each time, for free, and you have to find a launch that threads all of them. First you need an integrator you can trust, so you build four and measure which ones are lying to you.",
     firstWin:
-      'Early win: Euler and RK4 racing the same orbit, with Euler spiralling off while RK4 stays on the circle.',
+      'Early win: Euler and RK4 racing the same orbit, with Euler spiralling off the screen while RK4 holds the circle exactly.',
     problem:
       'Build a general ODE solver suite: Euler, midpoint, RK4 and an adaptive RK45, all behind one interface. Measure the order of each on a problem with an exact solution and confirm the slopes (1, 2, 4) on a log-log plot. Apply it to the two-body problem and show energy and angular momentum conservation as a function of step size. Then build a 3D slingshot: Sun, a planet on rails, and a probe, and find launch conditions that reach a target using the flyby. Verify the velocity gain against the reference-frame argument (gain is at most twice the planet speed) and verify the turn angle against the analytic hyperbolic formula. Finish with a 3D viewer and an energy-drift plot.',
     deliverableType: '3D solar system viewer (Ursina) plus a validated ODE solver suite',
@@ -668,65 +668,67 @@ export const PROJECTS_V3_03: LegacyProject[] = [
   },
   {
     id: 'n3p2',
-    title: 'Asteroid Deflection: The DART Mission',
+    title: 'Landing on a Comet',
     stage: 3,
-    domain: 'Planetary Defence',
+    domain: 'Small-Body Missions',
     difficulty: 'Advanced',
     time: '3 weeks',
-    prereqs: ['n3p1', 'n0p1'],
+    prereqs: ['n3p1'],
     concepts: {
       math: [
-        'Sensitivity: how a tiny change in initial conditions grows over time',
-        'Optimisation: finding the smallest impulse that achieves a miss',
-        'Root-finding in a simulation loop (shooting methods)',
+        'Shooting methods: adjust the input until the simulation lands where you want',
+        'Sensitivity to initial conditions, and why a millimetre per second matters here',
+        'Gravity from a shape rather than a point: summing over mass elements',
       ],
       physics: [
-        'Momentum transfer and the beta factor (ejecta push back)',
-        'Orbital period change from a velocity change',
-        'Why deflection works years ahead and not days ahead',
+        'Surface gravity a hundred thousand times weaker than Earth, and what that does to everything',
+        'Escape speed under one metre per second: you could jump off it',
+        'Bouncing: a landing is an inelastic collision, and the coefficient of restitution decides your fate',
+        'Non-spherical gravity: over a lumpy body the pull does not point at the centre',
       ],
       programming: [
-        'Wrapping a simulation in an optimiser, and keeping it fast enough',
-        'Reproducible experiments with seeds and saved configurations',
-        'A 3D mission viewer: approach, impact, and the shifted orbit',
+        'Reusing the Stage 3 solver on a completely different force law',
+        'Wrapping a simulation in a search, and keeping it fast enough to search',
+        'A 3D irregular body with the lander trajectory and its bounces drawn',
       ],
     },
     context:
-      "NASA's DART spacecraft hit the asteroid Dimorphos in September 2022 and changed its orbital period by about 32 minutes, far more than the momentum of the spacecraft alone would suggest, because the ejecta thrown off gave an extra push. That factor, called beta, is now the key uncertain number in planetary defence planning.",
+      "Rosetta dropped Philae onto comet 67P in November 2014. The harpoons failed, and because 67P's escape speed is about 0.9 m/s, the lander bounced: it touched down, rose for nearly two hours, bounced again, and came to rest in a shaded crack where its solar panels could not keep it alive. Sample return and asteroid deflection both need you to arrive at a small body and stay there, and this is why that is hard.",
     explain:
-      'To move an asteroid you do not need a big push, you need an early one. A centimetre per second, applied ten years out, becomes thousands of kilometres at Earth. You build the mission: fly a spacecraft into the rock, transfer momentum with an uncertain ejecta multiplier, and propagate the new orbit with the solver you already trust. Then invert the question: given a predicted impact, what is the smallest, latest push that saves us? That is an optimisation wrapped around a simulation, and the answer is sharply sensitive to how early you act.',
+      'A lump of ice and dust the size of a mountain, spinning, with gravity so weak that a person could jump off it. You have to put a lander on it. Touch down a few centimetres per second too fast and it bounces away for an hour before coming down somewhere you did not choose, probably in shadow, where it dies. The pull does not even point at the centre, because the body is not a sphere, so the trajectory curves in ways your intuition from orbits will get wrong.',
     firstWin:
-      'Early win: the same asteroid, two trajectories, one hitting Earth and one missing by a planet radius, from a 1 cm/s nudge.',
+      'Early win: a 3D lumpy comet with your lander drifting in and bouncing off, exactly as Philae did.',
     problem:
-      'Simulate an Earth-crossing asteroid with your Stage 3 solver. Implement an impulsive deflection with a momentum-transfer factor beta, and propagate both deflected and undeflected orbits to the encounter. Map miss distance against impulse magnitude, direction and lead time, and show the near-linear growth with lead time. Solve the inverse problem: the minimum impulse achieving a one-Earth-radius miss, by a shooting method, for several lead times. Carry the uncertainty in beta through to the required spacecraft mass. Reproduce the published DART period change (about 32 minutes) within its stated uncertainty, given the published masses and speeds. Finish with a 3D mission viewer.',
-    deliverableType: '3D mission viewer plus a deflection optimiser',
+      'Model gravity from a shape rather than a point: build the comet as a cloud of mass elements and sum their pull, then verify it reduces to GM/r² far away. Use published 67P figures and check the derived surface gravity and escape speed. Propagate the lander with your Stage 3 adaptive solver. Model touchdown as an inelastic collision with a coefficient of restitution and verify the bounce height analytically. Then solve the mission: find release conditions that put the lander inside a target region at under a stated touchdown speed, by a shooting method, and verify by feeding the answer back through the forward simulation. Report sensitivity: how much does the landing site move per millimetre per second of release error, and per degree of spin phase.',
+    deliverableType: '3D comet with the lander trajectory and bounces, plus a shooting solver and a sensitivity study',
     deliverableWhy:
-      'The deliverable is a trade-off chart (lead time against required spacecraft) that a mission planner would actually read, and it depends on a solver whose accuracy you have already proved.',
+      'The sensitivity number is the result a mission planner would read: it says how precisely the release has to be executed, and it is the reason Philae needed working harpoons.',
     dataSource:
-      'Published DART and Dimorphos parameters for the validation case; synthetic threat scenarios for the optimisation study.',
+      'Published 67P mass, radius and rotation period; the Philae bounce sequence as a qualitative reference, not a validation.',
     milestones: [
-      'An Earth-crossing orbit and a miss-distance calculation at encounter.',
-      'Impulsive deflection with beta, and a tested momentum-transfer function.',
-      'Miss distance against impulse and lead time, with the sensitivity explained.',
-      'A shooting method for the minimum impulse, verified against the forward map.',
-      'Uncertainty in beta propagated to required spacecraft mass.',
-      'DART validation and a 3D mission viewer.',
+      'Gravity summed over mass elements, verified to reduce to GM/r² far from the body.',
+      'Surface gravity and escape speed derived from published figures and checked by hand.',
+      'Propagation with the adaptive solver, and a touchdown detector.',
+      'Bouncing with a restitution coefficient, verified against the analytic bounce height.',
+      'A shooting method for release conditions, verified through the forward model.',
+      'A sensitivity study in landing-site movement per mm/s and per degree of spin.',
     ],
     validation: [
-      'With beta = 1 and a head-on impact, the velocity change equals spacecraft momentum divided by asteroid mass, exactly.',
-      'The computed Dimorphos period change reproduces the published value within its uncertainty, using published inputs.',
-      'The minimum-impulse solution, fed back through the forward simulation, produces the requested miss distance to within 1%.',
+      'At ten body radii, the summed gravity matches GM/r² to within 1%.',
+      'Published 67P figures give a surface gravity of about 2.45e-4 m/s² and an escape speed of about 0.90 m/s, which is 3.2 km/h; a 100 kg lander weighs about 24 grams-force on it.',
+      'A drop from 1 m takes about 90 s and arrives at about 0.022 m/s, and the simulated bounce height matches the restitution coefficient squared times the drop height.',
     ],
-    tools: ['Python 3', 'NumPy', 'SciPy optimize', 'Ursina', 'pytest'],
+    tools: ['Python 3', 'NumPy', 'SciPy optimize', 'Ursina or PyVista', 'pytest'],
     extensions: [
-      'Replace the impulse with a slow gravity-tractor thrust over years.',
-      'Add a keyhole: a resonant return that a sloppy deflection can make worse.',
-      'Add measurement uncertainty and ask when you know enough to act.',
+      'Add the harpoons as an impulse and find the minimum anchoring force that prevents a bounce.',
+      'Add sunlight and work out which landing sites keep a solar-powered lander alive.',
+      'Model outgassing jets as a thrust that varies with the comet day.',
     ],
   },
+
   {
     id: 'n3p3',
-    title: 'Cholera and the Water Network',
+    title: 'Cholera: Stop It Before It Reaches the Town',
     stage: 3,
     domain: 'Epidemiology',
     difficulty: 'Advanced',
@@ -784,7 +786,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
   },
   {
     id: 'n3p4',
-    title: 'Beat the Superbug: Scheduling Antibiotics',
+    title: 'The Drug Is Losing',
     stage: 3,
     domain: 'Evolutionary Medicine',
     difficulty: 'Advanced',
@@ -810,7 +812,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       'Antimicrobial resistance is projected to be one of the leading causes of death this century, and drug cycling schedules in hospitals are a real, contested intervention. The models used to argue about them are population-genetics models with pharmacokinetics attached, which is what you build.',
     explain:
-      'Bacteria mutate. Give one drug steadily and you breed the strain that ignores it. Give drugs in turns and the resistant strain, which pays a cost for its resistance, loses ground while its drug is away. Whether that works depends on numbers: mutation rates, fitness costs, how fast the drug clears the body. You build the population with several strains, add the drug concentration rising and falling with each dose, and then search for the schedule that keeps the total population lowest without the resistant strain taking over.',
+      'You pick a drug. The bacteria pick an answer. Give one drug steadily and you have personally bred the strain that ignores it, and you can watch that happen in front of you: the colony collapses, then a patch of a different colour grows out of nothing. Switch drugs in turns and the resistant strain, which pays a price for its resistance, keeps losing ground while its drug is away. Whether that actually works depends on numbers you do not know precisely, so the answer is a map of where each schedule wins rather than a winner.',
     firstWin:
       'Early win: a 3D colony where the sensitive strain collapses under treatment and a resistant patch, in another colour, grows out of nothing.',
     problem:
