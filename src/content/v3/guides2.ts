@@ -1,6 +1,6 @@
 /**
  * Build guides for the new Stage 2 (Mathematical Computing).
- * VERIFIED numbers were computed while writing this guide.
+ * Every guide opens by drawing something. VERIFIED numbers were computed while writing.
  */
 import type { Guide, GuideStep } from '../legacy/curriculum.js';
 
@@ -14,15 +14,15 @@ const S = (
   code: string | null = null,
 ): GuideStep => ({ t, why, do: d, run, see, hint, code });
 
-/* ====================================================== n2p1 CT Scanner From Scratch */
-const CT_T1 = `import numpy as np
-from src.linalg import lu_decompose, lu_solve, gauss_solve
+/* ====================================================== n2p1 Find the Submarine */
+const SUB_T1 = `import numpy as np
+from src.linalg import gauss_solve, lu_decompose, lu_solve
 
 def test_gauss_matches_numpy_on_random_systems():
     rng = np.random.default_rng(0)
     for _ in range(100):
-        n = rng.integers(2, 12)
-        A = rng.normal(0.0, 1.0, (n, n)) + n * np.eye(n)   # well conditioned
+        n = int(rng.integers(2, 12))
+        A = rng.normal(0.0, 1.0, (n, n)) + n * np.eye(n)   # well conditioned on purpose
         b = rng.normal(0.0, 1.0, n)
         assert np.allclose(gauss_solve(A, b), np.linalg.solve(A, b), atol=1e-10)
 
@@ -33,549 +33,525 @@ def test_lu_reconstructs_the_matrix():
     assert np.allclose(P @ A, L @ U, atol=1e-10)
     assert np.allclose(np.tril(L), L) and np.allclose(np.triu(U), U)
 
-def test_lu_solve_agrees_with_gauss():
+def test_lu_and_gauss_agree():
     rng = np.random.default_rng(2)
     A = rng.normal(0.0, 1.0, (8, 8)) + 8 * np.eye(8)
     b = rng.normal(0.0, 1.0, 8)
     assert np.allclose(lu_solve(A, b), gauss_solve(A, b), atol=1e-10)
 `;
 
-const CT_T2 = `import numpy as np
-from src.forward import projection_matrix, project_disc_analytic
+const SUB_T2 = `import numpy as np
+from src.sonar import arrival_times, locate, layout_condition
 
-def test_a_uniform_disc_matches_the_analytic_projection():
-    n, n_ang, n_det = 64, 60, 64
-    A = projection_matrix(n, n_ang, n_det)
-    img = np.zeros((n, n))
-    yy, xx = np.mgrid[0:n, 0:n]
-    r = 12.0
-    img[(xx - n / 2) ** 2 + (yy - n / 2) ** 2 < r * r] = 1.0
-    sino = (A @ img.ravel()).reshape(n_ang, n_det)
-    # Compare the central row against the analytic chord lengths through a disc.
-    exact = project_disc_analytic(r, n_det, n)
-    err = np.abs(sino[0] - exact).max() / max(exact.max(), 1e-12)
-    assert err < 0.05
+SPREAD = np.array([[-3000.0, -3000.0, 0.0], [3000.0, -3000.0, 0.0],
+                   [0.0, 3000.0, 0.0], [0.0, 0.0, 0.0]])
+LINE = np.array([[-3000.0, 0.0, 0.0], [-1000.0, 0.0, 0.0],
+                 [1000.0, 0.0, 0.0], [3000.0, 0.0, 0.0]])
 
-def test_the_operator_is_nonnegative():
-    A = projection_matrix(32, 30, 32)
-    assert A.min() >= 0.0
+def test_perfect_data_gives_the_exact_position():
+    true = np.array([800.0, -400.0, -2000.0])
+    t = arrival_times(true, SPREAD, c=1500.0)
+    found = locate(t, SPREAD, c=1500.0)
+    assert np.allclose(found, true, atol=1e-6)
+
+def test_a_millisecond_is_a_metre_and_a_half():
+    assert np.isclose(1500.0 * 0.001, 1.5)
+
+def test_spread_hydrophones_are_well_conditioned():
+    assert layout_condition(SPREAD, target=np.array([0.0, 0.0, -2000.0])) < 2.0
+
+def test_a_straight_line_is_singular():
+    assert layout_condition(LINE, target=np.array([0.0, 0.0, -2000.0])) > 1e6
 `;
 
-export const CT_GUIDE: Guide = {
-  slug: 'ct-scanner-from-scratch',
+export const SUB_GUIDE: Guide = {
+  slug: 'find-the-submarine',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'pyvista'],
   files: [
     ['src/__init__.py', 'empty file'],
+    ['src/scene.py', 'the ocean, the sea floor and the hydrophones'],
     ['src/linalg.py', 'Gaussian elimination and LU, written by hand'],
-    ['src/forward.py', 'the projection operator as a sparse matrix'],
-    ['src/fbp.py', 'filtered back projection'],
-    ['src/cg.py', 'conjugate gradient with Tikhonov regularisation'],
-    ['src/conditioning.py', 'the condition number study'],
-    ['src/volume.py', 'stacking slices into a 3D volume'],
-    ['src/viewer.py', '3D volume viewer with slicing'],
-    ['tests/test_ct.py', 'the checks'],
-    ['figures/', 'conditioning and error plots'],
+    ['src/sonar.py', 'arrival times, locating, and the conditioning of a layout'],
+    ['src/noise.py', 'timing error, and what it does to the fix'],
+    ['src/track.py', 'following a moving target over time'],
+    ['src/main.py', 'watch the hunt'],
+    ['tests/test_sub.py', 'the checks'],
+    ['figures/', 'the conditioning study'],
   ],
   words: [
-    ['Sinogram', 'the raw data: one row of measurements per angle'],
-    ['Radon transform', 'the operation that turns an image into its line integrals'],
-    ['Condition number', 'how much a system amplifies input error; large means the solution is fragile'],
-    ['Regularisation', 'adding a preference for smooth solutions so noise cannot explode'],
-    ['Back projection', 'smearing each measurement back along its line; the basis of the classical method'],
+    ['Hydrophone', 'a microphone on the sea floor'],
+    ['Trilateration', 'working out a position from distances to several known points'],
+    ['Condition number', 'how much a system multiplies the error already in your data'],
+    ['Singular', 'a system with no unique answer: the geometry has thrown information away'],
+    ['Regularisation', 'telling the solver to prefer a sensible answer when the data cannot choose'],
   ],
   steps: [
     S(
-      'Write the checks for your own linear solver',
-      'You are about to write the two algorithms that everything numerical rests on. The only way to trust them is to check them against a library on a hundred random systems.',
+      'Put the ocean on screen',
+      'Draw the problem before you solve it. You need to see where the hydrophones are, because this whole project turns out to be about exactly that.',
       [
-        'Open **tests/test_ct.py** and paste the code below. Run it. It fails.',
-        'What the checks demand: your Gaussian elimination matches NumPy on 100 random well-conditioned systems; your LU reproduces P A = L U; and LU and Gauss agree with each other.',
-        'On paper first: solve a 2x2 system by elimination by hand, and write down the two row operations you used.',
+        'Make the files above, then open **src/scene.py**.',
+        'Build a PyVista or Ursina scene: a sea surface, a sea floor 3 km down, and four hydrophones sitting on the floor.',
+        'Draw a submarine as a small shape somewhere between them, and a line showing its path.',
+        'Open **src/main.py**, import the scene, and run it.',
       ],
-      'python -m pytest -q tests/test_ct.py',
-      'A red **ModuleNotFoundError** for src.linalg.',
-      'The matrices in the test have a large diagonal added on purpose, so they are well conditioned. Your solver will be tested on nasty matrices later, deliberately.',
-      CT_T1,
+      'python -m src.main',
+      'A 3D ocean you can orbit, with four hydrophones on the floor and a submarine track running past them.',
+      'Spread the hydrophones out widely for now. Later you will move them into a line on purpose and watch everything break.',
     ),
     S(
-      'Write Gaussian elimination with partial pivoting',
-      'Pivoting is not an optimisation. Without it, a zero in the wrong place destroys the solve.',
+      'Write the checks for your own solver',
+      'You are about to write the two algorithms every numerical library rests on. The only way to trust them is a hundred random systems.',
       [
-        'Open **src/linalg.py**. Write {{gauss_solve(A, b)}}: forward elimination with partial pivoting (swap in the row with the largest pivot), then back substitution.',
-        'Never modify the caller\'s arrays: copy first.',
-        'Then write {{lu_decompose(A)}} returning P, L, U, and {{lu_solve(A, b)}} using it.',
+        'Open **tests/test_sub.py** and paste the code below. Run it. It fails.',
+        'Before coding: solve a 2x2 system by elimination by hand and write down the two row operations you used.',
+        'Note that the test matrices have a large diagonal added. They are well conditioned on purpose; the nasty ones come later and deliberately.',
+      ],
+      'python -m pytest -q tests/test_sub.py',
+      'A red **ModuleNotFoundError** for src.linalg.',
+      'Pivoting is not an optimisation. Without it a zero in the wrong place destroys the solve, and you will meet exactly that situation in step 6.',
+      SUB_T1,
+    ),
+    S(
+      'Write Gaussian elimination and LU',
+      'Two algorithms, one afternoon, and you never have to take a linear solver on faith again.',
+      [
+        'Open **src/linalg.py**. Write {{gauss_solve(A, b)}}: forward elimination with partial pivoting, then back substitution. Copy the inputs; never modify the caller arrays.',
+        'Write {{lu_decompose(A)}} returning P, L, U, and {{lu_solve(A, b)}} that uses it.',
         'Run the checks.',
       ],
-      'python -m pytest -q tests/test_ct.py',
-      '**3 passed**.',
-      'Test your solver on a matrix with a zero in the first pivot position before pivoting is added, so you see the failure you are preventing.',
+      'python -m pytest -q tests/test_sub.py',
+      '**3 passed**: your solver matches NumPy on 100 random systems to 1e-10.',
+      'Try it once without pivoting on a matrix whose first pivot is zero, so you see the failure you are preventing rather than just reading about it.',
     ),
     S(
-      'Build the forward projection operator',
-      'This is the physics: a measurement is a sum along a line. Getting it right is most of the project.',
+      'Hear the submarine',
+      'The forward problem first: if you know where it is, when does each hydrophone hear it? That is three lines, and it is the thing you will invert.',
       [
-        'Add the code below to the tests. Open **src/forward.py**.',
-        'Write {{projection_matrix(n, n_angles, n_detectors)}}: a sparse matrix where row (angle, detector) has the contribution of each pixel to that ray. Use a simple line-length or nearest-pixel weighting.',
-        'Write {{project_disc_analytic(r, n_det, n)}}: the exact chord length through a disc of radius r, which is 2 sqrt(r^2 - s^2) for a ray at offset s.',
-        'Run the checks, which compare your operator against that exact answer.',
+        'Add the tests below. Open **src/sonar.py**.',
+        'Write {{arrival_times(source, hydrophones, c)}}: distance divided by the speed of sound, 1500 m/s in seawater.',
+        'In the 3D view, draw expanding spheres from the source and light each hydrophone as the sound reaches it.',
       ],
-      'python -m pytest -q tests/test_ct.py',
-      '**5 passed**: your operator reproduces the analytic disc projection to within 5%.',
-      'The disc is the one shape whose projection you can write down. If this test fails, the bug is in your geometry, not in any solver.',
-      CT_T2,
+      'python -m src.main',
+      'A sound front expanding from the submarine, with the hydrophones lighting up a few seconds apart in the order their distances imply.',
+      'VERIFIED: a 1 millisecond timing error is 1.5 m of range error. Keep that number in your head: it tells you how good your clock has to be for the accuracy you want.',
+      SUB_T2,
     ),
     S(
-      'Reconstruct a small case with your own solver',
-      'A small system is where you can use the solver you wrote. It is also where you first see the problem with doing it this way.',
+      'Invert it, with perfect data first',
+      'With no noise the answer should be exact. If it is not, the bug is in your algebra, and finding it now is far cheaper than finding it later.',
       [
-        'Build a 16x16 image problem with enough angles that the system is square or over-determined.',
-        'Solve it with your own {{lu_solve}} and compare the reconstruction with the true phantom.',
-        'Record the time taken, and work out how long a 256x256 image would take at that rate.',
+        'Write {{locate(times, hydrophones, c)}}: subtract one equation from the others to remove the quadratic terms, build A x = b, and solve it with your own LU.',
+        'Run the perfect-data test: with no noise it must recover the true position to machine precision.',
+        'Draw the fix in the 3D view next to the true position.',
       ],
-      'python -m src.linalg',
-      'A recognisable 16x16 reconstruction, and a time estimate for 256x256 that is clearly impractical.',
-      'That estimate is the reason the rest of the field uses iterative methods. Write the number in your README; it justifies everything that follows.',
+      'python -m pytest -q tests/test_sub.py',
+      'A fix sitting exactly on the true position, to 1e-6 or better.',
+      'If your fix is consistently a long way off in one direction, you have subtracted the wrong reference equation or mixed up a sign in the distance-squared terms.',
     ),
     S(
-      'Implement filtered back projection',
-      'The classical method, and the one that made CT practical. Build it so you have something to compare against.',
+      'Break it on purpose',
+      'This is the step the project exists for. Move the hydrophones into a line and watch a correct solver produce nonsense.',
       [
-        'Open **src/fbp.py**. Filter each projection row with a ramp filter in the Fourier domain, then back project.',
-        'Reconstruct the Shepp-Logan phantom at 180, 60 and 20 angles.',
-        'Measure the error against the truth each time, and look at the streak artefacts at 20 angles.',
+        'Write {{layout_condition(hydrophones, target)}}: build the matrix of unit vectors from the target to each hydrophone and return its condition number.',
+        'Compute it for a spread layout and for a straight line.',
+        'Run the locate with a line layout and a millisecond of timing noise, and look at the answer it gives you.',
       ],
-      'python -m src.fbp',
-      'UNVERIFIED numbers, but the pattern is certain: the error grows as angles are removed, and visible streaks appear at 20 angles.',
-      'Without the ramp filter you get a blurred mess. Try it unfiltered once so you know what the filter is for.',
+      'python -m pytest -q tests/test_sub.py',
+      'VERIFIED: **7 passed**. The spread layout has a condition number near 1.44; the straight line is singular, and the fix comes back hundreds of kilometres away with no complaint from the solver.',
+      'This is why sonar arrays, GPS constellations and seismic networks are laid out the way they are. Geometry beats clock quality, every time.',
     ),
     S(
-      'Study the conditioning',
-      'Here is the mathematical heart of the project: the reason fewer X-rays means a worse image is a condition number.',
+      'Measure how bad it gets',
+      'Conditioning is not a yes or no. It is a multiplier, and you can measure it.',
       [
-        'Open **src/conditioning.py**. For a small image size, build the operator at several angle counts and compute the condition number.',
-        'Plot condition number against angle count, and save to **figures/conditioning.png**.',
-        'Add noise of several sizes to the data and plot the reconstruction error against noise for the unregularised solve.',
+        'Open **src/noise.py**. For layouts between fully spread and nearly collinear, add timing noise and measure the position error over 500 trials.',
+        'Plot position error against condition number on log-log axes.',
+        'Confirm the relationship: error grows roughly as condition number times timing error.',
       ],
-      'python -m src.conditioning',
-      'A condition number that rises sharply as angles are removed, and an error that grows at least in proportion to condition number times noise.',
-      'This is the step that explains the dose question to a non-specialist: fewer angles means less radiation and a mathematically more fragile problem.',
+      'python -m src.noise',
+      'A straight line on log-log axes. Ten times the condition number, roughly ten times the error.',
+      'Save this figure. It is the most transferable thing in the project: the same rule governs every inverse problem you will meet, including the CT scanner and the earthquake locator.',
     ),
     S(
-      'Add conjugate gradient and regularisation',
-      'The fix the whole field uses: tell the solver you prefer a smooth answer, and the noise stops exploding.',
+      'Rescue the bad geometry',
+      'You cannot always move the hydrophones. Regularisation is what you do instead, and it is not free.',
       [
-        'Open **src/cg.py**. Write conjugate gradient for the normal equations, with a Tikhonov term: solve (A^T A + lambda I) x = A^T b.',
-        'Verify CG against your LU solve on a small well-conditioned case, to within 1e-6.',
-        'Sweep lambda over several orders of magnitude and plot the error against lambda, finding the best value.',
+        'Add least squares with more hydrophones than unknowns, and confirm the error falls.',
+        'Add a Tikhonov term: solve (A^T A + lambda I) x = A^T b, and sweep lambda.',
+        'Plot error against lambda for both the good and the bad layout, and report what regularisation costs you when the geometry was fine all along.',
       ],
-      'python -m pytest -q tests/test_ct.py',
-      'CG agreeing with LU on the small case, and an L-shaped error-against-lambda curve with a clear minimum.',
-      'Too little regularisation and noise wins; too much and you blur away the detail. The curve showing both failures is the figure to keep.',
+      'python -m src.noise',
+      'An L-shaped curve with a clear minimum for the bad layout, and a curve that only gets worse for the good one.',
+      'That is the trade in one picture: regularisation buys stability with accuracy. Use it when you need it and not before.',
     ),
     S(
-      'Go to 3D and build the viewer',
-      'A stack of slices is a volume, and a volume is what a radiologist actually looks at.',
+      'Track something moving',
+      'One fix is a dot. A track is a result.',
       [
-        'Open **src/volume.py**. Reconstruct a stack of slices into a 3D array.',
-        'Open **src/viewer.py**. Render it with PyVista: a volume rendering plus three draggable orthogonal slice planes.',
-        'Show the reconstruction error as a second volume you can toggle.',
+        'Open **src/track.py**. Move the submarine along a path and locate it once a second.',
+        'Add refraction: sound bends toward slower water, so straight-line ranges are slightly wrong at long distance. Add a simple depth-dependent sound speed and see the bias it introduces.',
+        'Report the error against the true track over time, as a mean and a 95th percentile.',
       ],
-      'python -m src.viewer',
-      'A 3D volume you can rotate and slice through, with the error volume available.',
-      'Showing the error volume next to the image is unusual and is exactly what makes this a scientific deliverable rather than a picture.',
+      'python -m src.main',
+      'A 3D ocean with the true track and your estimated track running alongside it, separating where the geometry is poor.',
+      'Report the 95th percentile, not just the mean. A tracker that is excellent on average and catastrophic once is not a tracker.',
     ),
     S(
       'Write it up',
-      'The conditioning study is the result. The images are the evidence.',
+      'The conditioning study is the result; the track is the picture.',
       [
-        'README: your solver validated against NumPy, the operator validated against the analytic disc, the conditioning curve, the lambda sweep, and an error table for every method and angle count.',
-        '**Limits**: simple ray weighting, no beam hardening, no scatter, monochromatic beam, synthetic phantoms.',
-        'Add the conditioning and lambda figures plus a 3D screenshot.',
+        'README: your solver validated against NumPy, the exact fix with perfect data, the condition numbers for both layouts, the error-against-conditioning plot, the lambda sweep, and the tracking error.',
+        '**Limits**: straight-ray propagation except for a simple depth profile, a point source, perfect hydrophone positions, and Gaussian timing noise by assumption.',
+        'Add the conditioning figure and a screenshot of the track.',
       ],
       null,
-      'A README whose central figure is the conditioning study.',
-      'State the practical conclusion in one sentence: how few angles you could use before the image stopped being usable.',
+      'A README whose central figure is position error against condition number.',
+      'State the practical conclusion in a sentence: how far apart the hydrophones have to be, for the clock you have, to get the accuracy you want.',
     ),
   ],
   done: [
-    'Your Gaussian elimination matches NumPy on 100 random systems to 1e-10.',
-    'Your LU satisfies P A = L U to 1e-10.',
-    'The forward operator reproduces the analytic disc projection within 5%.',
-    'CG agrees with LU on a small well-conditioned case to 1e-6.',
-    'The conditioning curve and the lambda sweep are both plotted and explained.',
+    'Your Gaussian elimination and LU match NumPy on 100 random systems to 1e-10.',
+    'With perfect data the fix is exact to machine precision.',
+    'A spread layout has a condition number near 1.44; a collinear one is singular.',
+    'Position error grows in proportion to condition number times timing error.',
+    'The track error is reported as a mean and a 95th percentile.',
   ],
   stuck: [
-    ['Gauss fails on some random systems', 'You are missing partial pivoting, or you are modifying the input arrays in place.'],
-    ['The sinogram looks mirrored', 'Your detector offset or angle direction is flipped. The analytic disc test will tell you which.'],
-    ['CG never converges', 'Your matrix is not symmetric positive definite. CG must be applied to the normal equations, not to A itself.'],
+    ['The fix is always at the origin', 'Your reference equation is being subtracted from itself. Drop one hydrophone from the system and use it as the reference only.'],
+    ['Gauss fails on some random systems', 'Missing partial pivoting, or you are modifying the input arrays in place.'],
+    ['The collinear layout returns a plausible answer', 'Your solver is silently regularising, usually through a least-squares call. Use your own LU to see the failure.'],
   ],
 };
 
-/* ====================================================== n2p2 Radiation Therapy Planner */
-const RT_T1 = `import numpy as np
-from src.transport import attenuate_only, sample_path_length
+/* ====================================================== n2p2 Radiation Shield */
+const SHIELD_T1 = `import numpy as np
+from src.transport import sample_path, attenuate_only
 
-def test_no_scatter_matches_exponential_attenuation():
-    mu = 0.05          # per mm
+def test_mean_path_is_one_over_mu():
+    mu = 0.05                      # per mm
+    s = sample_path(mu, n=200_000, seed=1)
+    assert abs(s.mean() - 1.0 / mu) < 0.05 / mu
+
+def test_no_scatter_matches_the_exponential():
+    mu = 0.05
     depth = np.arange(0.0, 200.0, 1.0)
-    dose = attenuate_only(mu, depth, n_photons=200_000, seed=0)
+    dose = attenuate_only(mu, depth, n_particles=200_000, seed=0)
     exact = np.exp(-mu * depth)
     exact = exact / exact[0] * dose[0]
-    # Monte Carlo noise: allow 5% where the signal is still appreciable.
     mask = exact > 0.02 * exact[0]
     assert np.max(np.abs(dose[mask] - exact[mask]) / exact[mask]) < 0.05
 
-def test_mean_path_length_is_one_over_mu():
+def test_error_halves_when_count_quadruples():
     mu = 0.05
-    s = sample_path_length(mu, n=200_000, seed=1)
-    assert abs(s.mean() - 1.0 / mu) < 0.05 / mu
+    _, se_small = attenuate_only(mu, np.array([20.0]), n_particles=20_000, seed=2, with_error=True)
+    _, se_big = attenuate_only(mu, np.array([20.0]), n_particles=80_000, seed=2, with_error=True)
+    assert 1.5 < se_small[0] / se_big[0] < 2.5
 `;
 
-export const RT_GUIDE: Guide = {
-  slug: 'radiation-therapy-planner',
+export const SHIELD_GUIDE: Guide = {
+  slug: 'radiation-shield',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'pyvista'],
   files: [
     ['src/__init__.py', 'empty file'],
-    ['src/transport.py', 'Monte Carlo photon transport'],
-    ['src/kernels.py', 'dose kernels for each beam angle'],
-    ['src/phantom.py', 'the voxel phantom: target and organs at risk'],
-    ['src/plan.py', 'beam weight optimisation, unconstrained then constrained'],
-    ['src/dvh.py', 'dose-volume histograms'],
-    ['src/viewer.py', '3D dose cloud over the phantom'],
-    ['tests/test_rt.py', 'the checks'],
-    ['figures/', 'depth dose, DVHs and uncertainty plots'],
+    ['src/habitat.py', 'the geometry: hull, shelter, crew positions'],
+    ['src/transport.py', 'Monte Carlo particle transport'],
+    ['src/dose.py', 'energy deposited, converted to dose, with its uncertainty'],
+    ['src/shield.py', 'the mass-against-dose trade'],
+    ['src/viewer.py', '3D habitat with the dose map through it'],
+    ['src/main.py', 'watch the particles'],
+    ['tests/test_shield.py', 'the checks'],
   ],
   words: [
-    ['Attenuation coefficient', 'mu: the probability per unit distance that a photon interacts'],
-    ['Depth dose', 'how much energy is deposited at each depth along the beam'],
-    ['Build-up region', 'the first centimetres where dose rises before it falls; a real effect of scattered electrons'],
-    ['Organ at risk', 'tissue you must keep below a dose limit'],
-    ['Dose-volume histogram', 'for each dose level, the fraction of a structure receiving at least that much; how plans are judged'],
+    ['Attenuation coefficient', 'mu: the chance per unit distance that a particle interacts'],
+    ['Mean free path', 'one over mu: how far a particle goes on average before something happens'],
+    ['Sievert', 'the unit of radiation dose weighted for biological harm; one sievert is roughly a 5% rise in lifetime fatal cancer risk'],
+    ['Secondary particles', 'new particles created when a primary hits the shield, which is why more shielding can make things worse'],
+    ['Storm shelter', 'a small heavily shielded volume the crew retreats to during a solar event'],
   ],
   steps: [
     S(
-      'Write the checks for photon transport',
-      'Monte Carlo is easy to write and easy to get subtly wrong. The no-scatter case has an exact answer, so start there.',
+      'Put the habitat on screen',
+      'See the thing you are protecting before you simulate anything going through it.',
       [
-        'Open **tests/test_rt.py** and paste the code below. Run it. It fails.',
-        'The physics: a photon travels a random distance before interacting, and that distance is exponentially distributed with mean 1/mu.',
-        'On paper: if mu is 0.05 per mm, what is the mean path length, and what fraction of photons get past 20 mm without interacting?',
+        'Make the files above, then open **src/habitat.py** and define a simple habitat: a cylinder with a wall thickness, a small shelter at one end, and four crew positions.',
+        'Open **src/viewer.py** and draw it in 3D, with the crew marked.',
+        'Open **src/main.py**, import the scene, and run it.',
       ],
-      'python -m pytest -q tests/test_rt.py',
-      'A red **ModuleNotFoundError** for src.transport.',
-      'VERIFIED: the mean path is 20 mm, and the surviving fraction past 20 mm is e^-1, about 36.8%.',
-      RT_T1,
+      'python -m src.main',
+      'A 3D habitat you can orbit, with the shelter visible and four crew positions marked inside it.',
+      'Keep the geometry simple. Every extra surface costs you in the transport loop, and nothing here needs a realistic spacecraft.',
     ),
     S(
-      'Sample path lengths and reproduce the exponential',
-      'One line of inverse-transform sampling, and the test that proves it is right.',
+      'Work out the two exact facts, then write them as tests',
+      'Monte Carlo is easy to write and easy to get subtly wrong. Both of these have exact answers, so start there.',
       [
-        'Open **src/transport.py**. Write {{sample_path_length(mu, n, seed)}} using {{-log(u) / mu}} with u uniform in (0, 1].',
-        'Write {{attenuate_only(mu, depth, n_photons, seed)}}: track photons, deposit energy where they interact, and return the depth profile.',
-        'Run the checks.',
+        'On paper: if a particle has a chance mu per millimetre of interacting, how far does it travel on average before it does? Write the answer down.',
+        'On paper: what fraction of particles get past 20 mm without interacting, if mu is 0.05 per mm?',
+        'Paste the tests below and run them.',
       ],
-      'python -m pytest -q tests/test_rt.py',
-      '**2 passed**: the mean path length and the depth profile both match theory.',
-      'Use {{rng.random()}} and guard against exactly zero, or you will occasionally take the log of zero and get an infinite path.',
+      'python -m pytest -q tests/test_shield.py',
+      'A red **ModuleNotFoundError** for src.transport, and two numbers on paper.',
+      'VERIFIED: the mean free path is 1/mu = 20 mm, and the surviving fraction past 20 mm is e^-1, about 36.8%. Both fall straight out of the exponential law.',
+      SHIELD_T1,
     ),
     S(
-      'Add scattering and get a build-up region',
-      'Now the model does something the exact formula cannot, which is the reason Monte Carlo exists in this field.',
+      'Fire the first particles',
+      'Inverse-transform sampling in one line, and then a picture of particles stopping inside your hull.',
       [
-        'Add isotropic or forward-peaked scattering: at each interaction, choose a new direction and continue with reduced energy.',
-        'Deposit a fraction of the energy at each interaction and track it on a 3D grid.',
-        'Plot the depth dose and compare the shape with a published megavoltage curve: it should rise to a maximum a centimetre or two in, then fall.',
+        'Open **src/transport.py**. Write {{sample_path(mu, n, seed)}} using {{-log(u) / mu}} with u uniform in (0, 1].',
+        'Write {{attenuate_only(...)}}: fire particles into the wall, stop them where they interact, record the depth.',
+        'Draw a few thousand tracks in the 3D view, ending where each one stopped.',
       ],
-      'python -m src.transport',
-      'UNVERIFIED against a specific published curve, but the qualitative shape must appear: a build-up then an exponential-like fall.',
-      'If your maximum is exactly at the surface, you have no scattered transport reaching deeper, so check that scattered photons keep travelling.',
+      'python -m pytest -q tests/test_shield.py && python -m src.main',
+      '**3 passed**, and a habitat with visible particle tracks ending inside the hull, thinning with depth.',
+      'Guard against u being exactly zero or you will occasionally take the log of zero and get an infinite path.',
     ),
     S(
-      'Report the uncertainty per voxel',
-      'A Monte Carlo dose with no uncertainty is a number with no meaning. This is the step most hobby projects skip.',
+      'Report the uncertainty, or the dose map is decoration',
+      'This is the step most projects skip, and it is the one that makes the number usable.',
       [
-        'Track the sum and the sum of squares of the energy deposited per voxel, and compute the standard error.',
-        'Run with N, 4N and 16N photons and confirm the standard error halves each time N quadruples.',
-        'Plot the mean error against photon count on log-log axes.',
+        'Track the sum and the sum of squares per cell, and compute the standard error.',
+        'Run with N, 4N and 16N particles, and confirm the error halves at each step.',
+        'Colour the 3D dose map by relative error as well as by dose, and look at where it is noisy.',
       ],
-      'python -m src.transport',
-      'VERIFIED pattern: a log-log slope near -0.5, the same rate you measured in Stage 0.',
-      'Report the uncertainty in the high-dose region, not the whole grid. Voxels with almost no dose have huge relative errors and will mislead you.',
+      'python -m src.main',
+      'VERIFIED pattern: the per-cell standard error halves when the count quadruples, the same 1/sqrt(N) rate as everywhere else.',
+      'Report the error in the high-dose region, not across the whole grid. Cells with almost no dose have enormous relative errors and will mislead you.',
     ),
     S(
-      'Build the phantom and the beam kernels',
-      'Several beams from several angles, each with its own dose pattern. This is where superposition does the work.',
+      'Add scattering, and find where shielding backfires',
+      'Now the simulation does something no formula can, which is the entire reason Monte Carlo exists in this field.',
       [
-        'Open **src/phantom.py**. Define a voxel phantom: a target volume, one or two organs at risk, and surrounding tissue.',
-        'Open **src/kernels.py**. For each beam angle, run the transport and store the dose per unit beam weight as a kernel.',
-        'Check linearity explicitly: doubling a beam weight must double its dose contribution, to within Monte Carlo error.',
+        'Let an interaction produce a scattered particle with reduced energy and a new direction, and continue tracking it.',
+        'Add secondary production: a high-energy primary hitting the hull can make several lower-energy particles going onward.',
+        'Sweep wall thickness and plot dose behind the wall against thickness.',
       ],
-      'python -m src.kernels',
-      'One dose kernel per angle, and a passing linearity check.',
-      'Kernels are expensive to compute. Save them to disk with the seed and photon count recorded, so your optimisation runs are reproducible.',
+      'python -m src.main',
+      'A dose curve that falls with thickness and then, for some materials, flattens or rises: the shield is making its own secondaries.',
+      'This effect is real and it is why aluminium is a poor cosmic-ray shield compared with hydrogen-rich materials. Note which of your materials shows it.',
     ),
     S(
-      'Optimise the beam weights, the naive way first',
-      'Solve it as plain least squares, see what it gives you, and understand why nobody does it that way.',
+      'Put the crew in it for a real mission',
+      'Now the numbers mean something. Use the published mission profile and the measured deep-space dose rate.',
       [
-        'Open **src/plan.py**. Set up the problem: find weights so that the dose in the target matches the prescription.',
-        'Solve it with unconstrained least squares. Look at the weights.',
-        'Report what went wrong: negative weights (physically impossible) and organ doses above their limits.',
+        'Open **src/dose.py**. Convert deposited energy to dose, and scale to the deep-space rate measured by RAD, about 1.8 mSv per day on the cruise.',
+        'Run a reference mission: 180 days out, 500 on the surface, 180 back.',
+        'Report total crew dose with its uncertainty, against the 1 sievert career limit ESA uses.',
       ],
-      'python -m src.plan',
-      'Negative beam weights and at least one organ limit violated. That is the expected failure.',
-      'Keep this failing plan in the README. The contrast with the constrained plan is the clearest way to show you understand the mathematics.',
+      'python -m src.dose',
+      'A total dose for your habitat, which should land in the region of 1 sievert for a bare hull. Published estimates for this profile are about 1.01 Sv.',
+      'If your number is wildly different, check your dose conversion before your transport. Getting within a factor of two of the published figure is the goal here.',
     ),
     S(
-      'Optimise properly, with constraints',
-      'The real problem: cover the target, respect every limit, and accept that the two goals fight.',
+      'Spend the mass budget',
+      'Every kilogram of shielding is a kilogram that does not fly. This is a constrained optimisation with a person on one side of it.',
       [
-        'Add non-negativity, a minimum target dose and a maximum dose for each organ, using {{scipy.optimize}}.',
-        'Solve, and verify in a test that every stated limit is satisfied.',
-        'Open **src/dvh.py** and compute dose-volume histograms for the target and each organ, for both plans.',
+        'Open **src/shield.py**. Make shielding placeable: wall thickness, shelter thickness, and using stored water and supplies as shielding where they already are.',
+        'Minimise total mass subject to the dose staying under a stated limit, using {{scipy.optimize}}.',
+        'Plot dose against mass and mark where adding mass stops buying you anything.',
       ],
-      'python -m pytest -q tests/test_rt.py',
-      'A plan where every organ limit holds, with DVHs for both plans side by side.',
-      'If the solver says the problem is infeasible, that is a real answer: the prescription cannot be met with those beams. Report it rather than loosening the limits silently.',
+      'python -m src.shield',
+      'A trade curve with a clear knee, and a recommended arrangement with its mass.',
+      'Putting the water tanks around the shelter is usually worth more than thickening the whole hull. If your optimiser finds that by itself, it is working.',
     ),
     S(
-      'Build the 3D dose viewer',
-      'A dose cloud wrapped around a target is the image that makes the trade-off visible.',
+      'Render the dose map and write it up',
+      'The dose cloud through the habitat is the picture; the mass-dose curve is the result.',
       [
-        'Open **src/viewer.py**. Render the phantom in PyVista, with isosurfaces of dose at several levels.',
-        'Show the target and organ outlines, and let the user toggle between the two plans.',
-        'Display the maximum organ dose and the target coverage on screen.',
+        'Finish **src/viewer.py**: volume-render the dose through the habitat, with the shelter and crew visible, and a toggle between arrangements.',
+        'README: the mean-free-path check, the exponential validation, the 1/sqrt(N) convergence, the mission dose against the published 1 Sv figure, and the mass-dose curve.',
+        '**Limits**: simplified particle physics with no proper nuclear interaction model, one particle species, a static solar environment, and a simple geometry.',
       ],
-      'python -m src.viewer',
-      'A 3D dose cloud with isosurfaces, and a visible difference between the two plans.',
-      'Isosurfaces at the prescription dose and at each organ limit are the two that matter. More than four levels and the picture becomes unreadable.',
-    ),
-    S(
-      'Write it up',
-      'The DVH comparison is the deliverable.',
-      [
-        'README: the exponential validation, the convergence slope, the linearity check, both plans with their DVHs, and the organ limit table.',
-        '**Limits**: simplified scattering physics, a monoenergetic beam, no patient movement, no beam modulation, and a phantom rather than real anatomy.',
-        'Add the depth-dose curve, the DVH figure and a 3D screenshot.',
-      ],
-      null,
-      'A README whose headline figure is the DVH comparison with every organ limit satisfied.',
-      'Do not describe this as clinical. It is a physics and optimisation study with a clinical shape, and saying so is what makes it credible.',
+      'python -m src.main',
+      'A 3D dose map and a README whose headline is the mass-dose trade curve with its uncertainty.',
+      'Be explicit that this is a teaching model, not a radiation transport code. Real work uses codes like GEANT4 or HZETRN with full nuclear physics in them.',
     ),
   ],
   done: [
-    'The no-scatter depth dose matches exp(-mu x) within Monte Carlo error.',
     'The mean sampled path length equals 1/mu within statistical error.',
-    'Per-voxel standard error halves when photon count quadruples.',
-    'The constrained plan satisfies every organ limit; the unconstrained one is shown to violate at least one.',
+    'With scattering off, the depth profile matches exp(-mu x) within the error bars.',
+    'Per-cell standard error halves when the particle count quadruples.',
+    'Mission dose lands within a factor of two of the published ~1 Sv reference figure.',
+    'The mass-dose curve identifies where more shielding stops helping.',
   ],
   stuck: [
-    ['The depth dose is pure noise', 'Too few photons, or you are depositing energy at the interaction point only and your grid is too fine.'],
-    ['The optimiser returns huge weights', 'You have no upper bound and the problem is under-determined. Add non-negativity and a weight cap.'],
-    ['The DVH looks like a step function', 'Your dose grid is too coarse, so every voxel in a structure has nearly the same dose.'],
+    ['The dose map is pure noise', 'Too few particles, or a grid so fine that each cell gets a handful of hits. Coarsen the grid first.'],
+    ['Dose rises with thickness from the very start', 'Your secondary production rate is far too high. Check it against the primary count.'],
+    ['The optimiser puts all the mass in one place', 'You have no upper bound on local thickness. Add one, and check the dose constraint is actually binding.'],
   ],
 };
 
-/* ====================================================== n2p3 Earthquake-Safe School */
-const TRUSS_T1 = `import numpy as np
+/* ====================================================== n2p3 Build a Bridge That Doesn't Fall */
+const BRIDGE_T1 = `import numpy as np
 from src.truss import solve_truss
 
 def test_single_bar_matches_hookes_law():
-    # One bar along x, length 2 m, area 1e-4 m2, E = 200 GPa, 10 kN pull.
+    # One bar along x, 2 m, area 1e-4 m2, E = 200 GPa, 10 kN pull.
     nodes = np.array([[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]])
-    bars = [(0, 1)]
-    fixed = [0]
-    loads = {1: np.array([10_000.0, 0.0, 0.0])}
-    u, forces = solve_truss(nodes, bars, fixed, loads, E=200e9, A=1e-4)
-    expected = 10_000.0 * 2.0 / (200e9 * 1e-4)     # F L / (E A)
-    assert np.isclose(u[1][0], expected, rtol=1e-10)
+    u, forces = solve_truss(nodes, [(0, 1)], fixed=[0],
+                            loads={1: np.array([10_000.0, 0.0, 0.0])}, E=200e9, A=1e-4)
+    assert np.isclose(u[1][0], 1.0e-3, rtol=1e-10)      # exactly one millimetre
     assert np.isclose(forces[0], 10_000.0, rtol=1e-10)
 
 def test_two_bar_triangle_matches_hand_calculation():
     # Supports at (0,0) and (4,0); apex at (2,3); 10 kN downward at the apex.
     nodes = np.array([[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [2.0, 3.0, 0.0]])
-    bars = [(0, 2), (1, 2)]
-    fixed = [0, 1]
-    loads = {2: np.array([0.0, -10_000.0, 0.0])}
-    _, forces = solve_truss(nodes, bars, fixed, loads, E=200e9, A=1e-4)
-    # Both members carry 6.0093 kN in compression (negative).
+    _, forces = solve_truss(nodes, [(0, 2), (1, 2)], fixed=[0, 1],
+                            loads={2: np.array([0.0, -10_000.0, 0.0])}, E=200e9, A=1e-4)
     assert np.allclose(forces, [-6009.25, -6009.25], rtol=1e-4)
 
 def test_strain_energy_equals_half_the_work():
     nodes = np.array([[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [2.0, 3.0, 0.0]])
     bars = [(0, 2), (1, 2)]
-    fixed = [0, 1]
     P = np.array([0.0, -10_000.0, 0.0])
-    u, forces = solve_truss(nodes, bars, fixed, loads={2: P}, E=200e9, A=1e-4)
+    u, forces = solve_truss(nodes, bars, fixed=[0, 1], loads={2: P}, E=200e9, A=1e-4)
     work = 0.5 * float(P @ u[2])
     L = np.array([np.linalg.norm(nodes[b] - nodes[a]) for a, b in bars])
     energy = float(np.sum(forces ** 2 * L / (2 * 200e9 * 1e-4)))
     assert np.isclose(work, energy, rtol=1e-9)
 `;
 
-export const TRUSS_GUIDE: Guide = {
-  slug: 'earthquake-safe-school',
+export const BRIDGE_GUIDE: Guide = {
+  slug: 'build-a-bridge',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'pyvista'],
   files: [
     ['src/__init__.py', 'empty file'],
-    ['src/truss.py', 'element stiffness, assembly and the solve'],
-    ['src/stress.py', 'member stress and utilisation against yield'],
-    ['src/seismic.py', 'lateral load and the failure member'],
-    ['src/modes.py', 'natural frequencies from the eigenvalue problem'],
-    ['src/retrofit.py', 'strengthen each member in turn and rank the options'],
-    ['src/viewer.py', '3D frame with deflection and stress colour'],
-    ['tests/test_truss.py', 'the checks'],
+    ['src/geometry.py', 'the bridge: nodes, members, supports'],
+    ['src/truss.py', 'element stiffness, assembly, and the solve'],
+    ['src/stress.py', 'utilisation against yield, and buckling'],
+    ['src/traffic.py', 'trucks crossing, and the force envelope'],
+    ['src/modes.py', 'natural frequencies, mode shapes and resonance'],
+    ['src/redesign.py', 'which change buys the most per kilogram'],
+    ['src/viewer.py', '3D bridge with live deflection'],
+    ['src/main.py', 'watch it load'],
+    ['tests/test_bridge.py', 'the checks'],
   ],
   words: [
-    ['Stiffness matrix', 'the matrix that turns displacements into forces for the whole structure'],
-    ['Assembly', 'adding each bar\'s small matrix into the right places in the big one'],
+    ['Stiffness matrix', 'the matrix turning displacements into forces for the whole structure'],
+    ['Assembly', 'adding each member small matrix into the right places in the big one'],
     ['Utilisation', 'stress divided by allowable stress; above 1 means failure'],
-    ['Natural frequency', 'the frequency at which a structure wants to vibrate; dangerous if the ground matches it'],
-    ['Strain energy', 'the energy stored in the stretched bars; equals half the work done by the loads'],
+    ['Buckling', 'a slender member in compression folding sideways long before it yields'],
+    ['Mode shape', 'a pattern the structure naturally moves in, each with its own frequency'],
   ],
   steps: [
     S(
-      'Write the checks, starting with one bar',
-      'A single bar has an answer you can write on your hand. If that fails, nothing built on top of it can be trusted.',
+      'Put a bridge on screen',
+      'Draw it before you solve it. You will stare at this deflecting for the next three weeks.',
       [
-        'Open **tests/test_truss.py** and paste the code below. Run it. It fails.',
-        'The physics: a bar of length L, area A and modulus E stretches by F L / (E A) under a pull F.',
-        'On paper: compute that extension for a 2 m steel bar (E = 200 GPa), area 1e-4 m2, under 10 kN.',
+        'Make the files above, then open **src/geometry.py** and define a truss bridge: a deck line of nodes, a top chord, diagonals, and supports at both ends.',
+        'Open **src/viewer.py** and draw it in 3D as tubes, with the supports marked.',
+        'Open **src/main.py**, import the scene, and run it.',
       ],
-      'python -m pytest -q tests/test_truss.py',
-      'A red **ModuleNotFoundError** for src.truss.',
-      'VERIFIED: the extension is 10000 x 2 / (200e9 x 1e-4) = 1.0e-3 m, exactly one millimetre.',
-      TRUSS_T1,
+      'python -m src.main',
+      'A 3D bridge you can orbit. Nothing is loaded yet and nothing moves.',
+      'Build the geometry from a loop over panel positions rather than typing coordinates. You will want to change the span and the panel count repeatedly.',
     ),
     S(
-      'Write the element stiffness and assemble',
-      'This is the core idea of the finite element method: the whole structure is the sum of small, identical pieces.',
+      'Do the two hand calculations, then write them as tests',
+      'A single bar and a triangle. Both are exact, and together they catch almost every mistake you can make in assembly.',
       [
-        'Open **src/truss.py**. For a bar between two nodes, build its 6x6 stiffness matrix in 3D from the direction cosines and E A / L.',
-        'Assemble each bar into a global sparse matrix indexed by node degrees of freedom.',
-        'Apply the fixed supports by removing their rows and columns, then solve for displacements and recover member forces.',
-        'Run the checks.',
+        'On paper: a bar of length L, area A, modulus E, pulled by force F stretches by **F L / (E A)**. Work it out for 2 m of steel, 1e-4 m², 200 GPa, 10 kN.',
+        'On paper: two bars from (0,0) and (4,0) meeting at (2,3), with 10 kN hanging at the apex. Resolve the forces at the joint and find the force in each bar.',
+        'Paste the tests below and run them.',
       ],
-      'python -m pytest -q tests/test_truss.py',
-      'VERIFIED: **3 passed**. The two-bar triangle gives 6009.25 N of compression in each member, and strain energy equals half the work to 1e-9.',
-      'The energy check is an independent test of the whole solver. If it passes, your assembly, your boundary conditions and your force recovery are all consistent.',
+      'python -m pytest -q tests/test_bridge.py',
+      'A red **ModuleNotFoundError** for src.truss, and two numbers on paper.',
+      'VERIFIED: the bar stretches exactly 1.0 mm, and each member of the triangle carries 6009.25 N in compression. If your triangle forces are positive, you have tension where there should be compression: check which way the load points.',
+      BRIDGE_T1,
     ),
     S(
-      'Build the school frame',
-      'Now a real structure, with enough members that you cannot check it by hand, which is why the previous step mattered.',
+      'Assemble and solve',
+      'This is the core idea of finite elements: the whole structure is just the sum of many small, identical pieces.',
       [
-        'Define a single-storey school frame: columns, roof beams and bracing, with real dimensions.',
-        'Apply self-weight as nodal loads and solve.',
-        'Print the largest displacement and check it is a sensible fraction of the span (a roof sagging a metre means a units error).',
+        'Open **src/truss.py**. For a bar between two nodes, build its 6x6 stiffness from the direction cosines and E A / L.',
+        'Assemble into a sparse global matrix, apply the supports by removing their rows and columns, solve, and recover member forces.',
+        'Run the checks, then load your bridge with its own weight and watch it sag.',
       ],
-      'python -m src.truss',
-      'A deflected shape with a maximum sag of millimetres, not metres.',
-      'Keep every quantity in SI: metres, newtons, pascals. Mixing millimetres and metres is the single most common error in structural code.',
+      'python -m pytest -q tests/test_bridge.py && python -m src.main',
+      '**3 passed**, and a bridge that sags by millimetres under its own weight. Add an exaggeration slider so you can actually see it.',
+      'The energy check is the valuable one: it tests assembly, boundary conditions and force recovery all at once, and it passes only if all three agree.',
     ),
     S(
-      'Compute stress and utilisation',
-      'A force is not a verdict. Utilisation is, and it is the number an engineer reads first.',
+      'Find out which member is working hardest',
+      'A force is not a verdict. Utilisation is, and compression members have a second way to fail.',
       [
-        'Open **src/stress.py**. Stress is member force divided by area. Utilisation is stress divided by the allowable stress for the material.',
-        'Use a published yield strength for your steel or timber and cite it.',
-        'Report the five most utilised members, and separately flag members in compression that could buckle, with the Euler buckling load.',
+        'Open **src/stress.py**. Stress is force over area; utilisation is stress over allowable stress for your material, cited.',
+        'Add Euler buckling for compression members and flag it separately from yielding.',
+        'Colour the members in the 3D view by utilisation and name the worst five.',
       ],
-      'python -m src.stress',
-      'A ranked table of utilisation, with buckling flagged separately from yielding.',
-      'Slender compression members usually buckle long before they yield. Reporting only yield utilisation would make your structure look safer than it is.',
+      'python -m src.main',
+      'A bridge coloured from green to red, with the hardest-working members obvious and the buckling-critical ones flagged separately.',
+      'Slender compression members usually buckle long before they yield. Reporting only yield utilisation makes your bridge look safer than it is.',
     ),
     S(
-      'Apply the earthquake load',
-      'The whole reason for the project: a sideways push that the structure was never designed for.',
+      'Drive trucks across it',
+      'A static load is one answer. A moving load gives you an envelope, which is what a real design is checked against.',
       [
-        'Open **src/seismic.py**. Apply a lateral force as a fraction of the seismic weight, applied at the roof level, using a code-style coefficient. Cite the code.',
-        'Increase the coefficient until the first member reaches utilisation 1, and report that as the failure load.',
-        'Name the member that fails first and where it is in the building.',
+        'Open **src/traffic.py**. Move a truck load across the deck one position at a time and solve at each.',
+        'Record, for every member, the maximum and minimum force it ever sees: that is the envelope.',
+        'Animate it in 3D, with the colours changing as the truck crosses.',
       ],
-      'python -m src.seismic',
-      'A failure coefficient and a named first-failing member.',
-      'Mass high up is what makes the lateral force large. Note in your README how a heavy concrete roof changes the number compared with a light sheet roof.',
+      'python -m src.traffic',
+      'Members that swing between tension and compression as the truck passes, and an envelope that is worse than any single static case.',
+      'Some members reverse sign entirely. Those are the ones that fail by fatigue in real bridges, and your envelope is how you spot them.',
     ),
     S(
-      'Side lab: vibration and resonance',
-      'A short detour that covers the damped oscillator and resonance, which the old curriculum taught separately.',
+      'Find the frequencies the bridge wants to move at',
+      'Now the eigenvalue problem stops being a library call and becomes the reason a bridge can tear itself apart.',
       [
-        'Open **src/modes.py**. Build a lumped mass matrix and solve the generalised eigenvalue problem K phi = omega^2 M phi.',
-        'Report the lowest three natural frequencies, and compare with the 1 to 10 Hz band typical of strong ground motion.',
-        'Then, on a single-degree-of-freedom version, sweep a driving frequency and plot the response with several damping ratios, so you see the resonance peak flatten as damping rises.',
+        'Open **src/modes.py**. Build a lumped mass matrix and solve K phi = omega² M phi.',
+        'Report the lowest three natural frequencies and animate each mode shape in 3D.',
+        'Sanity-check the first frequency against the rough rule of thumb for a structure of this size.',
       ],
       'python -m src.modes',
-      'Three natural frequencies, and a resonance curve that peaks sharply at low damping and flattens at high damping.',
-      'Check your first frequency against the rough rule of thumb of about 10 divided by the number of storeys in hertz. If you get hundreds of hertz, your mass matrix is too small.',
+      'Three mode shapes you can watch: usually a vertical bend, a sideways sway, and a twist.',
+      'If your frequencies come out in the hundreds of hertz, your mass matrix is too light. Include the deck mass, not just the steel.',
     ),
     S(
-      'Run the retrofit study',
-      'The useful output: not a report that the school is unsafe, but a ranked list of what to fix first.',
+      'Shake it at exactly the wrong rhythm',
+      'The Tacoma lesson, in your own code: a small load at the right frequency beats a large load at the wrong one.',
       [
-        'Open **src/retrofit.py**. For each member in turn, increase its area by a fixed amount and recompute the failure coefficient.',
-        'Rank the members by improvement per unit of added steel.',
-        'Report the top three, and check whether strengthening the best one simply moves failure to another member.',
+        'Drive the structure with a small oscillating load, sweeping the driving frequency across your first three modes.',
+        'Plot response amplitude against driving frequency: you should get sharp peaks exactly at the natural frequencies.',
+        'Add damping and watch the peaks flatten. Report the amplitude at resonance for several damping ratios.',
       ],
-      'python -m src.retrofit',
-      'A ranked retrofit table, with a note on where failure moves to.',
-      'That last check is the engineering insight: strengthening one member often just relocates the weak point, and the table must show it.',
+      'python -m src.modes',
+      'A response curve with sharp peaks at your computed natural frequencies, and a bridge visibly twisting itself apart at the worst one.',
+      'The amplitude at resonance is set almost entirely by damping. That is why real bridges have dampers bolted to them, and why Tacoma had almost none.',
     ),
     S(
-      'Build the 3D viewer',
-      'Seeing the frame lean and the red member light up is how you know the model is behaving physically.',
+      'Redesign it, and write it up',
+      'The useful output is not that it fails, but what to change first.',
       [
-        'Open **src/viewer.py**. Draw the frame in PyVista as lines or thin tubes.',
-        'Show the deflected shape with an exaggeration factor you can change, and colour members by utilisation.',
-        'Add a slider for the seismic coefficient so you can watch the first member reach 1.',
+        'Open **src/redesign.py**. Strengthen each member in turn by a fixed amount and recompute the failure load.',
+        'Rank by improvement per kilogram added, and check whether fixing the best one simply moves failure elsewhere.',
+        'README: both hand calculations, the energy check, the force envelope, the natural frequencies, the resonance curve, and the redesign table.',
+        '**Limits**: axial members only with no bending, static and harmonic loading rather than a real wind model, idealised joints.',
       ],
-      'python -m src.viewer',
-      'A 3D frame that leans as you raise the load, with the critical member turning red.',
-      'Always label the exaggeration factor on screen. A 200x exaggerated deflection looks alarming and is not.',
-    ),
-    S(
-      'Write it up',
-      'The retrofit ranking is the deliverable.',
-      [
-        'README: the single-bar and triangle validations with their exact numbers, the energy check, the failure coefficient, the natural frequencies, and the retrofit ranking.',
-        '**Limits**: axial bars only with no bending, static loading rather than a time history, idealised joints, and a code coefficient rather than a site-specific spectrum.',
-        'Add the resonance plot and a 3D screenshot.',
-      ],
-      null,
-      'A README with the two hand-verified cases and a ranked retrofit table.',
-      'Say plainly that this is not a design check for a real building. It is a demonstration of the method with real numbers.',
+      'python -m src.redesign',
+      'A ranked redesign table, with a note on where failure moves to once you fix the worst member.',
+      'That relocation is the engineering insight. Strengthening one member usually just promotes the next one, and your table should show it.',
     ),
   ],
   done: [
-    'The single bar reproduces F L / (E A) exactly.',
-    'The two-bar triangle gives 6009.25 N compression in each member.',
-    'Strain energy equals half the work done by the loads to 1e-9.',
-    'The lowest natural frequencies are reported and compared with the ground-motion band.',
-    'The retrofit table ranks members by improvement per unit of added material.',
+    'A single bar reproduces F L / (E A) exactly: 1.0 mm for the test case.',
+    'The two-bar triangle gives 6009.25 N of compression in each member.',
+    'Strain energy equals half the work done, to 1e-9.',
+    'The moving-load envelope is worse than any single static case, and sign reversals are identified.',
+    'The driven response peaks at the computed natural frequencies, and flattens with damping.',
   ],
   stuck: [
-    ['The solve says the matrix is singular', 'The structure is a mechanism: not enough supports or bracing. Count your constraints.'],
-    ['Deflections are metres', 'A units error, almost always millimetres mixed with metres, or E entered in MPa.'],
-    ['Natural frequencies are enormous', 'Your mass matrix is too light. Include self-weight and the roof mass.'],
+    ['The solve says the matrix is singular', 'The structure is a mechanism: not enough supports or diagonals. Count your constraints against your degrees of freedom.'],
+    ['Deflections come out in metres', 'A units error, almost always millimetres mixed with metres, or E entered in MPa instead of Pa.'],
+    ['No resonance peak appears', 'Your frequency sweep is too coarse to land on the peak. Refine it around each natural frequency.'],
   ],
 };
 
-/* ====================================================== n2p4 Where to Build the Clinic */
-const CLINIC_T1 = `import numpy as np
-from src.tobler import walking_speed
-from src.dijkstra import dijkstra, BinaryHeap
-
-def test_tobler_on_the_flat():
-    # 6 * exp(-3.5 * |0 + 0.05|) km/h
-    assert np.isclose(walking_speed(0.0), 5.0367, atol=1e-3)
-
-def test_tobler_peaks_on_a_gentle_downhill():
-    speeds = [walking_speed(s) for s in np.linspace(-0.3, 0.3, 601)]
-    best = np.linspace(-0.3, 0.3, 601)[int(np.argmax(speeds))]
-    assert np.isclose(best, -0.05, atol=2e-3)
-    assert np.isclose(max(speeds), 6.0, atol=1e-6)
-
-def test_uphill_is_slower_than_flat():
-    assert walking_speed(0.1) < walking_speed(0.0)
+/* ====================================================== n2p4 Ambulance Rush */
+const AMB_T1 = `import numpy as np
+from src.heap import BinaryHeap
+from src.graph import dijkstra
 
 def test_heap_pops_in_order():
     h = BinaryHeap()
@@ -587,178 +563,161 @@ def test_dijkstra_matches_scipy():
     from scipy.sparse import csr_matrix
     from scipy.sparse.csgraph import dijkstra as sp_dijkstra
     rng = np.random.default_rng(0)
-    n = 60
-    A = rng.random((n, n))
-    A[A < 0.9] = 0.0
-    np.fill_diagonal(A, 0.0)
-    mine = dijkstra(A, source=0)
-    theirs = sp_dijkstra(csr_matrix(A), indices=0)
-    assert np.allclose(mine, theirs, equal_nan=True)
+    for _ in range(100):
+        n = 40
+        A = rng.random((n, n))
+        A[A < 0.88] = 0.0
+        np.fill_diagonal(A, 0.0)
+        assert np.allclose(dijkstra(A, source=0), sp_dijkstra(csr_matrix(A), indices=0), equal_nan=True)
+
+def test_steady_state_two_ways():
+    from src.traffic import steady_state_eigen, steady_state_simulated
+    # Two-state road: open/closed, with given switching probabilities.
+    P = np.array([[0.95, 0.05], [0.30, 0.70]])
+    a = steady_state_eigen(P)
+    b = steady_state_simulated(P, steps=2_000_000, seed=3)
+    assert np.allclose(a.sum(), 1.0, atol=1e-12)
+    assert np.allclose(a, b, atol=1e-3)
 `;
 
-export const CLINIC_GUIDE: Guide = {
-  slug: 'where-to-build-the-clinic',
-  pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'pyvista', 'rasterio'],
+export const AMB_GUIDE: Guide = {
+  slug: 'ambulance-rush',
+  pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'pyvista', 'osmnx'],
   files: [
     ['src/__init__.py', 'empty file'],
-    ['src/tobler.py', 'walking speed against slope, and the fit'],
-    ['src/dijkstra.py', 'your own binary heap and shortest paths'],
-    ['src/graph.py', 'the travel-time graph over real terrain'],
-    ['src/roads.py', 'roads, and rainy-season closure as a Markov chain'],
-    ['src/coverage.py', 'population within two hours'],
-    ['src/site.py', 'greedy and exhaustive clinic placement'],
-    ['src/viewer.py', '3D terrain coloured by travel time'],
-    ['tests/test_clinic.py', 'the checks'],
+    ['src/city.py', 'the street network and the 3D scene'],
+    ['src/heap.py', 'your own binary heap'],
+    ['src/graph.py', 'Dijkstra, written by hand'],
+    ['src/traffic.py', 'road states as a Markov chain'],
+    ['src/night.py', 'the discrete event simulation: calls, crews, hospitals'],
+    ['src/dispatch.py', 'three dispatch policies'],
+    ['src/stations.py', 'where to park them'],
+    ['src/main.py', 'watch a night'],
+    ['tests/test_amb.py', 'the checks'],
   ],
   words: [
-    ['Tobler\'s hiking function', 'an empirical formula for walking speed as a function of slope'],
-    ['Priority queue', 'a structure that always gives you the smallest item next; what makes Dijkstra fast'],
-    ['Steady state', 'the long-run fraction of time a Markov chain spends in each state'],
-    ['Coverage', 'the share of people within a travel-time threshold of care; the policy number'],
-    ['Optimality gap', 'how much worse a fast greedy answer is than the true best answer'],
+    ['Priority queue', 'a structure that always hands you the smallest item next; what makes Dijkstra fast'],
+    ['Discrete event simulation', 'jumping from one thing happening to the next rather than ticking a clock'],
+    ['Poisson arrivals', 'events happening independently at a steady average rate, which is how emergency calls behave'],
+    ['Coverage', 'whether, right now, there is a free crew close enough to reach a new call in time'],
+    ['Eight minutes', 'the response-time target most services are measured against for life-threatening calls'],
   ],
   steps: [
     S(
-      'Write the checks for walking speed and your heap',
-      'Two small components with exact answers. Build both before touching real terrain.',
+      'Put the city on screen',
+      'A map first. Everything in this project is a decision about where things are.',
       [
-        'Open **tests/test_clinic.py** and paste the code below. Run it. It fails.',
-        "Tobler's hiking function: speed in km/h is 6 exp(-3.5 |slope + 0.05|), where slope is rise over run.",
-        'Note what the second check asserts: the fastest walking is on a gentle downhill, not on the flat.',
+        'Make the files above, then open **src/city.py**. Load a street network with osmnx for a city you know, or generate a grid of roads if you are offline.',
+        'Draw it in 3D: roads as lines, a few hospitals, and six ambulance stations.',
+        'Put an ambulance at each station and run it.',
       ],
-      'python -m pytest -q tests/test_clinic.py',
-      'A red **ModuleNotFoundError** for src.tobler.',
-      'VERIFIED: on the flat the speed is 5.0367 km/h, and the maximum is exactly 6 km/h at a slope of -0.05. Uphill at +10% it drops to 3.5493 km/h.',
-      CLINIC_T1,
+      'python -m src.main',
+      'A 3D city at night: roads, hospitals, and six ambulances parked and waiting. Nothing has happened yet.',
+      'Keep the network small to start, a few thousand nodes. You will run Dijkstra on it thousands of times per simulated night.',
     ),
     S(
-      'Write the heap and Dijkstra yourself',
-      'Dijkstra without a priority queue is quadratic. Writing the heap is how you learn why the data structure is the algorithm.',
+      'Write your own heap and Dijkstra, and check them',
+      'Dijkstra without a priority queue is quadratic. Writing the heap yourself is how you learn that the data structure is the algorithm.',
       [
-        'Open **src/dijkstra.py**. Write a {{BinaryHeap}} class with push and pop, maintaining the heap property by sifting up and down.',
-        'Write {{dijkstra(adjacency, source)}} using it, returning the distance to every node.',
-        'Run the checks, including the one that demands your result match SciPy exactly on random graphs.',
+        'Open **tests/test_amb.py**, paste the code below, and run it.',
+        'Open **src/heap.py**. Write a {{BinaryHeap}} with push and pop, maintaining the heap property by sifting up and down.',
+        'Open **src/graph.py**. Write {{dijkstra(adjacency, source)}} using it.',
       ],
-      'python -m pytest -q tests/test_clinic.py',
-      '**5 passed**. Your Dijkstra matches SciPy on random graphs.',
-      'Use lazy deletion: push the updated distance and skip a node you have already finalised. Implementing decrease-key properly is a bigger job than it is worth here.',
+      'python -m pytest -q tests/test_amb.py',
+      '**2 passed**: your Dijkstra matches SciPy exactly on 100 random graphs.',
+      'Use lazy deletion: push the improved distance and skip any node you have already finalised. A proper decrease-key is a bigger job than it is worth here.',
+      AMB_T1,
     ),
     S(
-      'Fit the walking speed relation to data',
-      'Tobler fitted his function to data. You will too, so that the constants are yours and you know their uncertainty.',
+      'Make travel time depend on the road and the hour',
+      'Distance is not time. This is the step where the map stops lying to you.',
       [
-        'Open **src/tobler.py**. Collect published walking speed against slope points (cite the source) or generate them from the formula with noise.',
-        'Fit the two constants by least squares and report their standard errors.',
-        'Plot the data, your fit, and the original formula on one figure.',
+        'Give each road a speed by type, and a multiplier by hour of day.',
+        'Compute travel time from every station to everywhere, and colour the city by reachable-within-eight-minutes.',
+        'Look at the holes.',
       ],
-      'python -m src.tobler',
-      'A fit whose constants sit close to 6 and 3.5, with reported uncertainties.',
-      'If you generate the data from the formula, say so in the README. A fit to your own formula is a self-consistency check, not a validation.',
+      'python -m src.main',
+      'A 3D city with a glowing region around each station and dark gaps between them. The gaps are the project.',
+      'Compute the eight-minute region once per hour-of-day and cache it. Recomputing it inside the simulation loop will make a night take minutes instead of seconds.',
     ),
     S(
-      'Build the travel-time graph over real terrain',
-      'This is where distance stops being distance. Every edge gets a time, not a length.',
+      'Make the traffic uncertain',
+      'A road is not simply fast or slow. It switches, and the long-run fraction of time it spends in each state is an eigenvector.',
       [
-        'Open **src/graph.py**. Load an elevation tile. Each cell becomes a node, connected to its eight neighbours.',
-        'For each edge, compute the slope from the height difference and the horizontal distance, then the time from the walking speed.',
-        'Make the graph sparse, and check the edge count is what you expect for the grid size.',
-        'Run Dijkstra from a clinic location and map the travel time.',
+        'Open **src/traffic.py**. Model each major road as a two-state Markov chain, free-flowing or congested, with transition probabilities.',
+        'Write {{steady_state_eigen}} and {{steady_state_simulated}} and require them to agree to 1e-3.',
+        'Use the steady state to compute expected travel time, and compare it with the free-flow time.',
       ],
-      'python -m src.graph',
-      'A travel-time map where valleys are fast and ridges are slow.',
-      'Diagonal neighbours are sqrt(2) times further. Forgetting that makes diagonal travel artificially cheap and bends every route.',
+      'python -m pytest -q tests/test_amb.py',
+      '**3 passed**. The eigenvector and the long simulation agree, which means your chain is right.',
+      'The eigenvector you want is the one for eigenvalue 1 of the transposed matrix, normalised to sum to one. Negative entries mean you took the wrong one.',
     ),
     S(
-      'Add roads, and rain that closes them',
-      'A road is a fast edge. In the rainy season it may not be an edge at all, and that is a Markov chain.',
+      'Run a night',
+      'Now it becomes a simulation rather than a map. Calls arrive, crews commit, and the next call does not care that you are busy.',
       [
-        'Open **src/roads.py**. Add road edges with higher speeds from OpenStreetMap data, or a generated road network if offline.',
-        'Model each road as a two-state Markov chain (open, closed) with transition probabilities that differ by season.',
-        'Compute the steady state two ways: by the eigenvector of the transition matrix, and by long simulation, and check they agree to 1e-6.',
-        'Compute expected travel time as a weighted average over road states.',
+        'Open **src/night.py**. Generate calls as a Poisson process with a rate that varies by hour, at locations weighted by population.',
+        'When a call arrives: pick a crew, travel, treat for a sampled time, transport to a hospital, then return to station.',
+        'Run one night in 3D and watch it.',
       ],
-      'python -m pytest -q tests/test_clinic.py',
-      'The two steady-state calculations agreeing to 1e-6.',
-      'The eigenvector you want is the one for eigenvalue 1, normalised to sum to one. If you get negative entries, you have the left and right eigenvectors confused.',
+      'python -m src.main',
+      'Calls flashing red across the city, ambulances moving along real roads, and the moment when all six are committed and a new call has to wait.',
+      'That waiting moment is the heart of the problem. Note the first time it happens in your run; it will drive everything in the next two steps.',
     ),
     S(
-      'Add network centrality',
-      'Which junctions matter most is an eigenvector question, and power iteration is how you answer it by hand.',
+      'Compare dispatch policies',
+      'Sending the nearest crew is the obvious answer and it is not the best one, which is the interesting part.',
       [
-        'Write power iteration yourself and compute eigenvector centrality of the road network.',
-        'Check it against {{numpy.linalg.eig}} on a small network.',
-        'Report the five most central junctions and say what that means for siting: a central junction serves many routes.',
+        'Open **src/dispatch.py**. Write three policies: send the nearest; send the nearest unless it would leave a region uncovered; and one that weighs the expected cost of the next call.',
+        'Run all three over 500 seeded nights, identical calls for each.',
+        'Report the fraction reached within eight minutes, the mean response, and the 95th percentile, with confidence intervals.',
       ],
-      'python -m src.roads',
-      'Your power iteration matching NumPy, and a ranked list of junctions.',
-      'Power iteration converges at a rate set by the gap between the first two eigenvalues. Report how many iterations you needed.',
+      'python -m src.dispatch',
+      'UNVERIFIED: your numbers. What must hold is identical nights across policies and intervals on every figure.',
+      'Report the 95th percentile as well as the mean. A service with a good average and a terrible tail is a service that loses people.',
     ),
     S(
-      'Compute coverage',
-      'The policy number: what share of people are within two hours of care.',
+      'Decide where to park them',
+      'Dispatch is what you do with the ambulances. Placement is the decision you make once and live with.',
       [
-        'Open **src/coverage.py**. Load gridded population (WorldPop or a generated proxy).',
-        'From the existing clinics, compute travel time everywhere, then the population-weighted share within two hours.',
-        'Report coverage in both seasons, and the number of people in the worst-served area.',
+        'Open **src/stations.py**. Greedy: place one station where it most improves eight-minute coverage, then repeat.',
+        'Exhaustive for a small case (say 3 stations among 12 candidates) and report the gap between greedy and the true optimum.',
+        'Re-run the best dispatch policy with the new stations and report the improvement.',
       ],
-      'python -m src.coverage',
-      'UNVERIFIED: your region, your number. What must be true is that coverage is population-weighted, not area-weighted.',
-      'Area-weighted coverage flatters remote regions and is the most common mistake in accessibility work. State clearly which you used.',
-    ),
-    S(
-      'Place new clinics: greedy against exhaustive',
-      'A combinatorial problem with no neat answer, so you measure how much the fast method costs you.',
-      [
-        'Open **src/site.py**. Greedy: place one clinic at the location that most improves coverage, then repeat.',
-        'Exhaustive: for a reduced grid and k = 3, try every combination and find the true best.',
-        'Report the optimality gap: how far greedy fell short, as a percentage.',
-      ],
-      'python -m src.site',
-      'A greedy solution, a true optimum for the small case, and a stated gap.',
-      'Greedy is often very good for coverage problems, but "often" is not "always". Reporting the measured gap is the honest version of that claim.',
-    ),
-    S(
-      'Build the 3D coverage map',
-      'A terrain coloured by hours to care is the single image that makes this project land.',
-      [
-        'Open **src/viewer.py**. Build the terrain as a 3D surface in PyVista.',
-        'Colour it by travel time, with a clear scale and a hard boundary at two hours.',
-        'Mark existing clinics and your proposed ones differently, and allow toggling between seasons.',
-      ],
-      'python -m src.viewer',
-      'A 3D terrain where the red zones are obvious and shrink when you add your proposed clinics.',
-      'Use a diverging colour scale centred on the two-hour threshold, so the policy-relevant line is the visual boundary.',
+      'python -m src.stations',
+      'A station recommendation, a measured optimality gap, and a coverage number that improved.',
+      'Greedy is often very close for coverage problems, but "often" is not "always", and reporting the measured gap is the honest version of that sentence.',
     ),
     S(
       'Write it up',
-      'Coverage and a siting recommendation, with the gap and the assumptions.',
+      'The response-time distribution and the station recommendation are the deliverable.',
       [
-        'README: the Dijkstra validation against SciPy, the Tobler fit with uncertainties, the Markov steady-state agreement, coverage in both seasons, and the siting recommendation with its optimality gap.',
-        '**Limits**: walking speed from a formula not local data, a simple road closure model, population from a gridded estimate, and no clinic capacity.',
-        'Add the coverage map and the before-and-after numbers.',
+        'README: Dijkstra validated against SciPy, the Markov steady state agreeing two ways, the three policies with confidence intervals, and the station study with its optimality gap.',
+        '**Limits**: no hospital capacity, a single call priority, simplified traffic, and arrival rates from published averages rather than local data.',
+        'Add the coverage map before and after, and the response-time distribution.',
       ],
       null,
-      'A README that reports a coverage percentage, a recommendation, and the optimality gap.',
-      'Capacity is the biggest missing piece: a clinic that everyone can reach but which cannot treat them is not coverage. Say so.',
+      'A README whose headline is the eight-minute fraction, with the 95th percentile next to it.',
+      'Say clearly which city and which data. A coverage result is about one place, and quoting it without the place is meaningless.',
     ),
   ],
   done: [
-    'Walking speed on the flat is 5.0367 km/h and peaks at exactly 6 km/h on a -0.05 slope.',
-    'Your Dijkstra matches SciPy on 100 random graphs.',
-    'Markov steady state from the eigenvector matches long simulation to 1e-6.',
-    'Coverage is population-weighted and reported for both seasons.',
-    'The greedy siting result is reported with a measured optimality gap.',
+    'Your Dijkstra matches SciPy on 100 random graphs exactly.',
+    'The Markov steady state from the eigenvector matches long simulation to 1e-3.',
+    'Three dispatch policies are compared on identical 500 nights with confidence intervals.',
+    'The eight-minute fraction is reported with its 95th percentile.',
+    'Station placement reports a measured optimality gap against exhaustive search.',
   ],
   stuck: [
-    ['Dijkstra is extremely slow', 'You are scanning for the minimum instead of using the heap, or pushing every neighbour repeatedly without skipping finalised nodes.'],
-    ['Travel times are absurdly short', 'You are using cell counts instead of metres, or forgetting the sqrt(2) on diagonals.'],
-    ['The steady state has negative entries', 'You took the wrong eigenvector. You want the one for eigenvalue 1 of the transpose, normalised to sum to 1.'],
+    ['A night takes minutes to simulate', 'You are recomputing shortest paths inside the loop. Precompute travel times from every station and cache by hour.'],
+    ['Every policy gives the same answer', 'Your call rate is too low for the crews ever to be busy. Raise it until contention happens.'],
+    ['The steady state has negative entries', 'You took the wrong eigenvector. Use the transposed matrix, eigenvalue 1, normalised to sum to one.'],
   ],
 };
 
 export const GUIDES_V3_STAGE2: Record<string, Guide> = {
-  n2p1: CT_GUIDE,
-  n2p2: RT_GUIDE,
-  n2p3: TRUSS_GUIDE,
-  n2p4: CLINIC_GUIDE,
+  n2p1: SUB_GUIDE,
+  n2p2: SHIELD_GUIDE,
+  n2p3: BRIDGE_GUIDE,
+  n2p4: AMB_GUIDE,
 };

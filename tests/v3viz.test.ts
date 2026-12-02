@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VIZ } from '../src/content/legacy/viz.js';
 import { CONCEPTS_01, trimSpeed, sinkRate, cornerLimit, stoppingDistance, tyreTemp } from '../src/lab/v3/concepts01';
-import { CONCEPTS_2, walkingSpeed, discChord } from '../src/lab/v3/concepts2';
+import { CONCEPTS_2, SOUND, layoutCondition } from '../src/lab/v3/concepts2';
 import { CONCEPTS_3, turnAngle, r0siwr, stepRK4, energy } from '../src/lab/v3/concepts3';
 import { CONCEPTS_45, waveSpeed, cflDt } from '../src/lab/v3/concepts45';
 import { CORE_PATH_V3 } from '../src/content/v3';
@@ -31,12 +31,14 @@ describe('v3 concept visuals', () => {
   });
 
   it('the formulas match the verified numbers in the guides', () => {
-    // Tobler: 5.0367 km/h on the flat, exactly 6 at a slope of -0.05.
-    expect(walkingSpeed(0)).toBeCloseTo(5.0367, 3);
-    expect(walkingSpeed(-0.05)).toBeCloseTo(6, 9);
-    // The analytic chord through a disc.
-    expect(discChord(0.45, 0)).toBeCloseTo(0.9, 9);
-    expect(discChord(0.45, 0.45)).toBe(0);
+    // Sonar: a millisecond of timing error is 1.5 m of range.
+    expect(SOUND * 0.001).toBeCloseTo(1.5, 12);
+    // Hydrophone geometry: spread out is well conditioned, collinear is singular.
+    const target: [number, number, number] = [0, 0, -2000];
+    const spread: [number, number, number][] = [[-3000, -3000, 0], [3000, -3000, 0], [0, 3000, 0], [0, 0, 0]];
+    const line: [number, number, number][] = [[-3000, 0, 0], [-1000, 0, 0], [1000, 0, 0], [3000, 0, 0]];
+    expect(layoutCondition(spread, target)).toBeLessThan(2);
+    expect(layoutCondition(line, target)).toBeGreaterThan(1e6);
     // Turn angles from the guide: 92.3, 49.6 and 30.9 degrees.
     expect(turnAngle(0.4, 0.121)).toBeCloseTo(92.3, 0);
     expect(turnAngle(0.6, 0.192)).toBeCloseTo(49.6, 0);

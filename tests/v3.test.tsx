@@ -173,8 +173,10 @@ describe('side labs cover the concepts that lost their project', () => {
     }
   });
 
-  it('covers the four orphaned concepts', () => {
-    expect(SIDE_LABS_V3.map(l => l.replaces).sort()).toEqual(['s1p3', 's3p4', 's3p5', 's4p5']);
+  it('covers the orphaned concepts', () => {
+    // s1p3 (resonance) was promoted out of the side labs: the bridge project now teaches it
+    // as two full steps, natural frequencies and a driven frequency sweep.
+    expect(SIDE_LABS_V3.map(l => l.replaces).sort()).toEqual(['s3p4', 's3p5', 's4p5']);
   });
 });
 

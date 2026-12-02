@@ -46,23 +46,23 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
 
   /* ---------------------------------------------------------------- stage 2 */
   n2p1: {
-    2: { widget: 'sinogram', caption: 'One angle at a time: the rays that cross the disc are the ones that carry a measurement, and the dashed curve is the exact answer your operator must reproduce.', lead: true },
-    4: { widget: 'ctcondition', caption: 'Why filtered back projection streaks at low angle counts, and why the naive solve fails: the system amplifies noise more and more as angles are removed.' },
-    5: { widget: 'ctcondition', caption: 'The study you are about to run. Slide the noise and watch the orange curve lift away from the blue one.', lead: true },
+    0: { widget: 'sonargeom', caption: 'The whole project in one picture. Four hydrophones, one submarine, and a timing error that turns into a position error.', lead: true },
+    5: { widget: 'sonargeom', caption: 'Slide the hydrophones into a line and watch the condition number go to infinity. The solver will still give you an answer, and it will be hundreds of kilometres out.', lead: true },
+    6: { widget: 'sonargeom', caption: 'Now move between the two extremes and watch the error ring grow. Ten times the condition number, roughly ten times the error.' },
   },
   n2p2: {
-    0: { widget: 'depthdose', caption: 'With scattering off, the dose is a pure exponential. That is the exact case your Monte Carlo has to match before anything else counts.', lead: true },
-    2: { widget: 'depthdose', caption: 'Switch scattering on and the maximum moves below the surface. That build-up region is the thing a simple attenuation model cannot produce.' },
-    4: { widget: 'beamdose', caption: 'Superposition, in one picture: each beam cooks its whole path, but only the overlap gets the full dose.', lead: true },
-    6: { widget: 'beamdose', caption: 'Add beams and watch the tumour-to-organ ratio climb. That ratio is what your optimiser is really maximising.' },
+    1: { widget: 'attenuation', caption: 'The exact case your Monte Carlo has to reproduce first: with absorption only, the dose behind the wall falls as exp(-mu x).', lead: true },
+    4: { widget: 'attenuation', caption: 'Turn on secondary production and the curve stops falling. There is a best thickness, and past it you are adding mass for nothing.', lead: true },
+    6: { widget: 'attenuation', caption: 'This is the knee your optimiser is looking for. Read it off here before you trust the one your code finds.' },
+  },
+  n2p3: {
+    5: { widget: 'resonance', caption: 'The frequencies you just computed are where this curve peaks. That is what a natural frequency means in practice.', lead: true },
+    6: { widget: 'resonance', caption: 'Drag the damping down toward 0.002 and watch the peak go through the roof. Tacoma had almost none, and that is the whole story.', lead: true },
   },
   n2p4: {
-    0: { widget: 'tobler', caption: 'The curve you are about to fit. Note where the maximum sits: fastest walking is a gentle downhill, not the flat.', lead: true },
-    2: { widget: 'tobler', caption: 'Drag the slope to +0.1 and read the minutes per kilometre. That is why a travel-time map is not a distance map.' },
-    3: { widget: 'traveltime', caption: 'The map your Dijkstra will produce: colour is hours to care over real ground, not kilometres.', lead: true },
-    7: { widget: 'traveltime', caption: 'Add clinics one at a time and watch the red zone shrink. Greedy siting is exactly this, done by a loop instead of by hand.' },
+    2: { widget: 'coverage', caption: 'The map your Dijkstra will produce: the area each station can actually reach in eight minutes, and the dark gaps between them.', lead: true },
+    6: { widget: 'coverage', caption: 'Add stations one at a time and watch where the coverage goes. Greedy placement is exactly this, done by a loop instead of by eye.', lead: true },
   },
-
   /* ---------------------------------------------------------------- stage 3 */
   n3p1: {
     0: { widget: 'orderplot', caption: 'The three slopes your test demands: 1, 2 and 4. Computed live on y′ = −y, whose exact answer is 1/e.', lead: true },

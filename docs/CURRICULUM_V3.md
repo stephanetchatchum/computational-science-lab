@@ -4,8 +4,11 @@ Replaces the original small projects with fewer, bigger, 3D portfolio projects. 
 uses that kind of model in the real world. The originals are archived, not deleted: 35 base projects, or 40
 once the five audit-proposed projects are approved.
 
-Rule used when choosing: **if I cannot say in one line who uses it and what it prevents or discovers,
-it is not in the curriculum.** That removed the Galton board, the plain projectile explorer and the
+Two rules used when choosing. **If I cannot say in one line who uses it and what it prevents or
+discovers, it is not in the curriculum.** And, added in Dec 2026 after the learner reviewed every
+title: **a project needs a goal and something that pushes back.** Projects that were a phenomenon to
+observe were replaced or reframed around the decision they lead to, because a simulation you only
+watch does not make anyone want to build the next one. That removed the Galton board, the plain projectile explorer and the
 "3D fluid simulator" with no application; fluids now appear as a tsunami warning, clinic airflow and
 groundwater transport.
 
@@ -13,16 +16,16 @@ groundwater transport.
 
 | New | Project | Stage | Replaces (old ids) |
 |---|---|---|---|
-| n0p1 | Asteroid Impact Risk | 0 Foundations | s0p1, s0p4 |
-| n0p2 | Vaccine Cold Chain | 0 | s0p3 |
-| n0p3 | Medical Drone Delivery | 0 | s0p2 |
-| n1p1 | Space Debris Collision Warning | 1 Scientific Programming | s1p2, s1p5 |
-| n1p2 | Locust Swarm Forecaster | 1 | s1p4 |
-| n1p3 | Fall Armyworm Scouting | 1 | s4p3 (agents) |
-| n2p1 | CT Scanner From Scratch | 2 Mathematical Computing | s2p1 |
-| n2p2 | Radiation Therapy Planner | 2 | s2p2, s3p5 (optimisation) |
-| n2p3 | Earthquake-Safe School | 2 | s4p4 |
-| n2p4 | Where to Build the Clinic | 2 | s2p3, s2p4, s2p5, s1p1 |
+| n0p1 | Nobody Is Flying It (aircraft autoland) | 0 Foundations | s0p1, s0p2, s0p4 |
+| n0p2 | The Edge of Grip (the friction limit) | 0 | s0p3, s1p3 |
+| n0p3 | Medical Drone Delivery | 0 | s0p2, s3p5 |
+| n1p1 | Dodge the Debris | 1 Scientific Programming | s1p2, s1p5 |
+| n1p2 | Locust War | 1 | s1p4 |
+| n1p3 | Ranger Patrol: Stopping the Poachers | 1 | s4p3 (agents) |
+| n2p1 | Find the Submarine | 2 Mathematical Computing | s2p1 |
+| n2p2 | Radiation Shield: Keep the Crew Alive | 2 | s2p2 |
+| n2p3 | Build a Bridge That Doesn't Fall | 2 | s4p4, s1p3 |
+| n2p4 | Ambulance Rush | 2 | s2p3, s2p4, s2p5, s1p1 |
 | n3p1 | Gravitational Slingshot + ODE suite | 3 Numerical Methods | s3p1, s3p2 |
 | n3p2 | Asteroid Deflection (DART) | 3 | new |
 | n3p3 | Cholera and the Water Network | 3 | s3p3 |
@@ -75,7 +78,7 @@ short, one-session exercises attached to the project that needs them, not standa
 
 | Gap | Old id | Plan |
 |---|---|---|
-| Damped and driven oscillator, resonance | s1p3 | Side lab attached to n2p3 (which already computes natural frequencies) |
+| Damped and driven oscillator, resonance | s1p3 | Promoted into n2p3 (Build a Bridge That Doesn't Fall) as two full steps: natural frequencies from the eigenvalue problem, then a driven frequency sweep showing the resonance peak flatten with damping |
 | Lotka-Volterra predator-prey, phase plane | s3p4 | Side lab attached to n3p4; full version available as the optional Lake Fishing Quotas project |
 | Solar-plus-battery sizing | s3p5 | Side lab attached to n0p2 (cold chain already needs a power budget); full version as the optional Village Microgrid project |
 | Pure 1D/2D heat equation as its own project | s4p1 | Folded into n4p6 (advection-diffusion) and n4p4 (reaction-diffusion); the pure diffusion case is the first validation step of both |

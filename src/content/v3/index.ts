@@ -39,16 +39,10 @@ export const isV3 = (id: string) => /^n\d/.test(id);
 
 /**
  * Side labs: concepts from the original 40 that no longer have a project of their own.
+ * (Resonance was one of these until the bridge project absorbed it as two full steps.)
  * Each is a single session inside the project named here, not a standalone project.
  */
 export const SIDE_LABS_V3: { id: string; title: string; inProject: string; replaces: string; teaches: string }[] = [
-  {
-    id: 'lab-oscillator',
-    title: 'Vibration and resonance',
-    inProject: 'n2p3',
-    replaces: 's1p3',
-    teaches: 'Damped and driven oscillators, resonance, and why damping flattens the peak.',
-  },
   {
     id: 'lab-predator-prey',
     title: 'Predator and prey',
