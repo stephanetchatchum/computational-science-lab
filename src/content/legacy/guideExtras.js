@@ -31,12 +31,13 @@ function codeBlock(text, kind, say){
    OS CHOICE + COMMAND BUILDERS
    ========================================================= */
 
-let OS = 'unix';
+let OS = 'win';
 function setOS(v){ OS = v; }
 function getOS(){ return OS; }
 
 function osToggleHTML(){
-  return `<div class="ostoggle no-tts"><button type="button" data-os="win" class="${OS==='win'?'on':''}">Windows (PowerShell)</button><button type="button" data-os="unix" class="${OS==='unix'?'on':''}">Mac / Linux</button></div>`;
+  const b = (id,label) => `<button type="button" data-os="${id}" class="${OS===id?'on':''}">${label}</button>`;
+  return `<div class="ostoggle no-tts">${b('win','Windows (PowerShell)')}${b('gitbash','Windows (Git Bash)')}${b('unix','Linux / Mac')}</div>`;
 }
 
 function buildTree(slug, files){
@@ -76,20 +77,25 @@ function projectCommands(slug, pkgs, files, os){
     const L = ['cd $HOME\\comp-science','mkdir '+slug,'cd '+slug,'py -m venv .venv','.venv\\Scripts\\Activate.ps1','pip install '+pk,
       'pip freeze | Out-File -Encoding ascii requirements.txt'];
     if(dirs.length) L.push('mkdir '+dirs.map(W).join(', '));
-    L.push('New-Item -ItemType File -Force '+['README.md'].concat(fileOnly.map(W)).join(', '));
+    L.push('New-Item -ItemType File -Force '+['README.md','REPORT.md'].concat(fileOnly.map(W)).join(', '));
     L.push('Set-Content -Path .gitignore -Value '+ignore.map(i=>'"'+i+'"').join(','));
     L.push('git init','git add .','git commit -m "Start: empty project structure"');
     return L.join('\n');
   }
-  const L = ['cd ~/comp-science','mkdir '+slug,'cd '+slug,'python3 -m venv .venv','source .venv/bin/activate','pip install '+pk,'pip freeze > requirements.txt'];
+  // Git Bash is bash on Windows: bash commands, but the Windows venv layout.
+  const py = os==='gitbash' ? 'py' : 'python3';
+  const activate = os==='gitbash' ? 'source .venv/Scripts/activate' : 'source .venv/bin/activate';
+  const L = ['cd ~/comp-science','mkdir '+slug,'cd '+slug,py+' -m venv .venv',activate,'pip install '+pk,'pip freeze > requirements.txt'];
   if(dirs.length) L.push('mkdir -p '+dirs.join(' '));
-  L.push('touch '+['README.md'].concat(fileOnly).join(' '));
+  L.push('touch '+['README.md','REPORT.md'].concat(fileOnly).join(' '));
   L.push("printf '"+ignore.join('\\n')+"\\n' > .gitignore");
   L.push('git init','git add .','git commit -m "Start: empty project structure"');
   return L.join('\n');
 }
 function comeBackCommands(slug, os){
-  return os==='win' ? `cd $HOME\\comp-science\\${slug}\n.venv\\Scripts\\Activate.ps1` : `cd ~/comp-science/${slug}\nsource .venv/bin/activate`;
+  if(os==='win') return `cd $HOME\\comp-science\\${slug}\n.venv\\Scripts\\Activate.ps1`;
+  if(os==='gitbash') return `cd ~/comp-science/${slug}\nsource .venv/Scripts/activate`;
+  return `cd ~/comp-science/${slug}\nsource .venv/bin/activate`;
 }
 
 /* =========================================================
@@ -127,7 +133,7 @@ function setupStepFor(p,g){
     why:'Do this once. It makes the folder, the private Python, the files, and your first git save.',
     top: osToggleHTML(),
     do:[
-      'Open your terminal. On Windows that is **PowerShell**. On Mac it is **Terminal**. In VS Code press **Control and the backtick key**.',
+      'Open your terminal: **PowerShell** or **Git Bash** on Windows, **Terminal** on Mac or Linux. In VS Code press **Control and the backtick key**. Use the buttons above to match these commands to the shell you opened.',
       'Make sure you finished the **Setup** page first.',
       'Copy the whole block below, paste it into the terminal, and press **Enter**.',
       'Wait until it stops. Downloading packages can take a minute.'
@@ -135,7 +141,9 @@ function setupStepFor(p,g){
     tree: buildTree(g.slug, g.files),
     run: projectCommands(g.slug, g.pip, g.files, OS),
     see:'Your terminal line now starts with **(.venv)**. The last lines say something like **[main (root-commit) 1a2b3c4] Start: empty project structure**. Some computers say **master** instead of **main**. Both are fine.',
-    hint: OS==='win' ? 'If Windows says **running scripts is disabled**, run {{Set-ExecutionPolicy -Scope CurrentUser RemoteSigned}} then close the terminal, open a new one, and paste the block again.' : 'If a command says **command not found: python3**, go back to the Setup page and install Python.'
+    hint: OS==='win' ? 'If Windows says **running scripts is disabled**, run {{Set-ExecutionPolicy -Scope CurrentUser RemoteSigned}} then close the terminal, open a new one, and paste the block again.'
+      : OS==='gitbash' ? 'If Git Bash says **python: command not found**, use {{py}}, or reinstall Python with **Add python.exe to PATH** ticked. Remember the activate script is under **.venv/Scripts/**, not **.venv/bin/**, because this is still Windows.'
+      : 'If a command says **command not found: python3**, go back to the Setup page and install Python.'
   };
 }
 function gitStepFor(p,g){
@@ -483,32 +491,65 @@ print(b.x)                        # 5
 from src.units import convert     # file src/units.py, function convert`;
 
 function setupStepsData(){
-  const win = OS==='win';
+  const win = OS==='win';            // PowerShell
+  const bash = OS==='gitbash';       // Git Bash on Windows
+  const nix = OS==='unix';           // Linux or Mac
+  const PKGS = 'numpy scipy matplotlib pytest ursina';
   const smoke = win
-    ? `cd $HOME\\comp-science\nmkdir smoke-test\ncd smoke-test\npy -m venv .venv\n.venv\\Scripts\\Activate.ps1\npip install pygame ursina pytest\npython -c "import pygame; print('pygame ok', pygame.version.ver)"\npython -c "import ursina; print('ursina ok')"\npython -m pytest --version\ndeactivate\ncd ..`
-    : `cd ~/comp-science\nmkdir smoke-test\ncd smoke-test\npython3 -m venv .venv\nsource .venv/bin/activate\npip install pygame ursina pytest\npython -c "import pygame; print('pygame ok', pygame.version.ver)"\npython -c "import ursina; print('ursina ok')"\npython -m pytest --version\ndeactivate\ncd ..`;
+    ? `cd $HOME\\comp-science\nmkdir smoke-test\ncd smoke-test\npy -m venv .venv\n.venv\\Scripts\\Activate.ps1\npip install ${PKGS}\npython -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"\npython -c "import ursina; print('ursina ok')"\npython -m pytest --version\ndeactivate\ncd ..`
+    : bash
+    ? `cd ~/comp-science\nmkdir smoke-test\ncd smoke-test\npy -m venv .venv\nsource .venv/Scripts/activate\npip install ${PKGS}\npython -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"\npython -c "import ursina; print('ursina ok')"\npython -m pytest --version\ndeactivate\ncd ..`
+    : `cd ~/comp-science\nmkdir smoke-test\ncd smoke-test\npython3 -m venv .venv\nsource .venv/bin/activate\npip install ${PKGS}\npython -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"\npython -c "import ursina; print('ursina ok')"\npython -m pytest --version\ndeactivate\ncd ..`;
   return [
-    { t:'Install Python', why:'Python is the language every project uses.', top: osToggleHTML(),
-      do: win ? ['Open **https://www.python.org/downloads/** in your browser.','Download the newest **3.12** installer. Version 3.11 also works.','Run the installer.','**Before you click anything else, tick the box that says Add python.exe to PATH.** Forgetting this is the number one mistake.','Click **Install Now**, wait, then click **Close**.','Open **PowerShell** from the Start menu.']
-          : (OS==='unix' ? ['Mac: open **https://www.python.org/downloads/**, download the newest **3.12** installer, run it, and click Continue until it finishes.','Linux (Ubuntu or Debian): run the command below instead. It also installs Git.','Open your terminal.'] : []),
-      run: win ? 'py --version' : 'python3 --version\n# Linux only, if python3 is missing:\nsudo apt update\nsudo apt install -y python3 python3-venv python3-pip git',
-      see:'A line like **Python 3.12.4**. Any 3.11 or 3.12 number is fine.', hint:'If it says 3.13 or higher, also install 3.12. Some packages in the later projects are not ready for the newest Python yet.' },
-    { t:'Install Git', why:'Git saves every version of your work, like unlimited undo.',
-      do: win ? ['Open **https://git-scm.com/download/win**.','Run the installer and click **Next** on every screen. The default choices are fine.','Close PowerShell and open a new one.'] : ['Mac: type the command below. If a window asks to install developer tools, click **Install**.','Linux: Git was installed in the last step.'],
+    { t:'Install Python', why:'Python is the language the first fourteen projects are written in.', top: osToggleHTML(),
+      do: (win||bash) ? [
+          'Open **https://www.python.org/downloads/** in your browser.',
+          'Download the newest **3.12** installer. Version 3.11 also works.',
+          'Run the installer.',
+          '**Before you click anything else, tick the box that says Add python.exe to PATH.** Forgetting this is the number one mistake, and it is the reason Git Bash later says {{python: command not found}}.',
+          'Click **Install Now**, wait, then click **Close**.',
+          win ? 'Open **PowerShell** from the Start menu.' : 'Open **Git Bash** from the Start menu. You get it when you install Git, which is the next step, so do that first if it is not there yet.'
+        ]
+        : [
+          'Mac: open **https://www.python.org/downloads/**, download the newest **3.12** installer, run it, and click Continue until it finishes.',
+          'Linux (Ubuntu or Debian): run the command below instead. It also installs Git.',
+          'Open your terminal.'
+        ],
+      run: win ? 'py --version'
+         : bash ? 'py --version\n# If that fails, Python is not on PATH. Reinstall it with the PATH box ticked.'
+         : 'python3 --version\n# Linux only, if python3 is missing:\nsudo apt update\nsudo apt install -y python3 python3-venv python3-pip git',
+      see:'A line like **Python 3.12.4**. Any 3.11 or 3.12 number is fine.',
+      hint: bash ? 'In Git Bash, use {{py}} rather than {{python}} when you are outside a project. Bare {{python}} on Windows sometimes opens the Microsoft Store instead of running anything.'
+                 : 'If it says 3.13 or higher, also install 3.12. Some packages in the later projects are not ready for the newest Python yet.' },
+    { t:'Install Git', why:'Git saves every version of your work, like unlimited undo. On Windows it also gives you Git Bash.',
+      do: (win||bash) ? [
+          'Open **https://git-scm.com/download/win**.',
+          'Run the installer and click **Next** on every screen. The defaults are fine.',
+          'That installer is also where **Git Bash** comes from: it is a Unix-style shell on Windows, so every Mac and Linux command in these guides works unchanged.',
+          win ? 'Close PowerShell and open a new one.' : 'Open **Git Bash** from the Start menu.'
+        ]
+        : ['Mac: type the command below. If a window asks to install developer tools, click **Install**.','Linux: Git was installed in the last step.'],
       run:'git --version\ngit config --global user.name "Your Name"\ngit config --global user.email "you@example.com"\ngit config --global init.defaultBranch main',
-      see:'A line like **git version 2.45.1**. The three config lines print nothing. That is correct.', hint:'Use your real name and email in the config lines. Keep the quotes.' },
+      see:'A line like **git version 2.45.1**. The three config lines print nothing. That is correct.',
+      hint:'Use your real name and email in the config lines, and keep the quotes. They appear in every commit you ever make.' },
     { t:'Install VS Code, your editor', why:'This is where you will write all your code.',
-      do:['Open **https://code.visualstudio.com** and install it.','Open VS Code.','Click the **Extensions** icon in the left bar. It looks like four squares.','Search for **Python**, find the one made by **Microsoft**, and click **Install**.','Open a terminal inside VS Code: press **Control and the backtick key**, or use the menu **View, then Terminal**.'],
-      see:'A terminal panel opens at the bottom of VS Code.', hint:'The backtick key is the one above Tab, left of the number 1.' },
+      do:[
+        'Open **https://code.visualstudio.com** and install it.',
+        'Open VS Code, click the **Extensions** icon in the left bar, search for **Python**, and install the one made by **Microsoft**.',
+        'Open a terminal inside VS Code: press **Control and the backtick key**, or use the menu **View, then Terminal**.',
+        (win||bash) ? 'Choose which shell that terminal uses: click the small **v** next to the plus in the terminal panel, pick **Select Default Profile**, and choose ' + (win ? '**PowerShell**.' : '**Git Bash**.') + ' Whichever you pick, keep the matching button at the top of this page selected so the commands match your shell.' : 'The terminal uses your normal shell, which is bash or zsh.'
+      ],
+      see:'A terminal panel opens at the bottom of VS Code, running the shell you chose.',
+      hint:'The backtick key is the one above Tab, left of the number 1.' },
     { t:'Make your workspace folder', why:'Every project will live inside one folder, so nothing gets lost.',
       do:['In the terminal, run the commands below.','In VS Code choose **File, then Open Folder**, and pick the **comp-science** folder.'],
       run: win ? 'mkdir $HOME\\comp-science\ncd $HOME\\comp-science\nGet-Location' : 'mkdir -p ~/comp-science\ncd ~/comp-science\npwd',
-      see:'A path that ends in **comp-science**.' },
+      see: bash ? 'A path like **/c/Users/you/comp-science**. Git Bash writes Windows drives that way, and it is the same folder PowerShell calls **C:\\Users\\you\\comp-science**.' : 'A path that ends in **comp-science**.' },
     { t:'Test that everything works', why:'Better to find a problem now than in the middle of a project.',
-      do:['Copy the block below into the terminal and press Enter.','Wait for the installs to finish.'],
+      do:['Copy the block below into the terminal and press Enter.','Wait for the installs to finish. The first one downloads a lot.'],
       run: smoke,
-      see:'The line **pygame ok 2.6.1** or a similar number, then **ursina ok**, then a line like **pytest 8.3.2**. While the environment is active, your prompt starts with **(.venv)**. After **deactivate**, that goes away.',
-      hint:'You may also see a message that starts with **pygame** and **Hello from the pygame community**. That is normal.' }
+      see:'A line with your **numpy** and **scipy** versions, then **ursina ok**, then a line like **pytest 8.3.2**. While the environment is active, your prompt starts with **(.venv)**. After **deactivate**, that goes away.',
+      hint:'Ursina is the 3D engine. If it fails to install, you can still start Project 1 and fix it later: the physics and the tests do not need it, only the window does.' }
   ];
 }
 
@@ -518,7 +559,9 @@ function setupPageHTML(){
   const stepsHTML = steps.map((s,i)=>stepHTML(i+1,s,!!prog['s'+(i+1)])).join('');
   return `
     <h1 data-tts>Setup: do this once, then every project just works</h1>
-    ${P_('This page installs the tools and teaches the five or six things you need before the first project. It takes about 30 to 45 minutes. Nothing here is graded.')}
+    ${P_('This page installs the tools and teaches the handful of things you need before the first project. It takes about 30 to 45 minutes. Nothing here is graded.')}
+    ${P_('**Only Python is needed now.** The stack grows as the stages do: NumPy and SciPy from Stage 1, Julia in Stage 4, C++ in Stages 4 and 5, PyTorch in Stage 5, and two industry tools near the end. They are listed at the bottom of this page so you know what is coming; do not install them today.')}
+    ${P_('**Pick your shell at the top of Part 1.** Windows gives you two: **PowerShell**, which comes with Windows, and **Git Bash**, which arrives with Git and understands the same commands as Mac and Linux. Either is fine. Choose one and keep that button selected, because every command on this page and in every project guide is written for the one you pick.')}
     ${SEC_('How to read or listen to this page', UL_([
       'Press **Listen** in the bar at the bottom of the screen. The line being read is **highlighted in yellow**, and the page scrolls along with it.',
       '**Double-click any line** to start listening from that exact line.',
@@ -528,38 +571,45 @@ function setupPageHTML(){
       'For the nicest voices, open this file in **Microsoft Edge**. Chrome and Safari also work.'
     ]))}
     ${SEC_('Part 1. Install the tools', stepsHTML)}
-    ${SEC_('Part 2. The seven rules every project follows', OL_([
+    ${SEC_('Part 2. The nine rules every project follows', OL_([
       '**One folder per project.** All of them live inside **comp-science**.',
       '**One private Python per project.** It lives in a folder called **.venv**. You switch it on with an **activate** command.',
       'When the private Python is on, your terminal line starts with **(.venv)**. If you do not see that, nothing will work. Activate it.',
       '**Always run commands from the project folder**, the one that contains **src** and **tests**.',
       'Run a program with {{python -m src.main}}. Notice there is no slash and no .py at the end.',
       'Run the checks with {{python -m pytest -q}}. Green dots mean good. Red means something is wrong, and the message tells you where.',
-      '**Save with git often.** After every working step, run {{git add .}} and then {{git commit -m "what I did"}}.'
+      '**Save with git often.** After every working step, run {{git add .}} and then {{git commit -m "what I did"}}.',
+      '**Nothing is true until it is checked against something you did not write.** An exact solution, a hand calculation, a published number, or another implementation. A result with no check is a drawing.',
+      '**Every project ends in a two-page REPORT.md**, written before you start the next one. The folder commands make the empty file for you. The six sections are on the Report template page.'
     ]) + P_('To stop a program that is running, close its window, or click the terminal and press **Control and C**.'))}
-    ${SEC_('Your workspace folder', codeBlock('comp-science/\n├── uncertainty-sandbox/      ← project 1\n├── cannon-game/              ← project 2\n├── population-blobs/         ← project 3\n└── ...                       ← one folder per project','tree','The workspace map is on screen.') + P_('Each project guide gives you the exact folder name and the exact files inside it.'))}
-    ${SEC_('Template: a pygame window', P_('Almost every project shows something moving on screen. This is the starting window for all of them. Copy it into **src/main.py** and run it. It is boilerplate, not a solution.') + codeBlock(PYGAME_TEMPLATE,'file','The pygame window template is on screen.') + UL_([
-      'The **while running** loop is your game loop. It repeats about 60 times every second.',
-      'Each pass does three things in order: **events**, **update**, **draw**.',
-      '**Events** means the player did something. **Update** means you change your numbers. **Draw** means you paint the new picture.',
-      '**screen.fill** wipes the old picture. **pygame.display.flip** shows the new one.',
-      'The window is **1000 by 600 pixels**. The top left corner is x equals 0 and y equals 0. **y grows downward**, which surprises everyone once.'
-    ]) + P_('Test it: save the file, then run {{python -m src.main}}. A dark window with a green dot and the words It works should open. Closing the window ends the program cleanly.'))}
+    ${SEC_('Your workspace folder', codeBlock('comp-science/\n├── nobody-is-flying-it/      ← project 1, the autoland\n├── the-edge-of-grip/         ← project 2, the friction circle\n├── blood-over-the-ridge/     ← project 3, the delivery drone\n├── space-debris-warning/     ← project 4\n└── ...                       ← one folder per project, 27 in all','tree','The workspace map is on screen.') + P_('Each project guide gives you the exact folder name and the exact files inside it, and the first step of each guide makes them for you.'))}
+    ${SEC_('Two kinds of picture, and when each is right', P_('Every project in this curriculum produces something you watch move, and most also produce a flat chart. They are different jobs and you need both.') + UL_([
+      '**The live 3D window** is the deliverable: the aircraft on the glideslope, the crowd at the door, the creature learning to walk. It is what makes a result something you can judge by looking at it.',
+      '**The flat chart** is the evidence: the convergence plot, the spectrum, the learning curve, the calibration curve. These are genuinely two-dimensional and a third dimension would hide the answer rather than show it.',
+      'A result that only exists as a moving picture cannot be checked. A result that only exists as a chart is hard to believe. Every guide asks for both.'
+    ]) + P_('The 3D window uses **Ursina** in the early projects and **PyVista** once there are fields and meshes to draw. The charts use **matplotlib**. All three were installed in the smoke test.'))}
     ${SEC_('Template: a 3D window', P_('Nine projects are in **3D** and use **Ursina**, a 3D engine that is plain Python. This is the starting window for all of them. Copy it into **src/main.py** and run it.') + codeBlock(URSINA_TEMPLATE,'file','The Ursina 3D window template is on screen.') + UL_([
       'Ursina runs the loop **for you**. You never write {{while running}}. You write {{update}} and Ursina calls it about 60 times a second.',
       '{{time.dt}} is the seconds since the last frame. Multiply speeds by it so motion is the same on a fast or slow computer.',
       'An **Entity** is one thing in the scene. {{model}} can be {{sphere}}, {{cube}}, {{plane}}, {{cone}} or {{circle}}.',
-      '**y is UP**, x and z are the two ground directions. This is the opposite of pygame, where y grew downward.',
+      '**y is UP**, x and z are the two ground directions. Note that most of the physics in these projects is written with **z up**, the convention in engineering, so the viewer code converts when it draws. Keep the conversion in one place.',
       'Positions are {{Vec3(x, y, z)}} and the units are whatever you decide. In these projects 1 unit usually means 1 metre.',
       '{{EditorCamera()}} gives you a free camera for nothing: left-drag to orbit, scroll to zoom. Being able to look from any angle is the whole reason these projects are in 3D.',
       '{{def input(key):}} handles single key presses. {{held_keys["up arrow"]}} inside {{update}} handles a key being held down.'
     ]) + P_('Test it: run {{python -m src.main}}. A window opens with a grey floor and a blue sphere drifting upward. Orbit the camera with the mouse. Close the window to end the program.'))}
-    ${SEC_('Which projects are 3D, and why', P_('3D is used where the thing being studied genuinely lives in three dimensions, and **not** used where it would just be decoration. Being able to tell those apart is itself an engineering judgement.') + UL_([
-      '**3D (Ursina)**: the cannon, the particle sandbox, flocking, orbits, the N-body cluster, the heat landscape, the truss bridge, the seismic wavefield, and the flood terrain.',
-      '**2D (pygame)**: everything else. Markov rainfall states, the matrix solver, Monte Carlo darts, curve fitting and the rest are genuinely flat problems, and a third dimension would hide the result rather than reveal it.',
-      'Two of them show the difference clearly. An **orbit** has a plane and a tilt, so 3D shows real physics. **Monte Carlo darts** landing in a square gain nothing from being floated in space.',
-      'A note on other tools: **Blender** is excellent for a final rendered image of a result, but it is not a live simulator. **Unity** would force you into C# and split your physics from your Python. Ursina keeps the physics and the picture in one language, which is why it is used here.'
+    ${SEC_('Why all of this is in 3D', P_('Every one of the 27 build projects has a 3D deliverable, because the things being modelled live in three dimensions and because a result you can orbit around is a result you can interrogate. That is a change from older versions of this curriculum, where about a third of the projects were flat.') + UL_([
+      '**Ursina** is a 3D engine that is plain Python. It runs the loop for you: you write {{update}} and it calls it about sixty times a second. Used from Project 1.',
+      '**PyVista** draws fields, meshes and volumes: the wave on the shallow water, the stress in the truss, the air in the room. It arrives in Stage 2 and takes over from Stage 4.',
+      'A note on other tools: **Blender** is excellent for a final rendered image, but it is not a live simulator. **Unity** would force you into C# and split your physics from your Python. Both keep the physics and the picture in one language, which is why they are used here.',
+      'The rule that decides the camera: if you cannot tell from the picture whether the simulation is behaving, the picture is decoration. Every guide states what you should see, so you can check it against what you get.'
     ]))}
+    ${SEC_('Tools you will need later, and must not install today', P_('Nothing here is needed for the first projects. Install each one in the stage that uses it, when the guide says so. The list is here so that nothing surprises you later.') + [
+      ['**Julia**','Stage 4, for the shallow-water and wave solvers. Free.'],
+      ['**A C++ compiler**','Stages 4 and 5, for the solvers that must be fast. Free: g++ on Linux and Mac, or the MSVC build tools on Windows.'],
+      ['**PyTorch**','Stage 5, for the learning projects. Free, installed with pip like everything else.'],
+      ['**Ansys Student**','Build a Bridge and Clear the Air, to check your own solver against a commercial one. Free for a year, limited to 128,000 nodes for structures and one million cells for fluids. Install it only when you reach those projects.'],
+      ['**MATLAB and Simulink**','AI Pilot, to build the same control loop a second way. Check whether your university has a campus licence first, because many give students the full suite free. Otherwise the Student Suite is about 119 US dollars a year, and MATLAB Online gives 20 free hours a month, which is enough for that project.']
+    ].map(([a,b])=>`<div class="stuck-item"><span class="s" data-tts>${fmt(a)}</span><span data-tts>${fmt(b)}</span></div>`).join(''))}
     ${SEC_('Python survival kit', P_('Every idea you need for the first projects, in one place. Come back here whenever a step uses a word you have forgotten.') + codeBlock(PY_KIT,'file','The Python survival kit is on screen.'))}
     ${SEC_('How to read an error message', UL_([
       'Do not panic. A red error is a message to you. It is not a failure.',
@@ -594,7 +644,10 @@ function setupPageHTML(){
       ['**{{python is not recognized}}** (Windows)','Reinstall Python and tick **Add python.exe to PATH**, or use {{py}} instead of {{python}} outside the project.'],
       ['**{{running scripts is disabled}}** (Windows)','Run {{Set-ExecutionPolicy -Scope CurrentUser RemoteSigned}}, then open a new PowerShell.'],
       ['**{{No module named src}}**','You are not in the project folder, or **src/__init__.py** does not exist. Run {{cd}} into the project and check the file.'],
-      ['**{{No module named pygame}}** or numpy','The private Python is off. Activate it, then run {{pip install}} again.'],
+      ['**{{No module named numpy}}** or ursina','The private Python is off. Activate it, then run {{pip install}} again.'],
+      ['Git Bash says **{{python: command not found}}**','Python is not on PATH. Use {{py}}, or reinstall Python with **Add python.exe to PATH** ticked.'],
+      ['Git Bash: the activate command does nothing','On Windows the script is at **.venv/Scripts/activate**, not **.venv/bin/activate**. The Git Bash button at the top of this page writes it correctly.'],
+      ['Git Bash hangs on an interactive program','Put {{winpty}} in front of it, for example {{winpty python}}. This affects programs that ask you questions, not the project code.'],
       ['The window opens and closes instantly','The loop is missing or has an error above it. Compare your file to the template.'],
       ['**{{externally-managed-environment}}**','You ran pip without activating **.venv**. Activate it first.'],
       ['Git says **Please tell me who you are**','Run the two {{git config --global}} lines from Part 1.'],

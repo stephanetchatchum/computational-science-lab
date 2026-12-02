@@ -21,7 +21,7 @@ export interface ReviewCard { due: string; intervalDays: number; reps: number; l
 export interface HistoryItem { at: string; kind: 'step' | 'project' | 'lesson' | 'milestone' | 'journal' | 'review' | 'visit'; ref: string; label: string }
 export interface Settings {
   theme: 'dark' | 'light'; textScale: number; reducedMotion: boolean; focusMode: boolean;
-  assistance: 'full' | 'guided' | 'independent'; os: 'unix' | 'win';
+  assistance: 'full' | 'guided' | 'independent'; os: 'win' | 'gitbash' | 'unix';
   session: { minutes: number; breakMinutes: number }; tts: { rate: number; voice: string | null; skipCode: boolean };
   showProposed: boolean;
 }
@@ -51,7 +51,7 @@ export interface AppState {
 }
 
 export const defaultSettings = (): Settings => ({
-  theme: 'dark', textScale: 1, reducedMotion: false, focusMode: false, assistance: 'guided', os: 'unix',
+  theme: 'dark', textScale: 1, reducedMotion: false, focusMode: false, assistance: 'guided', os: 'win',
   session: { minutes: 0, breakMinutes: 5 }, tts: { rate: 1, voice: null, skipCode: false }, showProposed: true,
 });
 
@@ -139,7 +139,7 @@ export function load(storage: StorageAdapter): AppState {
   }
   if (firstRun) {
     const th = storage.get(LEGACY_KEYS.theme); if (th === 'light' || th === 'dark') state.settings.theme = th;
-    const os = storage.get(LEGACY_KEYS.os); if (os === 'win' || os === 'unix') state.settings.os = os;
+    const os = storage.get(LEGACY_KEYS.os); if (os === 'win' || os === 'gitbash' || os === 'unix') state.settings.os = os;
     const voice = storage.get('cs_voice'), rate = parseFloat(storage.get('cs_rate') ?? '');
     state.settings.tts = { ...state.settings.tts, ...(voice ? { voice } : {}), ...(rate ? { rate } : {}), ...(storage.get('cs_skip') === '1' ? { skipCode: true } : {}) };
   }

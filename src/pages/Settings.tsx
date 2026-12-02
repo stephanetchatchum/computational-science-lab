@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OS_LABEL } from './Project';
 import { usePage } from '../components/Layout';
 import { useApp } from '../state/AppState';
 import { exportData, importData, emptyState, LEGACY_EXPORT_SNIPPET } from '../state/store';
@@ -95,7 +96,7 @@ export default function Settings() {
             {(['full', 'guided', 'independent'] as const).map(a => <button key={a} className={s.assistance === a ? 'on' : ''} onClick={() => setSettings({ assistance: a })}>{a}</button>)}
           </div>
           <p className="muted" style={{ fontSize: '.86rem' }}><b>Full</b>: all code and hints visible. <b>Guided</b>: tests visible (they are the specification); implementation code and hints behind a click so you try first. <b>Independent</b>: each step shows only its goal, the command and the expected result.</p>
-          <div className="row"><span style={{ width: 160 }}>Commands for</span><div className="seg"><button className={s.os === 'unix' ? 'on' : ''} onClick={() => setSettings({ os: 'unix' })}>Mac / Linux</button><button className={s.os === 'win' ? 'on' : ''} onClick={() => setSettings({ os: 'win' })}>Windows</button></div></div>
+          <div className="row"><span style={{ width: 160 }}>Commands for</span><div className="seg">{(['win', 'gitbash', 'unix'] as const).map(o => <button key={o} className={s.os === o ? 'on' : ''} onClick={() => setSettings({ os: o })}>{OS_LABEL[o]}</button>)}</div></div>
         </div>
       </section>
 

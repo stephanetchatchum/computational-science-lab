@@ -24,6 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' }, { id: 'build', label: 'Build' }, { id: 'finish', label: 'Tests & finish' },
   { id: 'stuck', label: 'If stuck' }, { id: 'notes', label: 'Notes' }, { id: 'details', label: 'Details' },
 ];
+export const OS_LABEL = { win: 'Windows (PowerShell)', gitbash: 'Windows (Git Bash)', unix: 'Linux / Mac' } as const;
 const isTestCode = (code: string) => /def test_|import pytest|^\s*assert /m.test(code);
 
 function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid }: { n: number; total: number; st: EffStep; done: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void; pid: string }) {
@@ -90,7 +91,7 @@ function BuildTab({ p, eg, guideKey }: { p: P; eg: EffGuide; guideKey: string })
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <span className="faint" style={{ fontSize: '.85rem' }}>{doneN} of {req} steps done</span>
         <span className="spacer" />
-        <div className="seg" role="group" aria-label="Commands for"><button className={state.settings.os === 'unix' ? 'on' : ''} onClick={() => setSettings({ os: 'unix' })}>Mac / Linux</button><button className={state.settings.os === 'win' ? 'on' : ''} onClick={() => setSettings({ os: 'win' })}>Windows</button></div>
+        <div className="seg" role="group" aria-label="Commands for">{(['win', 'gitbash', 'unix'] as const).map(o => <button key={o} className={state.settings.os === o ? 'on' : ''} onClick={() => setSettings({ os: o })}>{OS_LABEL[o]}</button>)}</div>
         <select aria-label="Help level" value={state.settings.assistance} onChange={e => setSettings({ assistance: e.target.value as 'full' | 'guided' | 'independent' })} style={{ width: 'auto' }}>
           <option value="full">Help: full</option><option value="guided">Help: guided</option><option value="independent">Help: independent</option>
         </select>

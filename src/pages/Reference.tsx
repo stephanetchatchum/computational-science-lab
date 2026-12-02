@@ -17,7 +17,7 @@ export function Setup() {
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     const t = e.target as HTMLElement;
     const os = t.closest('[data-os]') as HTMLElement | null;
-    if (os) { setSettings({ os: os.dataset.os as 'win' | 'unix' }); return; }
+    if (os) { setSettings({ os: os.dataset.os as 'win' | 'gitbash' | 'unix' }); return; }
     const cp = t.closest('[data-copy]') as HTMLElement | null;
     if (cp) { const pre = cp.parentElement?.querySelector('pre'); if (pre) navigator.clipboard?.writeText(pre.textContent ?? '').then(() => { cp.textContent = 'Copied'; setTimeout(() => (cp.textContent = 'Copy'), 1400); }).catch(() => {}); }
   };
@@ -28,7 +28,7 @@ export function Setup() {
   const ticks = Object.values(state.guideProgress.setup || {}).filter(Boolean).length;
   return (
     <div className="page">
-      <div className="notice cyan" style={{ marginBottom: 18 }}>{ticks}/5 install steps ticked. Tick the box on each step; the Windows and Mac/Linux buttons switch every command on this page. The reader described below is the ▶ Listen button in the top bar.</div>
+      <div className="notice cyan" style={{ marginBottom: 18 }}>{ticks}/5 install steps ticked. Tick the box on each step; the three shell buttons switch every command on this page. The reader described below is the ▶ Listen button in the top bar.</div>
       <div ref={ref} className="legacy-html" onClick={onClick} onChange={onChange} dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );
