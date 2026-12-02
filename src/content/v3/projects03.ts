@@ -196,7 +196,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
   /* ============================================================ STAGE 1 - Scientific Programming */
   {
     id: 'n1p1',
-    title: 'Space Debris: The Collision Warning System',
+    title: 'Dodge the Debris: Keep the Station Alive',
     stage: 1,
     domain: 'Space Situational Awareness',
     difficulty: 'Intermediate',
@@ -222,9 +222,9 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       'There are more than 35,000 tracked objects in orbit and the US Space Force issues conjunction warnings to satellite operators daily. The ISS has performed dozens of debris avoidance manoeuvres. The 2009 Iridium-Cosmos collision created thousands of new fragments, and Starlink alone now performs tens of thousands of automated avoidance manoeuvres per year. Screening every pair for close approaches is exactly the computation you build.',
     explain:
-      'Twenty thousand objects are circling the Earth at eight kilometres a second, and your job is to find out which pairs come dangerously close in the next week. Checking every pair is 200 million comparisons per time step, which is too slow, so you learn the trick that makes it possible: only objects in the same patch of sky can be close, so sort them into boxes first. Then, once you have candidate pairs, you find the exact moment of closest approach by solving for where the distance stops shrinking, which is root-finding on the derivative.',
+      'Twenty thousand objects are circling the Earth at eight kilometres a second, and one of them is a space station with people on it. Your job is to find out, every day, which ones are going to come too close, and how long you have to move. Checking every pair is two hundred million comparisons per time step, so the station would learn about the collision afterwards. You find the trick that makes it fast enough to matter, then work out the exact moment of closest approach, then decide whether to burn.',
     firstWin:
-      'Early win: a 3D Earth with thousands of objects orbiting it, and a red flash whenever two pass within a kilometre.',
+      'Early win: a 3D Earth with thousands of objects orbiting it, and a red flash the moment one of them lines up on the station.',
     problem:
       'Propagate 20,000 catalogued objects on circular and slightly elliptical orbits in 3D. Build the screening pipeline three ways and time all three: brute-force pairs, a uniform spatial grid, and a k-d tree. For each candidate pair, find the time of closest approach by minimising the distance (bisection on the derivative, then Newton for refinement) and report the miss distance and relative speed. Compare numerical derivatives against the analytic one and find the step size with the smallest total error. Finish with a 3D viewer showing the catalogue and live warnings, and a table of measured runtimes and speedups.',
     deliverableType: '3D orbital viewer (Ursina or VisPy) plus a timed screening pipeline',
@@ -254,7 +254,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
   },
   {
     id: 'n1p2',
-    title: 'Locust Swarm Forecaster',
+    title: 'Locust War: Save the Harvest',
     stage: 1,
     domain: 'Agricultural Early Warning',
     difficulty: 'Intermediate',
@@ -280,9 +280,9 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       "The FAO's Desert Locust Information Service forecasts swarm movement to direct spraying, because a swarm eats its own weight daily and the 2019-2021 upsurge in the Horn of Africa damaged crops across ten countries. Forecasts combine wind fields with breeding conditions after rain, which is the structure of the model you build.",
     explain:
-      'A locust swarm is not steered by anything. Each insect only reacts to the few around it and to the wind, and out of that comes a cloud that crosses countries. You build it twice: first as objects, one Python object per locust, which is slow and clear, then as arrays, which is fast and lets you run a hundred thousand. Then you add the real driver: rain makes vegetation, vegetation makes a new generation, and wind decides where that generation goes.',
+      'A swarm is eating its way across a country and you have three spray planes. Nobody is steering the swarm: each insect reacts only to the few around it and to the wind, and out of that comes a cloud that crosses borders. You build it twice, slowly and clearly first, then fast enough to run a hundred thousand of them. Then you have to decide where to send the planes tomorrow, knowing the swarm will have moved by the time they get there and that rain two weeks ago is about to produce a new generation.',
     firstWin:
-      'Early win: a 3D swarm of ten thousand locusts, drifting over East African terrain on real wind data.',
+      'Early win: a 3D swarm of ten thousand locusts drifting over East African terrain on real wind, with your first spray run cutting a hole in it.',
     problem:
       'Implement the three flocking rules (separation, alignment, cohesion) for agents in 3D, first as a class-per-agent model, then vectorised with a grid-based neighbour search. Verify the vectorised version reproduces the object version exactly for a small identical seed. Add a wind field from gridded reanalysis data, interpolated in space and time, plus a random diffusion term. Add a breeding rule driven by rainfall-derived vegetation, so the swarm grows or shrinks between generations. Forecast swarm position 7, 14 and 30 days ahead, and score the forecast against a withheld run. Report the measured speedup from objects to arrays and from naive to grid neighbour search.',
     deliverableType: '3D swarm viewer (VisPy or Ursina) plus a tested forecasting model',
@@ -312,60 +312,61 @@ export const PROJECTS_V3_03: LegacyProject[] = [
   },
   {
     id: 'n1p3',
-    title: 'Fall Armyworm: Scouting the Invasion',
+    title: 'Ranger Patrol: Stopping the Poachers',
     stage: 1,
-    domain: 'Crop Protection',
+    domain: 'Conservation Enforcement',
     difficulty: 'Intermediate',
-    time: '2-3 weeks',
+    time: '3 weeks',
     prereqs: ['n1p2'],
     concepts: {
       math: [
-        'Probability on a grid: infestation as a spatial random process',
-        'Expected loss, and choosing where to look under a budget',
-        'Growth with a temperature-dependent rate (degree days)',
+        'Probability of detection: one over the cells, and what repeated looks do to it',
+        'Expected value under a budget: you cannot be everywhere, so where do you go',
+        'Comparing strategies on identical scenarios, with confidence intervals',
+        'Random walks, and why a poacher who avoids roads is harder to find',
       ],
       physics: [
-        'Two movement modes: short crawling and long wind-borne flight',
-        'Temperature driving development rate',
-        'Spatial correlation: why infestations come in patches, not at random',
+        'Movement on terrain: slope decides speed, for both sides',
+        'Detection range as a function of cover and distance',
+        'Why a reserve boundary is the cheapest place to intercept, and the easiest to avoid',
       ],
       programming: [
-        'Grids and neighbourhoods, and boundary handling',
-        'Sampling strategies, and measuring one against another fairly',
-        'A 3D field view with per-field infestation level',
+        'Agents with their own state and intentions, then the same thing as arrays',
+        'A grid of cells with a neighbour search, reused from the swarm',
+        'Scoring hundreds of seasons and reporting a difference honestly',
       ],
     },
     context:
-      'Fall armyworm arrived in West Africa in 2016 and spread across the continent within two years, and it now costs maize harvests across sub-Saharan Africa. Extension officers cannot inspect every field, so where to scout, with a fixed number of visits, decides how much of the outbreak is caught early.',
+      'Ranger patrols cover a fraction of a reserve on any given day, and poachers choose where and when to enter. Where to patrol is a live operational question for every protected area in southern and eastern Africa, and systems like SMART and PAWS exist precisely because the answer is not obvious. Rhino and elephant poaching are driven by organised networks that learn patrol habits, which is what makes a predictable patrol worse than a random one.',
     explain:
-      'The pest crawls between neighbouring fields and flies long distances on the wind, and it develops faster when it is warm. You build that spread on a grid of fields. Then the real question: you have twenty scouting visits and a thousand fields, so where do you look? You compare strategies, random, grid-sweep, follow-the-wind, and the honest answer is whichever finds more infestation in simulations the strategy did not design.',
+      'A reserve, a handful of rangers, and people coming over the fence at night to kill rhinos. You cannot watch all of it. You write the thing that decides where the rangers walk tomorrow, and it starts out hopeless: it patrols the same ridge every day while the poachers walk in through the far valley. Then it starts learning where they actually come from, and the poachers start learning where the rangers are. Whichever side adapts faster wins, and you get to watch that happen.',
     firstWin:
-      'Early win: a 3D landscape of maize fields turning from green to brown as the pest spreads, with your scouting visits marked.',
+      'Early win: a 3D reserve with ranger tracks and poacher tracks crossing it, and the first interception lighting up.',
     problem:
-      'Build a grid model of fields with a per-field larval population, local crawling spread, wind-borne long jumps, and development driven by degree days from real temperature data. Define yield loss as a function of infestation level and crop stage. Then build and compare scouting strategies under a fixed visit budget: random, systematic sweep, wind-informed, and a simple information-gain rule. Score every strategy over 500 simulated seasons with different seeds, and report mean detection delay and yield saved with confidence intervals. Finish with a 3D field viewer.',
-    deliverableType: '3D field viewer plus a tested spread model and strategy comparison',
+      'Build a reserve as a terrain grid with entry points, water holes and animal density. Model poachers who enter at a chosen point, move toward animals avoiding open ground, and leave. Model rangers with a patrol budget, a travel speed set by slope, and a detection probability that falls with distance and cover. Validate the detection model against exact probabilities: k patrols among N cells catches a fixed poacher with probability k/N, and m independent looks at probability p each give 1 - (1-p)^m. Then compare strategies over 500 seasons on identical seeds: fixed patrol routes, random patrols, hotspot patrols based on past detections, and one that models where poachers will go next. Report interceptions and animals lost with confidence intervals. Finally let the poachers adapt to the ranger pattern and see which strategies survive that.',
+    deliverableType: '3D reserve viewer with live patrol and poacher tracks, plus a scored strategy comparison',
     deliverableWhy:
-      'Comparing strategies is the portfolio content, and it is only honest with confidence intervals over many seeds. The 3D view is how you see a patchy outbreak rather than a number.',
+      'The result is a ranked patrol strategy with confidence intervals, and the adaptive-poacher test is what separates it from a strategy that only works against an opponent who never learns.',
     dataSource:
-      'Temperature from NASA POWER for degree days. Field layout generated; infestation is the model\'s own output, so there is no fitting to real pest data.',
+      'Real elevation for the terrain. Poacher behaviour is modelled, not fitted, because real incursion data is restricted for obvious reasons, and the report says so.',
     milestones: [
-      'A field grid with local spread, tested against a hand-computed small case.',
-      'Degree-day development from real temperature data.',
-      'Wind-borne long jumps, with a tested jump distribution.',
-      'A yield-loss function and a seasonal loss calculation.',
-      'Four scouting strategies, scored over 500 seasons with confidence intervals.',
-      '3D field viewer with infestation level and scouting history.',
+      'A reserve on real terrain, with movement speed set by slope for both sides.',
+      'A detection model validated against the exact k/N and 1-(1-p)^m probabilities.',
+      'Poachers with a goal and a route choice, and rangers with a budget.',
+      'Four patrol strategies, scored over 500 identical seasons with confidence intervals.',
+      'Adaptive poachers who learn the ranger pattern, and the strategies that survive it.',
+      '3D viewer with both sides tracks and the interceptions marked.',
     ],
     validation: [
-      'With wind jumps off and one infested field, the infested area grows at the rate the crawling probability implies (checked against a hand calculation).',
-      'Degree-day accumulation matches a hand calculation for a week of known temperatures.',
-      'Strategy comparison uses the same 500 seeds for every strategy, and the reported difference exceeds the confidence interval before it is called a difference.',
+      'With a stationary poacher and k random patrols among N cells, the measured interception rate matches k/N within its confidence interval.',
+      'With m independent looks at detection probability p, the measured rate matches 1-(1-p)^m to within 1%.',
+      'Every strategy is scored on the same 500 seeds, and no difference is reported as real unless the confidence intervals separate.',
     ],
-    tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina', 'pytest'],
+    tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina', 'pytest', 'rasterio'],
     extensions: [
-      'Add a cost per visit and per spray, and optimise net benefit rather than detection.',
-      'Add natural enemies and ask whether they change the best strategy.',
-      'Replace the hand-written rule with reinforcement learning (Stage 5 territory).',
+      'Add informants: a small chance of knowing an entry point in advance, and what that is worth.',
+      'Add a camera trap network and optimise where to put it under a budget.',
+      'Let both sides learn at once and look for an equilibrium.',
     ],
   },
 

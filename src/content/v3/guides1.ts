@@ -98,6 +98,19 @@ export const DEBRIS_GUIDE: Guide = {
   ],
   steps: [
     S(
+      'Put the station and the catalogue on screen',
+      'Before any maths, see the problem. Twenty thousand objects around a small planet is the picture that makes the rest of this project obvious.',
+      [
+        'Make the files above, then open **src/viewer.py**.',
+        'Build an Ursina scene: a sphere for Earth, and 2,000 points scattered on orbits at plausible altitudes. Do not propagate them yet, just place them.',
+        'Mark one of them as the station, in a different colour, and point the camera at it.',
+        'Open **src/main.py** and run it.',
+      ],
+      'python -m src.main',
+      'A 3D Earth wrapped in a shell of objects, with your station among them. Nothing moves yet, and that is already uncomfortable to look at.',
+      'Draw them as points, not spheres. Twenty thousand meshes will stall the scene; twenty thousand points will not.',
+    ),
+    S(
       'Write the checks for root-finding',
       'Finding the closest approach means finding where the distance stops shrinking, which is a root. Build the tool on a problem whose answer you already know.',
       [
@@ -327,6 +340,18 @@ export const LOCUST_GUIDE: Guide = {
   ],
   steps: [
     S(
+      'Put a swarm on screen',
+      'The rules come next. First, something to look at: a cloud of insects over terrain, moving badly, so you can see what the rules are going to fix.',
+      [
+        'Make the files above, then open **src/viewer.py**.',
+        'Build a scene: terrain from your elevation data, and 2,000 points drifting with a bit of random motion and nothing else.',
+        'Run it and watch them disperse into nothing. That is a swarm with no rules.',
+      ],
+      'python -m src.main',
+      'A cloud of points over 3D terrain, spreading out and thinning until there is nothing left. No swarm, just noise.',
+      'Keep this version. When your rules are working you will want to put the two side by side.',
+    ),
+    S(
       'Write the checks for the three rules',
       'Each rule is a few lines, and each is easy to get backwards. Testing them one at a time is the only way to know which one is wrong later.',
       [
@@ -416,6 +441,19 @@ export const LOCUST_GUIDE: Guide = {
       'If the model does not beat pure wind drift, say so. A negative result reported honestly is a stronger portfolio item than a vague positive one.',
     ),
     S(
+      'Send the spray planes',
+      'The forecast is only worth making if something is decided by it. You have three planes, a swarm that keeps moving, and a day of lead time.',
+      [
+        'Open **src/forecast.py**. A spray run covers a strip: any locust inside it at that moment dies.',
+        'Give yourself three runs a day, each aimed at a position you choose today for a strike that happens tomorrow.',
+        'Compare three policies on identical seeds: spray where the swarm is now, spray where pure wind drift says it will be, and spray where your full model says it will be.',
+        'Report locusts killed and crop area saved, with confidence intervals over 100 seasons.',
+      ],
+      'python -m src.forecast',
+      'UNVERIFIED: your numbers. What must hold is that all three policies see the same 100 seasons and that no difference is claimed unless the intervals separate.',
+      'Spraying where the swarm is now is the honest baseline, and it is harder to beat than it sounds, because a forecast that is wrong by a day is worse than no forecast at all.',
+    ),
+    S(
       'Build the 3D swarm view',
       'A hundred thousand insects moving over real terrain is the picture people remember.',
       [
@@ -453,177 +491,166 @@ export const LOCUST_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n1p3 Fall Armyworm */
-const WORM_T1 = `import numpy as np
-from src.spread import spread_once, degree_days
+/* ====================================================== n1p3 Ranger Patrol */
+const RANGER_T1 = `import numpy as np
+from src.detect import catch_chance, repeated_looks
 
-def test_a_single_field_spreads_to_its_neighbours():
-    grid = np.zeros((5, 5))
-    grid[2, 2] = 1.0
-    out = spread_once(grid, p=1.0)
-    # With probability 1 the four neighbours become infested.
-    assert out[1, 2] > 0 and out[3, 2] > 0 and out[2, 1] > 0 and out[2, 3] > 0
+def test_random_patrol_matches_k_over_n():
+    # A poacher sitting in one of N cells; k patrols land on k random cells.
+    assert np.isclose(catch_chance(k=4, n=100), 0.04, atol=1e-12)
+    assert np.isclose(catch_chance(k=100, n=100), 1.0, atol=1e-12)
 
-def test_nothing_spreads_with_zero_probability():
-    grid = np.zeros((5, 5))
-    grid[2, 2] = 1.0
-    out = spread_once(grid, p=0.0)
-    assert np.isclose(out.sum(), grid.sum())
+def test_repeated_looks_compound():
+    # m independent looks, each with probability p of spotting.
+    assert np.isclose(repeated_looks(p=0.3, m=1), 0.3, atol=1e-12)
+    assert np.isclose(repeated_looks(p=0.3, m=3), 1 - 0.7 ** 3, atol=1e-12)
+    assert np.isclose(repeated_looks(p=0.0, m=50), 0.0, atol=1e-12)
 
-def test_degree_days_matches_a_hand_calculation():
-    # Base 12 C. Daily means: 20, 22, 18, 12, 10 -> 8 + 10 + 6 + 0 + 0 = 24.
-    temps = np.array([20.0, 22.0, 18.0, 12.0, 10.0])
-    assert np.isclose(degree_days(temps, base=12.0), 24.0)
+def test_simulation_agrees_with_the_formula():
+    from src.patrol import simulate_fixed_poacher
+    rate = simulate_fixed_poacher(k=4, n=100, trials=40_000, seed=1)
+    # Binomial standard error at p = 0.04 over 40,000 trials is about 0.001.
+    assert abs(rate - 0.04) < 0.004
 `;
 
-export const WORM_GUIDE: Guide = {
-  slug: 'fall-armyworm-scouting',
-  pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'ursina'],
+export const RANGER_GUIDE: Guide = {
+  slug: 'ranger-patrol',
+  pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'ursina', 'rasterio'],
   files: [
     ['src/__init__.py', 'empty file'],
-    ['src/spread.py', 'the field grid, crawling spread and degree days'],
-    ['src/wind.py', 'long-distance wind-borne jumps'],
-    ['src/loss.py', 'infestation to yield loss'],
-    ['src/strategies.py', 'the four scouting strategies'],
-    ['src/compare.py', 'scoring them over 500 seasons'],
-    ['src/viewer.py', '3D fields with infestation level'],
-    ['src/main.py', 'run the viewer'],
-    ['tests/test_worm.py', 'the checks'],
+    ['src/reserve.py', 'the terrain, the water holes and the animals'],
+    ['src/detect.py', 'the chance of spotting someone, and what repeated looks do'],
+    ['src/poacher.py', 'how they get in, where they go, how they leave'],
+    ['src/patrol.py', 'rangers, their budget, and four ways of using it'],
+    ['src/season.py', 'scoring 500 seasons on identical seeds'],
+    ['src/adapt.py', 'poachers who learn the patrol pattern'],
+    ['src/viewer.py', '3D reserve with both sides tracks'],
+    ['src/main.py', 'watch a season'],
+    ['tests/test_ranger.py', 'the checks'],
   ],
   words: [
-    ['Degree days', 'accumulated warmth above a base temperature; insects develop on this clock, not the calendar'],
-    ['Detection delay', 'how many days pass between an infestation starting and you finding it'],
-    ['Budget', 'the fixed number of scouting visits you are allowed, which is what makes this a decision problem'],
-    ['Identical seeds', 'giving every strategy the same random seasons, so the comparison is fair'],
-    ['Confidence interval', 'the range your estimate could plausibly sit in, given how many seasons you ran'],
+    ['Detection probability', 'the chance of spotting someone you walk near; it is never 1'],
+    ['Patrol budget', 'how many cells your rangers can actually cover in a day'],
+    ['Hotspot patrol', 'going back to where you caught people before'],
+    ['Adaptive opponent', 'a poacher who notices your pattern and goes somewhere else'],
+    ['Identical seeds', 'giving every strategy the same seasons, so the comparison means something'],
   ],
   steps: [
     S(
-      'Write the checks for spread and degree days',
-      'Two small mechanisms, both easy to check by hand. Do that before the model gets complicated.',
+      'Put the reserve on screen',
+      'Before any probability, look at the ground. Where the hills and the water are decides everything that follows, for both sides.',
       [
-        'Open **tests/test_worm.py** and paste the code below. Run it. It fails.',
-        'Degree days: for each day, add the daily mean temperature minus a base temperature, counting only positive values.',
-        'Do the degree-day sum on paper for the five days in the test before you write the function.',
-      ],
-      'python -m pytest -q tests/test_worm.py',
-      'A red **ModuleNotFoundError** for src.spread.',
-      'VERIFIED: the hand answer is 24 degree days. If you got 36, you forgot to clip the negative days to zero.',
-      WORM_T1,
-    ),
-    S(
-      'Build the field grid and crawling spread',
-      'The spread is a probability per neighbour per day, which makes every season different.',
-      [
-        'Open **src/spread.py**. Represent fields as a 2D array of larval density.',
-        'Write {{spread_once(grid, p)}}: each infested field infests each of its four neighbours with probability p.',
-        'Write {{degree_days(temps, base)}} as the test demands.',
-        'Make the development rate depend on accumulated degree days from a real temperature series.',
-      ],
-      'python -m pytest -q tests/test_worm.py',
-      '**3 passed**.',
-      'Use a fixed seed in the test and pass the generator in, rather than calling the global random functions. Otherwise your tests will be flaky.',
-    ),
-    S(
-      'Check the growth rate against a hand calculation',
-      'A stochastic model still has an expected behaviour, and you should know what it is before you trust the simulation.',
-      [
-        'With wind jumps off and one infested field, work out on paper the expected number of infested fields after 1, 2 and 3 days for p = 0.5.',
-        'Run 2,000 simulations and compare the mean with your hand figures.',
-        'Record both in your README.',
-      ],
-      'python -m src.spread',
-      'UNVERIFIED until you run it: the simulated means should sit within a couple of standard errors of your hand calculation.',
-      'If the simulation is consistently higher, you are probably letting a field infect the same neighbour twice in one day, or spreading from newly infested fields within the same step.',
-    ),
-    S(
-      'Add wind-borne long jumps',
-      'Crawling explains a growing patch. Only flight explains an outbreak two districts away.',
-      [
-        'Open **src/wind.py**. With a small probability per infested field per day, place a new infestation at a distance drawn from a heavy-tailed distribution, in the downwind direction.',
-        'Test the jump distribution: draw 100,000 samples and check the median and the tail against the parameters you chose.',
-        'Show two maps side by side: with and without jumps, same seed.',
-      ],
-      'python -m src.wind',
-      'Two maps where the no-jump case is one blob and the jump case has satellites downwind.',
-      'The heavy tail is the point. A Gaussian jump distribution cannot produce the long-distance outbreaks that make this pest hard to contain.',
-    ),
-    S(
-      'Turn infestation into yield loss',
-      'Nobody funds a scouting programme to find insects. They fund it to save maize.',
-      [
-        'Open **src/loss.py**. Define loss as a function of larval density and crop stage, using a published damage relationship, cited.',
-        'Compute the season loss for a simulated outbreak with no intervention.',
-        'State the units clearly: tonnes, or fraction of yield.',
-      ],
-      'python -m src.loss',
-      'A season loss figure for the no-intervention case.',
-      'UNVERIFIED: damage functions in the literature vary a lot. Pick one, cite it, and note the range you found.',
-    ),
-    S(
-      'Write four scouting strategies',
-      'The decision problem is the project. Everything before this was the simulator it needs.',
-      [
-        'Open **src/strategies.py**. Write four functions that each pick which fields to visit, given a fixed budget and what you have seen so far:',
-        '**random**, **sweep** (systematic coverage), **wind-informed** (look downwind of known infestations), and **information-gain** (look where you are most uncertain).',
-        'Each returns a list of field indices. None of them may look at the true hidden state.',
-      ],
-      'python -m src.strategies',
-      'Four strategies that run without error and respect the visit budget.',
-      'Add an assertion that a strategy never reads the true grid. That is the bug that makes a strategy look brilliant and mean nothing.',
-    ),
-    S(
-      'Score them fairly over 500 seasons',
-      'This is the step that makes the result defensible. Same seasons, same seeds, every strategy.',
-      [
-        'Open **src/compare.py**. Generate 500 seasons with fixed seeds and run all four strategies on each one.',
-        'Record detection delay and yield saved for each. Report the mean and a 95% confidence interval.',
-        'Only call a difference real if the intervals do not overlap, and say so explicitly in the README.',
-      ],
-      'python -m src.compare',
-      'UNVERIFIED: your numbers. The requirement is identical seeds across strategies and confidence intervals on every mean.',
-      'If two strategies have overlapping intervals, the honest statement is that you could not tell them apart with 500 seasons. You can always run more.',
-    ),
-    S(
-      'Build the 3D field view',
-      'Seeing a patchy outbreak is how you understand why a sweep strategy wastes visits.',
-      [
-        'Open **src/viewer.py**. Draw the fields as a grid of 3D tiles, coloured green to brown by infestation.',
-        'Mark visited fields, and step the season day by day.',
-        'Show the day, the budget used, and the running loss on screen.',
+        'Make the files above, then open **src/reserve.py** and load an elevation tile, or generate hills if you are offline.',
+        'Open **src/viewer.py** and draw it in 3D: terrain, a fence line around it, a couple of water holes, and a scatter of animals near the water.',
+        'Mark three or four plausible entry points on the fence.',
+        'Open **src/main.py**, import the scene, and run it.',
       ],
       'python -m src.main',
-      'A 3D field landscape browning over the season with your visits marked.',
-      'Keep the colour scale fixed across the season, or the browning will look like it stops when it does not.',
+      'A 3D reserve you can orbit: hills, water, animals clustered near the water, and gaps in the fence. Nobody is moving yet.',
+      'Put the animals near water on purpose. The whole game is that both sides know where the animals are.',
     ),
     S(
-      'Write it up',
-      'Report the comparison with its intervals, and the limits.',
+      'Work out the two exact probabilities, then write them as tests',
+      'This project is mostly probability wearing a safari hat. These two formulas are the ones every result rests on, and both are exact.',
       [
-        'README: the degree-day check, the hand-verified growth rate, the strategy comparison with confidence intervals, and a clear statement of which differences are real.',
-        '**Limits**: the damage function is from one source, field layout is synthetic, and no real pest observations were used.',
-        'Add the comparison plot and a screenshot.',
+        'On paper: a poacher sits in one of N cells and you check k of them at random. What is the chance you find him? Write the formula down.',
+        'On paper: you walk past someone m times and each time you have probability p of noticing. What is the chance you notice at least once? (Work out the chance you miss every time first.)',
+        'Open **tests/test_ranger.py**, paste the code below, and run it.',
       ],
-      null,
-      'A README whose headline is a ranked strategy comparison with intervals.',
-      'This project is the one where you learn that the interesting result is a decision, not a simulation.',
+      'python -m pytest -q tests/test_ranger.py',
+      'A red **ModuleNotFoundError** for src.detect, and two formulas on paper.',
+      'VERIFIED: the answers are k/N and 1 − (1−p)^m. With p = 0.3 and three looks that is 0.657, which is a lot more than 0.3 and a lot less than 0.9. Compounding is not adding.',
+      RANGER_T1,
+    ),
+    S(
+      'Write the detection model and check it by simulation',
+      'Two one-line functions, and then the thing that matters: your simulation has to agree with your algebra, or one of them is wrong.',
+      [
+        'Open **src/detect.py**. Write {{catch_chance(k, n)}} and {{repeated_looks(p, m)}}.',
+        'Open **src/patrol.py**. Write {{simulate_fixed_poacher(k, n, trials, seed)}}: put a poacher in a random cell, check k random cells, count how often you find him.',
+        'Run 40,000 trials and confirm it lands on k/N within its standard error.',
+      ],
+      'python -m pytest -q tests/test_ranger.py',
+      '**3 passed**. Your simulated rate sits within about 0.004 of the exact 0.04.',
+      'Report the standard error alongside the rate from now on. Every number in this project is a measured frequency, and a frequency without its error is not a result.',
+    ),
+    S(
+      'Make detection depend on where you are',
+      'A flat probability per cell is a fiction. Distance, cover and daylight all change it, and that is what makes placement matter.',
+      [
+        'Extend detection: it falls with distance, falls further in thick cover, and falls again at night.',
+        'Make ranger travel speed depend on slope, reusing the walking-speed idea from the terrain.',
+        'Draw the detection field in the 3D view as a translucent glow around each ranger.',
+      ],
+      'python -m src.main',
+      'Rangers moving over terrain with a visible bubble of detection that shrinks in thick bush and at night.',
+      'Check one thing before moving on: with the bubble set to cover the whole reserve, interception must be 100%. If it is not, your detection and your movement disagree about where things are.',
+    ),
+    S(
+      'Send the poachers in',
+      'Now there is someone to catch. Give them a goal and a sense of self-preservation and watch where they actually go.',
+      [
+        'Open **src/poacher.py**. They enter at one of the fence gaps, move toward the highest animal density, and leave the way they came.',
+        'Make them prefer cover and avoid ridgelines, which costs them time but keeps them hidden.',
+        'Run a season with rangers patrolling fixed routes and count what happens.',
+      ],
+      'python -m src.main',
+      'Two sets of tracks crossing the reserve, the occasional interception, and a number of animals lost that is far too high.',
+      'Watch a few seasons before you optimise anything. You will see the obvious failure yourself: the rangers walk the same ridge every day and the poachers simply use the other valley.',
+    ),
+    S(
+      'Write four strategies and score them honestly',
+      'The decision the project exists for, and the comparison is only worth anything if every strategy sees exactly the same seasons.',
+      [
+        'Open **src/patrol.py**. Write four: fixed routes, uniformly random, hotspot (return to past detections), and predictive (patrol where the animals and the entry points say they will go).',
+        'Open **src/season.py**. Run 500 seasons with fixed seeds, and run every strategy on the same 500.',
+        'Report interceptions and animals lost, each with a 95% confidence interval.',
+      ],
+      'python -m src.season',
+      'UNVERIFIED: your numbers. What must hold is identical seeds across strategies, and no difference called real unless the intervals separate.',
+      'Random patrol is a much stronger baseline than it looks, and if your clever strategy cannot beat it, that is the finding. Say so.',
+    ),
+    S(
+      'Let the poachers learn',
+      'This is the step that changes the answer, and it is the one that makes the project about an opponent rather than about weather.',
+      [
+        'Open **src/adapt.py**. Give the poachers a memory: they track where they were caught and avoid those places next season.',
+        'Re-run all four strategies against adaptive poachers.',
+        'Report how each strategy degrades. The one that was best against a passive opponent will probably not be best now.',
+      ],
+      'python -m src.adapt',
+      'A second table where the ranking has changed, and fixed routes have collapsed completely.',
+      'This is why predictability is the real enemy. A patrol that can be learned is worth less than a patrol that is merely random, and your numbers should show it.',
+    ),
+    S(
+      'Build the 3D viewer and write it up',
+      'The chase is the picture; the ranked strategy table is the result.',
+      [
+        'Finish **src/viewer.py**: ranger tracks in one colour, poacher tracks in another, interceptions as a flash, animals lost ticking up.',
+        'README: the two exact probabilities with your simulated agreement, the strategy table against passive poachers, the second table against adaptive ones, and what changed between them.',
+        '**Limits**: modelled poacher behaviour rather than fitted, no informants, no vehicles, and a single reserve.',
+      ],
+      'python -m src.main',
+      'A season you can watch end to end, and a README whose headline is how the ranking changed once the opponent started learning.',
+      'Say plainly that real incursion data is restricted and your poacher model is an assumption. It is the biggest limit on the result and hiding it would be dishonest.',
     ),
   ],
   done: [
-    'Degree days match the hand calculation of 24 for the test week.',
-    'Zero spread probability leaves the grid unchanged.',
-    'The simulated growth rate matches a hand calculation within a couple of standard errors.',
-    'All four strategies are scored on identical seeds, with confidence intervals.',
+    'Simulated interception matches k/N within its standard error.',
+    'Repeated looks match 1 − (1−p)^m exactly.',
+    'With detection covering the whole reserve, interception is 100%.',
+    'Four strategies scored on identical 500 seasons with confidence intervals.',
+    'A second comparison against adaptive poachers, with the change in ranking reported.',
   ],
   stuck: [
-    ['The outbreak covers everything by day 5', 'Your spread probability is too high, or you are spreading from fields infested in the same step.'],
-    ['A strategy scores suspiciously well', 'Check it is not reading the true grid. Assert it only sees observations.'],
-    ['Results change every run', 'Pass a seeded generator everywhere instead of using np.random directly.'],
+    ['Interception is always zero', 'Your detection radius is far smaller than a cell, so rangers never actually overlap a poacher. Print the distances.'],
+    ['Every strategy scores the same', 'You are regenerating seasons per strategy instead of reusing seeds, so you are measuring noise.'],
+    ['Adaptive poachers become uncatchable', 'Expected if your rangers are deterministic. Add randomness to the patrol and watch the rate recover.'],
   ],
 };
 
 export const GUIDES_V3_STAGE1: Record<string, Guide> = {
   n1p1: DEBRIS_GUIDE,
   n1p2: LOCUST_GUIDE,
-  n1p3: WORM_GUIDE,
+  n1p3: RANGER_GUIDE,
 };

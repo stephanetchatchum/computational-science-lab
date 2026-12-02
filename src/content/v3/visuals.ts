@@ -34,14 +34,14 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
 
   /* ---------------------------------------------------------------- stage 1 */
   n1p1: {
-    2: { widget: 'stepsize', caption: 'The V you are about to measure. Both methods get worse below their best step, because the subtraction loses digits.', lead: true },
-    5: { widget: 'orbitshell', caption: 'The grid in action: only objects in neighbouring cells are compared. Watch the comparison count against what every pair would cost.', lead: true },
-    6: { widget: 'orbitshell', caption: 'Raise the object count and watch the two numbers separate. That gap is your speedup table.' },
+    3: { widget: 'stepsize', caption: 'The V you are about to measure. Both methods get worse below their best step, because the subtraction loses digits.', lead: true },
+    6: { widget: 'orbitshell', caption: 'The grid in action: only objects in neighbouring cells are compared. Watch the comparison count against what every pair would cost.', lead: true },
+    7: { widget: 'orbitshell', caption: 'Raise the object count and watch the two numbers separate. That gap is your speedup table.' },
   },
   n1p2: {
-    0: { widget: 'flock3d', caption: 'Each rule on its own, by turning the other two to zero. This is the behaviour your three functions have to produce.', lead: true },
-    1: { widget: 'flock3d', caption: 'Set every weight to zero except the wind. The swarm should move at exactly the wind speed, which is the test you will write.' },
-    4: { widget: 'flock3d', caption: 'Wind plus rules: the swarm holds together and still drifts. Both effects are visible at once.' },
+    1: { widget: 'flock3d', caption: 'Each rule on its own, by turning the other two to zero. This is the behaviour your three functions have to produce.', lead: true },
+    2: { widget: 'flock3d', caption: 'Set every weight to zero except the wind. The swarm should move at exactly the wind speed, which is the test you will write.' },
+    5: { widget: 'flock3d', caption: 'Wind plus rules: the swarm holds together and still drifts. Both effects are visible at once.' },
   },
 
   /* ---------------------------------------------------------------- stage 2 */
