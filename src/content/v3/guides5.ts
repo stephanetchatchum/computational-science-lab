@@ -689,6 +689,22 @@ export const BLIGHT_GUIDE: Guide = {
 };
 
 /* ====================================================== n5p5 AI Pilot */
+const ROOT_T1 = `import numpy as np
+from src.margins import closed_loop_poles, gain_margin_db
+
+def test_routh_limit_on_the_textbook_case():
+    # s^3 + 3 s^2 + 2 s + K is marginally stable at K = 6.
+    p = closed_loop_poles(K=6.0)
+    assert abs(max(p.real)) < 1e-9
+    assert abs(abs(sorted(p, key=lambda z: z.imag)[-1].imag) - np.sqrt(2)) < 1e-9
+    assert max(closed_loop_poles(K=4.0).real) < 0
+    assert max(closed_loop_poles(K=8.0).real) > 0
+
+def test_gain_margin_at_the_design_gain():
+    # 6/2 = 3, which is 9.54 dB.
+    assert abs(gain_margin_db(K=2.0) - 9.54) < 0.05
+`;
+
 export const PILOT_GUIDE: Guide = {
   slug: 'ai-pilot-landing',
   pip: ['numpy', 'gymnasium', 'stable-baselines3', 'ursina', 'pytest'],
@@ -697,6 +713,9 @@ export const PILOT_GUIDE: Guide = {
     ['src/rocket.py', 'the dynamics: variable mass, gimballed thrust'],
     ['src/burn.py', 'the suicide-burn calculation, done correctly'],
     ['src/pd.py', 'the PD controller baseline'],
+    ['src/margins.py', 'closed-loop poles, the Routh limit, gain and phase margin'],
+    ['src/lqr.py', 'the Riccati solution and the cost trade-off'],
+    ['sim/compare.m', 'the Simulink model and the comparison against your Python'],
     ['src/env.py', 'the Gymnasium environment'],
     ['src/train.py', 'PPO training'],
     ['src/rewards.py', 'the reward-design study'],
@@ -704,6 +723,9 @@ export const PILOT_GUIDE: Guide = {
     ['tests/test_pilot.py', 'the checks'],
   ],
   words: [
+    ['Gain margin', 'how much you could multiply the gain by before the loop goes unstable'],
+    ['Phase margin', 'how much extra delay the loop can take before it goes unstable'],
+    ['LQR', 'gains chosen by minimising a cost in state error and control effort, rather than by hand'],
     ['Suicide burn', 'waiting until the last possible moment to fire, which uses the least fuel'],
     ['Thrust-to-weight', 'thrust divided by weight; above 1 means the rocket can lift itself'],
     ['PD control', 'a controller using the error and its rate of change; the classical baseline'],
@@ -772,6 +794,43 @@ export const PILOT_GUIDE: Guide = {
       'Do not under-tune the baseline to make the agent look good. A weak baseline is the most common dishonesty in reinforcement learning write-ups.',
     ),
     S(
+      'Find the gain that kills it',
+      'Your PD gains work. The question an engineer is asked next is how far from working they are, and the answer is a number.',
+      [
+        'Linearise the vertical channel about the hover and write the closed-loop characteristic polynomial by hand.',
+        'Apply the Routh criterion on paper to get the gain at which the loop goes unstable, then confirm it by finding the closed-loop poles numerically as you sweep the gain.',
+        'Compute the gain margin and the phase margin at your design gain, and state both in your README.',
+      ],
+      'python -m src.margins',
+      'The closed-loop poles walking across the imaginary axis as the gain rises, with the crossing marked.',
+      'VERIFIED on the textbook case s³ + 3s² + 2s + K: Routh gives instability above K = 6, with the poles at exactly -3 and ±j√2, so the oscillation at the limit is 1.4142 rad/s. At a design gain of K = 2 the gain margin is 6/2 = 3, which is 9.54 dB, and the phase margin is 32.61 degrees at a crossover of 0.7494 rad/s. Reproduce those on this polynomial before you trust your own.',
+      ROOT_T1,
+    ),
+    S(
+      'Let the maths choose the gains',
+      'Hand tuning does not scale past two or three gains. LQR picks them for you, and tells you what you are trading.',
+      [
+        'Write the linearised system as ẋ = Ax + Bu, choose a state-cost matrix Q and a control cost R, and solve the Riccati equation with scipy.linalg.solve_continuous_are.',
+        'Check the result: the closed-loop poles of A − BK must all have negative real parts, and raising R must visibly move them towards the imaginary axis.',
+        'Fly the LQR controller and your hand-tuned PD on the same hundred descents, and compare fuel used and touchdown speed.',
+      ],
+      'python -m src.lqr',
+      'The booster landing under LQR next to the PD run, with both fuel figures on screen.',
+      'R is the price of control. Make it large and the controller becomes polite and uses less thrust; make it small and it slams the engine around to hold the trajectory. Report the curve, not one point.',
+    ),
+    S(
+      'Build the same loop in Simulink, and make the two agree',
+      'Industry builds control loops as block diagrams. Building yours twice is how you prove both are right, and it is the tool a simulation job advertisement names.',
+      [
+        'Rebuild the linearised plant and your PD controller as a Simulink model: plant, feedback, controller, step input.',
+        'Run the same step input through your Python model and the Simulink model and overlay the two responses.',
+        'Require them to agree to 1e-3 and investigate any difference until you can explain it, usually the solver or the actuator model.',
+      ],
+      'matlab -batch "run(\'sim/compare.m\')"',
+      'Two step responses lying on top of each other, one from your code and one from Simulink.',
+      'On cost: check whether your university has a campus licence first, since many give students the full suite free. Otherwise the Student Suite is about 119 US dollars a year, and MATLAB Online gives 20 free hours a month, which is enough to build and run this model.',
+    ),
+    S(
       'Wrap it as a Gymnasium environment',
       'A clean interface, a documented observation and action space, and an honest reward.',
       [
@@ -822,6 +881,11 @@ export const PILOT_GUIDE: Guide = {
     ),
   ],
   done: [
+    'The Routh stability limit derived on paper and confirmed numerically.',
+    'Gain margin and phase margin reported at the design gain.',
+    'LQR gains from the Riccati equation, with the closed-loop poles checked stable.',
+    'LQR and the hand-tuned PD compared on fuel and touchdown speed over the same runs.',
+    'The Simulink model agreeing with the Python model to 1e-3 on the same step input.',
     'The burn height for a 1,000 m drop is derived as about 333 m, not 500 m, and verified by simulation.',
     'Constant-thrust touchdown speed matches the analytic value to 1e-6.',
     'The PD baseline is tuned and reported over 200 seeded scenarios.',
@@ -829,6 +893,8 @@ export const PILOT_GUIDE: Guide = {
     'At least three rewards are studied, with degenerate behaviours described.',
   ],
   stuck: [
+    ['solve_continuous_are refuses', 'Your pair (A, B) is probably not controllable, or Q is not positive semi-definite. Print the controllability matrix rank first.'],
+    ['Simulink and Python disagree slightly', 'Usually the solver. Fix Simulink to a fixed-step solver with your Python step size before you look for anything cleverer.'],
     ['The rocket always hovers', 'Your reward pays for staying alive. Add a time or fuel penalty, and describe what changed.'],
     ['Training does not improve at all', 'Observations are unnormalised, or the episode ends too early for any reward signal to appear.'],
     ['The agent beats PD only on training scenarios', 'That is overfitting to the scenario distribution. Report it; it is a finding.'],

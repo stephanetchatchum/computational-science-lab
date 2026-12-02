@@ -46,6 +46,13 @@ export default function Core() {
         library are depth you add only if a topic grabs you. Work these in order and ignore the rest.
       </p>
 
+      <p className="notice" style={{ marginTop: 10 }}>
+        <strong>These sixteen are the portfolio target, not all thirty.</strong> An engineer reviewing a
+        candidate reads six to eight write-ups at most, so what decides it is how well each one is verified
+        and validated, not how many there are. Every project here ends in a two-page{' '}
+        <Link to="/report">report</Link>: finish that before starting the next one.
+      </p>
+
       <section className="section">
         <div className="row" style={{ flexWrap: 'wrap', gap: 18, alignItems: 'baseline' }}>
           <div><b className="mono" style={{ fontSize: '1.6rem' }}>{completed.length}/{core.length}</b> <span className="faint">done</span></div>

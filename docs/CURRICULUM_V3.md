@@ -114,3 +114,35 @@ and the exported formulas are checked against the guides' VERIFIED numbers in `t
 - Numbers in a guide are marked UNVERIFIED until a reference solution exists and has been run.
 - Validation items name a number and a tolerance, or they are not validation.
 - Where a project uses real data, the source and licence are recorded in the project's report.
+
+## What employers screen on, added without adding projects (December 2026)
+
+A career review of modelling-and-simulation, flight-dynamics and GNC roles turned up four things the
+curriculum taught implicitly or not at all. None of them became a new project; each was absorbed into
+work that already existed.
+
+| Gap | Where it went | Net cost |
+|---|---|---|
+| MATLAB / Simulink | n5p5, as a second implementation of the PD loop, reconciled with the Python one to 1e-3 | one step |
+| A commercial solver | n2p3 against Ansys Mechanical, n4p3 against Fluent, both after the learner's own solver works | one step each |
+| Control theory | PID, overshoot and the gain limit in n0p1; root locus, margins and LQR in n5p5 | two steps + three steps |
+| A written report | the existing final step of every guide, reshaped; `src/pages/Report.tsx` holds the template | zero |
+
+Two rules govern these:
+
+1. **The tool always comes after the learner's own implementation, never instead of it.** Reversed, the
+   learner practises driving a GUI and loses the fundamental. Verification against an independent
+   implementation is the skill; the commercial solver is just the independent implementation.
+2. **The core 16 are the portfolio target, not all 30.** Stated on the Core page and in the report
+   template, because six well-verified projects beat twenty unverified ones.
+
+A second audit, prompted by the same review, checked which fundamentals the curriculum names. Present
+and heavily used: Newton's method, matrices, sparse structure, interpolation, Monte Carlo, finite
+differences, finite elements, eigenvalues, condition number, least squares, confidence intervals,
+bootstrap, convergence order, resonance. Missing, and now added as single steps inside existing
+projects: the SVD (n2p1, where the condition number already lives), the FFT and Parseval (n2p3, where
+the natural frequencies already live), and Taylor expansion and truncation error, which the step-size
+work already measured without naming (n0p1).
+
+Not covered, and deliberately not: proof-based mathematics. Real analysis and linear algebra as theory
+come from coursework, and the app says so rather than pretending otherwise.

@@ -25,6 +25,8 @@ export const PROJECTS_V3_03: LegacyProject[] = [
         'Turning a continuous law into small steps: v += a·dt, and proving the step is small enough',
         'Mean, standard deviation and standard error over a thousand noisy approaches',
         'Optimisation by selection: a fitness score, keep the best, mutate, repeat',
+        'Proportional, integral and derivative control, and reading damping off an overshoot',
+        'The gain at which a feedback loop stops being stable, found by experiment',
       ],
       physics: [
         'Lift and drag, angle of attack, and the stall',
@@ -37,6 +39,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
         'Seeded random numbers, so a result you get today you can get again tomorrow',
         'pytest against exact hand calculations, and comparing floats with tolerances',
         'Keeping the physics separate from the drawing, so the physics can be tested',
+        'Holding a hand-tuned baseline to compare a learned controller against',
       ],
     },
     context:
@@ -56,7 +59,9 @@ export const PROJECTS_V3_03: LegacyProject[] = [
       'Lift, drag and the stall, validated against the trim speed from the lift equation.',
       'Glide with the engine out, matching the exact glide-ratio distance, and a step-size convergence check.',
       'The 3-degree glideslope and the flare, with sink rate at touchdown as the number that matters.',
-      'A controller written as a few numbers, and an evolution loop that improves it.',
+      'A PID controller on the glideslope, with overshoot and settling time measured for P, PD and PID.',
+      'The gain at which the loop goes unstable, found by sweeping it, and a hand-tuned PID baseline.',
+      'A controller written as a few numbers, and an evolution loop that improves it, scored against that baseline.',
       '1,000 noisy approaches: survival rate with its standard error.',
       'Crosswind and an engine failure, then a test on conditions never trained on.',
     ],
@@ -64,12 +69,15 @@ export const PROJECTS_V3_03: LegacyProject[] = [
       'Trim speed matches sqrt(2mg / (rho S C_L)) exactly; for 2,200 kg, 16 m2 wing and C_L 1.6 the stall is 37.10 m/s.',
       'With the engine off at a glide ratio of 17, the aircraft covers exactly 17 km from 1,000 m, and the sink rate on a 3-degree slope at 70 m/s is 3.664 m/s.',
       'Halving the time step changes the touchdown sink rate by less than 1%, and the evolved controller is scored on conditions absent from training.',
+      'Measured overshoot matches exp(-pi z / sqrt(1 - z^2)) for the damping ratio you fit: 16.3% at 0.5, 4.33% at 0.707, 1.52% at 0.8.',
+      'The learned controller is reported against the hand-tuned PID, not against nothing.',
     ],
     tools: ['Python 3', 'NumPy', 'Ursina', 'pytest', 'Matplotlib'],
     extensions: [
       'Add wind shear on short final, which is what brings real aircraft down.',
       'Give the controller a noisy altimeter and see how much worse it gets.',
       'Replace evolution with a policy-gradient method and compare how many approaches each needs.',
+      'Schedule the PID gains with airspeed, which is what real flight control laws do.',
     ],
   },
   {
@@ -401,6 +409,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
         'Refraction: sound bends toward slower water, so straight lines are a lie',
       ],
       programming: [
+        'The SVD of your own matrix, and reading the badly determined direction off it',
         'Sparse and dense linear algebra, and when each is worth it',
         'Simulating a noisy measurement and keeping truth and estimate strictly separate',
         'A 3D ocean view with listeners, the true track and your estimated track',
@@ -428,6 +437,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
       'A moving target tracked over time with refraction, scored against the true track.',
     ],
     validation: [
+      'cond2(A) equals the ratio of largest to smallest singular value to 1e-9, and cond2(A^T A) equals cond2(A) squared, both checked on the project matrices.',
       'Hand-written LU solves 100 random well-conditioned systems to within 1e-10 of NumPy.',
       'With zero timing noise the recovered position matches the true one to machine precision, for any non-degenerate layout.',
       'Hydrophones spread across the sea floor give a condition number near 1.4; placed in a straight line the system is singular, and the measured position error tracks the condition number times the timing error.',
@@ -518,6 +528,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
         'Resonance: a load arriving at the frequency the structure already wants to move at',
       ],
       programming: [
+        'The FFT of a recorded signal, with Parseval as the check that it is right',
         'Sparse assembly and boundary conditions',
         'Automatic checking against hand calculations',
         'A 3D bridge that visibly deflects, with members coloured by how hard they are working',
@@ -545,11 +556,13 @@ export const PROJECTS_V3_03: LegacyProject[] = [
       'A redesign table ranked by improvement per kilogram.',
     ],
     validation: [
+      'Member forces, peak displacement and the first three natural frequencies agree with Ansys Student on the same truss, with every difference above one per cent explained.',
+      'The spectrum peaks of a thirty-second impulse record land within two frequency bins (2/T = 0.0667 Hz) of the natural frequencies computed from the stiffness matrix, and Parseval holds to machine precision.',
       'A single axial bar reproduces F L / (E A) exactly; for a 2 m steel bar of 1e-4 m2 under 10 kN that is exactly 1.0 mm.',
       'The two-bar triangle gives 6009.25 N of compression in each member, matching the hand calculation to 1e-4.',
       'Total strain energy equals half the work done by the applied loads to within 1e-9, which checks assembly, boundary conditions and force recovery at once.',
     ],
-    tools: ['Python 3', 'NumPy', 'SciPy sparse', 'Ursina or PyVista', 'pytest'],
+    tools: ['Python 3', 'NumPy', 'SciPy sparse', 'Ursina or PyVista', 'Ansys Student', 'pytest'],
     extensions: [
       'Add beam elements with bending, not just axial bars.',
       'Run a real recorded ground motion through it as a time history.',

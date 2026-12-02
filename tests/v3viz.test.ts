@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { VIZ } from '../src/content/legacy/viz.js';
-import { CONCEPTS_01, trimSpeed, sinkRate, cornerLimit, stoppingDistance, tyreTemp, noDragRange, missAfter } from '../src/lab/v3/concepts01';
+import { CONCEPTS_01, trimSpeed, sinkRate, cornerLimit, stoppingDistance, tyreTemp, noDragRange, missAfter, overshootFor, dampingFrom } from '../src/lab/v3/concepts01';
 import { CONCEPTS_2, SOUND, layoutCondition } from '../src/lab/v3/concepts2';
 import { CONCEPTS_3, turnAngle, r0siwr, stepRK4, energy } from '../src/lab/v3/concepts3';
-import { CONCEPTS_45, waveSpeed, cflDt, footprint, gsdMm, grassStep, walkSpeed } from '../src/lab/v3/concepts45';
+import { CONCEPTS_45, waveSpeed, cflDt, footprint, gsdMm, grassStep, walkSpeed, cubicRoots } from '../src/lab/v3/concepts45';
 import { CORE_PATH_V3 } from '../src/content/v3';
 import { V3_STEP_VISUALS } from '../src/content/v3/visuals';
 import { GUIDES_V3 } from '../src/content/v3';
@@ -92,6 +92,54 @@ describe('v3 concept visuals', () => {
     const rRk4 = Math.hypot(S.r[0], S.r[1], S.r[2]);
     expect(rEuler, 'Euler must drift outward').toBeGreaterThan(5.001);
     expect(Math.abs(rRk4 - 5), 'RK4 must hold the circle').toBeLessThan(1e-6);
+  });
+
+  it('the root locus crosses the axis exactly where Routh says', () => {
+    // s^3 + 3s^2 + 2s + K: marginally stable at K = 6 with poles at -3 and +/- j sqrt(2).
+    const at6 = cubicRoots(1, 3, 2, 6);
+    expect(at6[0][0]).toBeCloseTo(-3, 6);
+    expect(Math.abs(at6[1][0])).toBeLessThan(1e-6);
+    expect(Math.abs(Math.abs(at6[1][1]) - Math.SQRT2)).toBeLessThan(1e-6);
+    // Stable below, unstable above.
+    expect(Math.max(...cubicRoots(1, 3, 2, 4).map(r => r[0]))).toBeLessThan(0);
+    expect(Math.max(...cubicRoots(1, 3, 2, 8).map(r => r[0]))).toBeGreaterThan(0);
+    // The gain margin the guide quotes at the design gain: 6/2 = 3 = 9.54 dB.
+    expect(20 * Math.log10(6 / 2)).toBeCloseTo(9.54, 2);
+    // Roots must reproduce the polynomial they came from.
+    for (const K of [1, 2.5, 6, 11]) {
+      const r = cubicRoots(1, 3, 2, K);
+      const sum = r.reduce((a, x) => a + x[0], 0);
+      const prod = r.reduce((a, x) => a * Math.hypot(x[0], x[1]), 1);
+      expect(sum, 'sum of roots is -b/a').toBeCloseTo(-3, 6);
+      expect(prod, 'product of root magnitudes is |d/a|').toBeCloseTo(K, 5);
+    }
+  });
+
+  it('the PID widget agrees with the second-order overshoot formula', async () => {
+    // The textbook values the autoland guide quotes as VERIFIED.
+    expect(overshootFor(0.5) * 100).toBeCloseTo(16.30, 2);
+    expect(overshootFor(0.707) * 100).toBeCloseTo(4.33, 2);
+    expect(overshootFor(0.8) * 100).toBeCloseTo(1.52, 2);
+    expect(overshootFor(1)).toBe(0);
+    expect(dampingFrom(1.2, 1.4)).toBeCloseTo(0.6390, 4);
+    // And the simulation itself must reproduce the formula with no integral term,
+    // which is the check the guide asks the learner to run.
+    const { makeCtx } = await import('../src/content/legacy/viz.js');
+    const spec = VIZ.pidtune;
+    const canvas = document.createElement('canvas');
+    canvas.width = 700; canvas.height = 360;
+    const c = makeCtx(canvas);
+    const P: Record<string, unknown> = { kp: '1.2', kd: '1.4', ki: '0' };
+    const S = spec.init(P, c);
+    for (let i = 0; i < 400; i++) spec.step!(S, 1 / 60, P, c);
+    const measured = (S.peak / 0.3) * 100;
+    const predicted = overshootFor(dampingFrom(1.2, 1.4)) * 100;
+    expect(Math.abs(measured - predicted), 'PD overshoot must match the formula').toBeLessThan(1.5);
+    // Integral action makes it worse, which is the point of the second step.
+    const P2: Record<string, unknown> = { kp: '1.2', kd: '1.4', ki: '0.4' };
+    const S2 = spec.init(P2, c);
+    for (let i = 0; i < 400; i++) spec.step!(S2, 1 / 60, P2, c);
+    expect((S2.peak / 0.3) * 100, 'integral windup must increase the undershoot').toBeGreaterThan(measured * 2);
   });
 
   it('the drone guide numbers hold, including the gain limit', () => {

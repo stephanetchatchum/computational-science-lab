@@ -64,6 +64,27 @@ def test_a_straight_line_is_singular():
     assert layout_condition(LINE, target=np.array([0.0, 0.0, -2000.0])) > 1e6
 `;
 
+const SUB_T3 = `import numpy as np
+from src.geometry import design_matrix
+
+def test_condition_number_is_the_singular_value_ratio():
+    A = design_matrix(layout="spread")
+    sv = np.linalg.svd(A, compute_uv=False)
+    assert abs(np.linalg.cond(A) - sv[0] / sv[-1]) < 1e-9
+
+def test_normal_equations_square_the_condition_number():
+    A = design_matrix(layout="spread")
+    assert abs(np.linalg.cond(A.T @ A) - np.linalg.cond(A) ** 2) / np.linalg.cond(A) ** 2 < 1e-6
+
+def test_svd_solve_matches_lstsq():
+    A = design_matrix(layout="collinear")
+    b = np.array([1.0, 2.0, 3.0, 4.0])[: A.shape[0]]
+    U, S, Vt = np.linalg.svd(A, full_matrices=False)
+    keep = S > 1e-10 * S[0]
+    x = Vt[keep].T @ ((U[:, keep].T @ b) / S[keep])
+    assert np.allclose(x, np.linalg.lstsq(A, b, rcond=None)[0], atol=1e-8)
+`;
+
 export const SUB_GUIDE: Guide = {
   slug: 'find-the-submarine',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'pyvista'],
@@ -72,6 +93,7 @@ export const SUB_GUIDE: Guide = {
     ['src/scene.py', 'the ocean, the sea floor and the hydrophones'],
     ['src/linalg.py', 'Gaussian elimination and LU, written by hand'],
     ['src/sonar.py', 'arrival times, locating, and the conditioning of a layout'],
+    ['src/svd.py', 'the singular value decomposition and what it says about the layout'],
     ['src/noise.py', 'timing error, and what it does to the fix'],
     ['src/track.py', 'following a moving target over time'],
     ['src/main.py', 'watch the hunt'],
@@ -79,6 +101,7 @@ export const SUB_GUIDE: Guide = {
     ['figures/', 'the conditioning study'],
   ],
   words: [
+    ['Singular values', 'the stretch factors of a matrix; their ratio is the condition number, and the smallest one names the direction you cannot see'],
     ['Hydrophone', 'a microphone on the sea floor'],
     ['Trilateration', 'working out a position from distances to several known points'],
     ['Condition number', 'how much a system multiplies the error already in your data'],
@@ -172,6 +195,19 @@ export const SUB_GUIDE: Guide = {
       'python -m src.noise',
       'A straight line on log-log axes. Ten times the condition number, roughly ten times the error.',
       'Save this figure. It is the most transferable thing in the project: the same rule governs every inverse problem you will meet, including the CT scanner and the earthquake locator.',
+    ),
+    S(
+      'Look inside the matrix with the SVD',
+      'The condition number told you the layout was bad. The singular values tell you which direction is bad, and that is the thing you can act on.',
+      [
+        'Compute the singular value decomposition of your geometry matrix and print the singular values for the good and the bad layout.',
+        'Confirm two identities on your own matrices: the 2-norm condition number is the largest singular value divided by the smallest, and solving through the normal equations squares it.',
+        'Plot the right singular vector belonging to the smallest singular value on top of your map: that direction is the one your hydrophones cannot see.',
+      ],
+      'python -m src.svd',
+      'Your sensor map with an arrow along the badly determined direction, next to the bar chart of singular values.',
+      'VERIFIED by construction: cond2(A) equals sigma_max over sigma_min exactly, and cond2(A^T A) equals cond2(A) squared. So a layout with a condition number of 1,000 becomes 1,000,000 the moment you form the normal equations, which is why least squares is solved by QR or SVD and not by A^T A.',
+      SUB_T3,
     ),
     S(
       'Rescue the bad geometry',
@@ -412,6 +448,26 @@ def test_strain_energy_equals_half_the_work():
     assert np.isclose(work, energy, rtol=1e-9)
 `;
 
+const BRIDGE_T3 = `import numpy as np
+from src.modes import natural_frequencies, impulse_response
+
+def test_parseval_holds():
+    x = impulse_response(seconds=30.0, fs=200.0)
+    X = np.fft.rfft(x)
+    time_energy = np.sum(x ** 2)
+    freq_energy = (np.abs(X[0]) ** 2 + np.abs(X[-1]) ** 2 + 2 * np.sum(np.abs(X[1:-1]) ** 2)) / len(x)
+    assert abs(time_energy - freq_energy) / time_energy < 1e-12
+
+def test_spectrum_peaks_match_the_eigenvalues():
+    fs, seconds = 200.0, 30.0
+    x = impulse_response(seconds=seconds, fs=fs)
+    f = np.fft.rfftfreq(len(x), 1 / fs)
+    mag = np.abs(np.fft.rfft(x))
+    peaks = sorted(f[np.argsort(mag)[-3:]])
+    for measured, computed in zip(peaks, natural_frequencies()[:3]):
+        assert abs(measured - computed) < 2 / seconds        # within two bins of 1/T
+`;
+
 export const BRIDGE_GUIDE: Guide = {
   slug: 'build-a-bridge',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'pyvista'],
@@ -422,12 +478,15 @@ export const BRIDGE_GUIDE: Guide = {
     ['src/stress.py', 'utilisation against yield, and buckling'],
     ['src/traffic.py', 'trucks crossing, and the force envelope'],
     ['src/modes.py', 'natural frequencies, mode shapes and resonance'],
+    ['src/fft.py', 'the measured spectrum, and Parseval as a check'],
+    ['src/compare_ansys.py', 'your results against the commercial solver, in one table'],
     ['src/redesign.py', 'which change buys the most per kilogram'],
     ['src/viewer.py', '3D bridge with live deflection'],
     ['src/main.py', 'watch it load'],
     ['tests/test_bridge.py', 'the checks'],
   ],
   words: [
+    ['FFT', 'the fast Fourier transform: turns a record of something moving into the frequencies it moved at'],
     ['Stiffness matrix', 'the matrix turning displacements into forces for the whole structure'],
     ['Assembly', 'adding each member small matrix into the right places in the big one'],
     ['Utilisation', 'stress divided by allowable stress; above 1 means failure'],
@@ -519,6 +578,31 @@ export const BRIDGE_GUIDE: Guide = {
       'python -m src.modes',
       'A response curve with sharp peaks at your computed natural frequencies, and a bridge visibly twisting itself apart at the worst one.',
       'The amplitude at resonance is set almost entirely by damping. That is why real bridges have dampers bolted to them, and why Tacoma had almost none.',
+    ),
+    S(
+      'Find the same frequencies again, from the signal alone',
+      'You computed the natural frequencies from the matrix. Now measure them the way an engineer on site does, from a record of the bridge moving.',
+      [
+        'Hit the bridge once, record one point vertically for thirty seconds, and write that out as a time series.',
+        'Take the FFT of the record, plot amplitude against frequency, and read off the peaks.',
+        'Compare each measured peak with the eigenvalue you computed earlier and report the difference as a percentage.',
+      ],
+      'python -m src.fft',
+      'A spectrum whose peaks sit on top of the natural frequencies you computed from the stiffness matrix.',
+      'VERIFIED by construction: sampling for T seconds gives a frequency resolution of exactly 1/T, so a thirty-second record resolves 0.0333 Hz, and sampling at 200 Hz can only represent frequencies below 100 Hz. Check Parseval too: the sum of squares in time equals the sum of squares in frequency divided by N, to machine precision.',
+      BRIDGE_T3,
+    ),
+    S(
+      'Check yourself against Ansys',
+      'Your solver agrees with your hand calculations. The next question is whether it agrees with the software an engineering office would have used, and that is a different test.',
+      [
+        'Install Ansys Student and rebuild the same truss in Mechanical: same geometry, same material, same supports, same loads.',
+        'Compare member forces, the largest displacement and the first three natural frequencies against your own solver, and tabulate the differences as percentages.',
+        'Explain every difference above a percent. Element formulation, self-weight and how the supports are modelled are the usual three culprits.',
+      ],
+      'python -m src.compare_ansys',
+      'A side-by-side table of your results and Ansys results, with the differences in a third column.',
+      'VERIFIED from the Ansys student licence terms: it is free for a year and limited to 128,000 nodes or elements for structural models, which is far more than this truss needs. Do this after your own solver works, never instead of writing it. The skill being built is reconciling two independent implementations, which is what verification means in industry.',
     ),
     S(
       'Redesign it, and write it up',

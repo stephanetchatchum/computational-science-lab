@@ -54,6 +54,13 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid }: { n: nu
       {s.run && <div className="block"><div className="lbl run">Run this</div><CodeBlock code={s.run} kind="cmd" /></div>}
       {s.see && <div className="block"><div className="lbl see">You should see</div><div className="see"><Md text={s.see} /></div></div>}
       {s.hint && <div className="block">{a === 'full' ? <div className="hint"><Md text={s.hint} /></div> : <Reveal label="Show hint" prompt="Stuck on this step?"><div className="hint"><Md text={s.hint} /></div></Reveal>}</div>}
+      {n === total - 1 && <p className="notice" style={{ margin: '10px 0 0' }}>
+        This write-up is the artefact that outlives the project. Put it in the repository as <code>REPORT.md</code>,
+        in the standard six sections: problem, model and assumptions, verification, validation, results with
+        uncertainty, limits. <Link to="/report">The report template</Link> says what goes in each and what is
+        usually got wrong. Write it before starting the next project, while you still remember which tolerance
+        you chose and why.
+      </p>}
       <div className="step-actions">
         <button className="btn ghost" onClick={onPrev} disabled={n === 0}>← Back</button>
         <span className="spacer" />

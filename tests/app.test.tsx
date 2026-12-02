@@ -17,7 +17,7 @@ describe('application shell', () => {
   const routes: [string, RegExp][] = [
     ['#/curriculum', /^Curriculum$/], ['#/lab', /^Concept lab$/], ['#/review', /^Review$/], ['#/journal', /Scientific journal/],
     ['#/setup', /Setup: do this once/], ['#/roadmaps', /^Roadmaps$/], ['#/capstone', /^Capstone$/], ['#/audit', /Scientific audit/],
-    ['#/settings', /Settings & account/], ['#/about', /How this app teaches/], ['#/nope', /does not exist/],
+    ['#/report', /^The report template$/], ['#/settings', /Settings & account/], ['#/about', /How this app teaches/], ['#/nope', /does not exist/],
   ];
   for (const [hash, heading] of routes) {
     it(`renders ${hash}`, async () => {

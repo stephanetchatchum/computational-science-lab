@@ -15,8 +15,10 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     0: { widget: 'glideslope', caption: 'The scene you are about to build, and the three numbers it lives by: stall speed, glide ratio, and the sink rate on a 3-degree slope.', lead: true },
     1: { widget: 'glideslope', caption: 'Check your paper answers here: 2200 kg on a 16 m² wing at C_L 1.6 stalls at 37.10 m/s, and 70 m/s on a 3-degree slope sinks at 3.664 m/s.' },
     4: { widget: 'landlearn', caption: 'What a bad controller looks like: it reaches the runway and arrives at nine metres a second downward. That number is what everything after this optimises.', lead: true },
-    6: { widget: 'landlearn', caption: 'The loop you are writing. Keep the best few, copy them with small changes, repeat. Watch the red dots turn green somewhere around generation thirty.', lead: true },
-    7: { widget: 'mcconverge', caption: 'Why a thousand approaches and not ten: the uncertainty in your survival rate falls as one over the square root of the number you fly.' },
+    6: { widget: 'pidtune', caption: 'Proportional alone sits below the slope, the derivative term damps it, the integral term finally lands it on the slope. Build the three terms in that order.', lead: true },
+    7: { widget: 'pidtune', caption: 'Wind the gain up and watch the aircraft porpoise. Every controller has a gain that destroys what it is controlling, and this is how you find yours.', lead: true },
+    8: { widget: 'landlearn', caption: 'The loop you are writing. Keep the best few, copy them with small changes, repeat. Watch the red dots turn green somewhere around generation thirty.', lead: true },
+    9: { widget: 'mcconverge', caption: 'Why a thousand approaches and not ten: the uncertainty in your survival rate falls as one over the square root of the number you fly.' },
   },
   n0p2: {
     0: { widget: 'gripcircle', caption: 'The whole project in one picture. The circle is everything the tyres can do; the arrow is what you are asking for.', lead: true },
@@ -51,6 +53,7 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     0: { widget: 'sonargeom', caption: 'The whole project in one picture. Four hydrophones, one submarine, and a timing error that turns into a position error.', lead: true },
     5: { widget: 'sonargeom', caption: 'Slide the hydrophones into a line and watch the condition number go to infinity. The solver will still give you an answer, and it will be hundreds of kilometres out.', lead: true },
     6: { widget: 'sonargeom', caption: 'Now move between the two extremes and watch the error ring grow. Ten times the condition number, roughly ten times the error.' },
+    7: { widget: 'sonargeom', caption: 'The condition number this widget prints is exactly the ratio of the largest singular value to the smallest. The SVD step is where you prove that on your own matrix.', lead: true },
   },
   n2p2: {
     1: { widget: 'attenuation', caption: 'The exact case your Monte Carlo has to reproduce first: with absorption only, the dose behind the wall falls as exp(-mu x).', lead: true },
@@ -60,6 +63,7 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
   n2p3: {
     5: { widget: 'resonance', caption: 'The frequencies you just computed are where this curve peaks. That is what a natural frequency means in practice.', lead: true },
     6: { widget: 'resonance', caption: 'Drag the damping down toward 0.002 and watch the peak go through the roof. Tacoma had almost none, and that is the whole story.', lead: true },
+    7: { widget: 'resonance', caption: 'This curve is what your FFT has to rediscover from a thirty-second record of the bridge moving, with no matrix in sight.', lead: true },
   },
   n2p4: {
     2: { widget: 'coverage', caption: 'The map your Dijkstra will produce: the area each station can actually reach in eight minutes, and the dark gaps between them.', lead: true },
@@ -133,6 +137,10 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     0: { widget: 'dronescan', caption: 'The view the model will actually get. Raise the altitude for width, lower it for detail, and watch what each pixel covers on the ground.', lead: true },
     8: { widget: 'dronescan', caption: 'Diseased plants turn blue when the model catches them. How many it catches depends on millimetres per pixel, not on your test-set score.' },
     9: { widget: 'dronescan', caption: 'The battery counter is the constraint that makes this a search problem. Flying higher covers more ground and finds fewer of them.', lead: true },
+  },
+  n5p5: {
+    5: { widget: 'rootlocus', caption: 'Raise the gain and watch two closed-loop poles walk right across the imaginary axis. Left of it the booster settles; right of it every correction is bigger than the last.', lead: true },
+    6: { widget: 'rootlocus', caption: 'Gain margin read off the same picture: the factor you could multiply your gain by before the poles reach the axis, in decibels.' },
   },
   n5p7: {
     0: { widget: 'grassgraze', caption: 'The rangeland you are about to model, with grass as colour on the ground and a herd standing on it. Everything after this is one equation per cell.', lead: true },

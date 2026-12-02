@@ -437,7 +437,7 @@ VIZ.stepsize = {
   ...STEP,
   title: 'The step size that is too small',
   eq: "f'(x) ≈ [f(x+h) − f(x)] / h   against   [f(x+h) − f(x−h)] / 2h",
-  note: 'Too big a step and the formula is wrong. Too small and floating point cancellation takes over. The V is real and you will meet it again. Verified: the forward difference is best near h = 1e−8, the central one near h = 1e−5.',
+  note: 'Too big a step and the formula is wrong, because the Taylor terms you threw away grow with h: that is truncation error, and it is the right-hand slope. Too small and floating point cancellation takes over: that is the left-hand slope. The V is real and you will meet it again. Verified: the forward difference is best near h = 1e−8, the central one near h = 1e−5.',
   h: 310,
   init() { return {}; },
   draw(c: VizCtx, S: any) {
@@ -653,4 +653,80 @@ VIZ.aimlearn = {
   },
 };
 
-export const CONCEPTS_01 = ['glideslope', 'landlearn', 'gripcircle', 'tyretemp', 'mcconverge', 'terrainfly', 'dropcurve', 'orbitshell', 'stepsize', 'flock3d', 'aimlearn'] as const;
+/* ==================================================================== n0p1 · PID */
+
+/** Overshoot of a second-order step response. Verified: 16.30% at z = 0.5, 4.33% at 0.707, 1.52% at 0.8. */
+export const overshootFor = (z: number) => (z >= 1 ? 0 : Math.exp((-Math.PI * z) / Math.sqrt(1 - z * z)));
+/** Damping ratio of h'' + Kd h' + Kp h = 0, which is what P and D alone give you. */
+export const dampingFrom = (kp: number, kd: number) => kd / (2 * Math.sqrt(Math.max(kp, 1e-9)));
+
+/** The 3-degree glideslope the aircraft is trying to sit on, in scene units. */
+const slope = (x: number) => 0.46 - 0.15 * (x + 1.5);
+
+VIZ.pidtune = {
+  ...STEP,
+  title: 'P, then PD, then PID',
+  eq: "h'' = pitch,  pitch → Kp·e + Kd·ė + Ki·∫e  through a 0.12 s actuator;  overshoot = exp(−πζ/√(1−ζ²))",
+  note: 'Proportional alone leaves the aircraft sitting off the slope. The derivative term damps the overshoot. The integral term removes what is left, and too much of it is what makes the aircraft porpoise. The grey line is the glideslope; the blue trail is where the aircraft actually went. With Ki at zero the measured overshoot matches the formula to within a point, and the small excess is the actuator lag. Add integral action and the undershoot grows well past it: that is integral windup, and it is why the integral term is the one that porpoises an aircraft. Drag to turn.',
+  h: 360,
+  autoplay: true,
+  resetOnParam: true,
+  params: [
+    { k: 'kp', label: 'Kp (proportional)', min: 0.1, max: 4, val: 1.2, step: 0.1 },
+    { k: 'kd', label: 'Kd (derivative)', min: 0, max: 4, val: 1.4, step: 0.1 },
+    { k: 'ki', label: 'Ki (integral)', min: 0, max: 3, val: 0, step: 0.1 },
+  ],
+  init(_P: any, c: VizCtx) {
+    return {
+      ...start3d(c, { dist: fit(1.15), pitch: 0.4, yaw: 0.54, target: [0, 0, 0.22] }),
+      x: -1.5, h: 0.3, hd: 0, pitch: 0, I: 0, t: 0,
+      trail: [] as V3[], peak: 0, settled: -1,
+    };
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number, P: any) {
+    const kp = Number(P.kp) || 1, kd = Number(P.kd) || 0, ki = Number(P.ki) || 0;
+    const h = Math.min(dt, 0.03);
+    // e is the height error: negative h means below the slope.
+    const e = -S.h;
+    S.I = clamp(S.I + e * h, -3, 3);
+    const u = kp * e + kd * -S.hd + ki * S.I;
+    S.pitch += ((u - S.pitch) / 0.12) * h;         // actuator lag, which is what lets high Kp oscillate
+    S.hd += S.pitch * h;
+    S.h += S.hd * h;
+    S.x += 0.34 * h;
+    S.t += h;
+    if (S.t > 0.3) S.peak = Math.max(S.peak, -S.h);  // overshoot below the slope, after the first move
+    if (S.settled < 0 && S.t > 0.5 && Math.abs(S.h) < 0.015 && Math.abs(S.hd) < 0.03) S.settled = S.t;
+    S.trail.push([S.x, 0, slope(S.x) + S.h] as V3);
+    if (S.trail.length > 420) S.trail.shift();
+    if (S.x > 1.5 || Math.abs(S.h) > 1.4) Object.assign(S, (VIZ.pidtune as any).init(P, S.scene.c));
+  },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    s.floor(1.3, 9);
+    // The glideslope itself, descending to the runway it ends on.
+    s.seg([-1.5, 0, slope(-1.5)], [1.5, 0, slope(1.5)], 'rgba(170,185,205,.55)', 2);
+    s.seg([1.1, -0.12, 0], [1.5, -0.12, 0], '#3fb950', 3);
+    s.seg([1.1, 0.12, 0], [1.5, 0.12, 0], '#3fb950', 3);
+    if (S.trail.length > 1) s.line(S.trail, '#58a6ff', 2);
+    const pos: V3 = [S.x, 0, slope(S.x) + S.h];
+    s.seg([S.x, 0, slope(S.x)], pos, Math.abs(S.h) > 0.06 ? 'rgba(248,81,73,.5)' : 'rgba(63,185,80,.5)', 2);
+    s.dot(pos, 6, Math.abs(S.h) > 0.06 ? '#f0883e' : '#3fb950', 8);
+    const kp = Number(P.kp) || 1, kd = Number(P.kd) || 0, ki = Number(P.ki) || 0;
+    if (ki > kp * kd) s.txt([0, 0, 0.78], 'Ki > Kp·Kd: unstable without the lag', '#f85149');
+    s.render();
+  },
+  stats(S: any, P: any) {
+    const kp = Number(P.kp) || 1, kd = Number(P.kd) || 0;
+    const z = dampingFrom(kp, kd);
+    return [
+      ['Damping ζ', z.toFixed(2), ''],
+      ['PD formula says', (overshootFor(z) * 100).toFixed(1), '%'],
+      ['Measured', (((S.peak ?? 0) / 0.3) * 100).toFixed(1), '%'],
+      ['Settled at', S.settled > 0 ? S.settled.toFixed(1) : 'not yet', S.settled > 0 ? ' s' : ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
+export const CONCEPTS_01 = ['glideslope', 'landlearn', 'gripcircle', 'tyretemp', 'mcconverge', 'terrainfly', 'dropcurve', 'orbitshell', 'stepsize', 'flock3d', 'aimlearn', 'pidtune'] as const;

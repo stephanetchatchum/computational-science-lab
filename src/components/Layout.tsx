@@ -11,6 +11,7 @@ const NAV: { to: string; label: string; icon: string; end?: boolean }[] = [
   { to: '/', label: 'Today', icon: 'compass', end: true },
   { to: '/setup', label: 'Setup (do this first)', icon: 'wrench' },
   { to: '/core', label: 'Core path', icon: 'target' },
+  { to: '/report', label: 'Report template', icon: 'doc' },
   { to: '/curriculum', label: 'Project Library', icon: 'grid' },
   { to: '/lab', label: 'Concept lab', icon: 'flask' },
   { to: '/review', label: 'Review', icon: 'review' },

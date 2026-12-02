@@ -362,6 +362,7 @@ export const AIR_GUIDE: Guide = {
     ['py/validate.py', 'cavity and Poiseuille validation'],
     ['py/risk.py', 'exposure and the Wells-Riley model'],
     ['py/view.py', '3D volume rendering of the aerosol'],
+    ['src/compare_fluent.py', 'your solver against Fluent, on the benchmark and on the room'],
     ['tests/', 'the checks'],
     ['figures/', 'validation and risk comparison plots'],
   ],
@@ -470,6 +471,18 @@ export const AIR_GUIDE: Guide = {
       'python py/risk.py',
       'A ranked table of layouts with risk reduction and uncertainty.',
       'Keep the cough source identical across runs. Any difference in the source makes the comparison meaningless.',
+    ),
+    S(
+      'Check yourself against Fluent',
+      'Your solver reproduces two exact cases. Now put it next to the commercial code that an engineering consultancy would have run.',
+      [
+        'Install Ansys Student and set up the lid-driven cavity at the same Reynolds number in Fluent, on a mesh of comparable resolution.',
+        'Compare the centreline velocity profiles from both against the published Ghia benchmark, and plot all three on one chart.',
+        'Then run your actual room case in Fluent at steady state and compare the overall flow pattern and the air change rate with your own result.',
+      ],
+      'python -m src.compare_fluent',
+      'Three centreline profiles on one chart: yours, Fluent and the published benchmark.',
+      'VERIFIED from the Ansys student licence terms: the free student licence runs up to one million cells for fluids on four cores, which covers the cavity easily and a coarse version of the room. Where your solver and Fluent disagree, say which one is closer to the benchmark rather than assuming the commercial one is right.',
     ),
     S(
       'Build the 3D volume rendering and write it up',

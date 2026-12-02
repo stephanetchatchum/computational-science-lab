@@ -921,7 +921,91 @@ VIZ.grassgraze = {
   },
 };
 
+/* ==================================================================== n5p5 · root locus */
+
+/**
+ * Roots of a cubic by Durand-Kerner, returned as [re, im] pairs.
+ * Verified against s^3 + 3s^2 + 2s + 6, whose roots are -3 and +/- j*sqrt(2).
+ */
+export function cubicRoots(a: number, b: number, c: number, d: number): [number, number][] {
+  const co = [b / a, c / a, d / a];
+  const f = (re: number, im: number) => {
+    // Horner on s^3 + co0 s^2 + co1 s + co2, in complex arithmetic.
+    let xr = 1, xi = 0;
+    for (const k of co) {
+      const nr = xr * re - xi * im + k;
+      const ni = xr * im + xi * re;
+      xr = nr; xi = ni;
+    }
+    return [xr, xi] as [number, number];
+  };
+  let r: [number, number][] = [[0.4, 0.9], [-0.65, 0.72], [0.25, -1.1]];
+  for (let it = 0; it < 200; it++) {
+    for (let i = 0; i < 3; i++) {
+      const [pr, pi] = f(r[i][0], r[i][1]);
+      let dr = 1, di = 0;
+      for (let j = 0; j < 3; j++) {
+        if (j === i) continue;
+        const ar = r[i][0] - r[j][0], ai = r[i][1] - r[j][1];
+        const nr = dr * ar - di * ai, ni = dr * ai + di * ar;
+        dr = nr; di = ni;
+      }
+      const den = dr * dr + di * di;
+      if (den < 1e-300) continue;
+      r[i] = [r[i][0] - (pr * dr + pi * di) / den, r[i][1] - (pi * dr - pr * di) / den];
+    }
+  }
+  return r.sort((x, y) => x[0] - y[0]);
+}
+
+VIZ.rootlocus = {
+  ...STEP,
+  title: 'Where the gains stop working',
+  eq: 'G(s) = K / [s(s+1)(s+2)];  closed loop s³ + 3s² + 2s + K = 0, unstable for K > 6',
+  note: 'Every closed-loop pole is a root of one polynomial, and the gain moves them. Raise K and watch two of them walk right across the imaginary axis: left of it the booster settles, right of it every correction is bigger than the last. The crossing is exact, not approximate — Routh gives K = 6 and an oscillation at sqrt(2) rad/s.',
+  h: 320,
+  params: [{ k: 'K', label: 'Gain K', min: 0.2, max: 12, val: 2, step: 0.2 }],
+  init() { return {}; },
+  draw(c: VizCtx, S: any, P: any) {
+    c.resize(); c.bg();
+    c.view(-3.4, 1.2, -2.2, 2.2);
+    c.grid(); c.axes('real part', 'imaginary part'); c.ticks();
+    // The locus itself, sampled by sweeping the gain. Drawn as points rather than
+    // joined up, because the three roots swap order along the way and a joined path
+    // would hop between branches.
+    for (let i = 0; i <= 300; i++) {
+      const K = (i / 300) * 14 + 1e-6;
+      for (const [re, im] of cubicRoots(1, 3, 2, K)) c.dot(re, im, 1.1, 'rgba(130,160,190,.55)');
+    }
+    // The imaginary axis, which is the whole question.
+    c.path([[0, -2.2], [0, 2.2]], '#f85149', 1.4);
+    c.dot(0, 1.4142, 3, '#f85149', 6);
+    c.dot(0, -1.4142, 3, '#f85149', 6);
+    // The poles at this gain.
+    const K = Number(P.K) || 2;
+    const rr = cubicRoots(1, 3, 2, K);
+    let worst = -9;
+    for (const [re, im] of rr) {
+      worst = Math.max(worst, re);
+      c.dot(re, im, 5, re > 0 ? '#f85149' : '#3fb950', 10);
+    }
+    S.worst = worst;
+    S.K = K;
+    c.legend([['locus as K grows', 'rgba(120,150,180,.8)'], ['poles at this K', worst > 0 ? '#f85149' : '#3fb950'], ['crossing at ±j√2', '#f85149']]);
+    c.chip(0.1, -1.95, worst > 1e-6 ? 'unstable' : worst > -1e-6 ? 'marginal' : 'stable', worst > 1e-6 ? '#f85149' : worst > -1e-6 ? '#f0883e' : '#3fb950');
+  },
+  stats(S: any) {
+    const K = S.K ?? 2;
+    return [
+      ['Gain K', K.toFixed(1), ''],
+      ['Worst pole', (S.worst ?? 0).toFixed(3), ' real part'],
+      ['Gain margin', K < 6 ? (20 * Math.log10(6 / K)).toFixed(2) : 'none', K < 6 ? ' dB' : ''],
+      ['Margin as a factor', K < 6 ? (6 / K).toFixed(2) : '—', K < 6 ? '×' : ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
 export const CONCEPTS_45 = [
   'shoaling', 'cfl', 'quakewave', 'plume', 'octree', 'merger', 'gradcheck', 'extrapolate',
-  'crowdflow', 'walklearn', 'dronescan', 'grassgraze',
+  'crowdflow', 'walklearn', 'dronescan', 'grassgraze', 'rootlocus',
 ] as const;
