@@ -14,7 +14,7 @@ const S = (
   code: string | null = null,
 ): GuideStep => ({ t, why, do: d, run, see, hint, code });
 
-/* ====================================================== n4p1 Tsunami Early Warning */
+/* ====================================================== n4p1 Beat the Wave */
 const TSU_T1 = `using Test
 include("../src/shallow.jl")
 
@@ -48,7 +48,7 @@ end
 `;
 
 export const TSUNAMI_GUIDE: Guide = {
-  slug: 'tsunami-early-warning',
+  slug: 'beat-the-wave',
   pip: ['numpy', 'pyvista', 'pytest'],
   files: [
     ['src/shallow.jl', 'the shallow-water solver in Julia'],
@@ -68,6 +68,19 @@ export const TSUNAMI_GUIDE: Guide = {
     ['Run-up', 'how far up the land the water reaches'],
   ],
   steps: [
+    S(
+      'Put the ocean on screen',
+      'Draw the basin and the coasts before any equations. You need to see the distances the wave has to cover and the towns waiting at the end of them.',
+      [
+        'Make the files above, then open **py/view.py**.',
+        'Load bathymetry, or generate a basin with a shelf, and draw the sea floor in 3D with PyVista.',
+        'Mark four or five coastal towns on it, and put a marker where the quake will be.',
+        'Run the viewer and orbit it until you can see the whole basin.',
+      ],
+      'python py/view.py',
+      'A 3D ocean basin you can orbit, with the sea floor shaded by depth and the towns marked. Nothing is moving yet.',
+      'Exaggerate the vertical scale and label the factor on screen. At true scale the entire ocean looks like a flat sheet of paper.',
+    ),
     S(
       'Set up Julia and write the checks',
       'Julia is new to you, so start with a test file rather than a solver. It teaches the syntax on something small.',
@@ -192,9 +205,9 @@ export const TSUNAMI_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n4p2 Earthquake Early Warning */
+/* ====================================================== n4p2 How Many Seconds Can You Buy */
 export const QUAKE_GUIDE: Guide = {
-  slug: 'earthquake-early-warning',
+  slug: 'how-many-seconds',
   pip: ['numpy', 'scipy', 'pyvista', 'pytest'],
   files: [
     ['src/wave.jl', 'the 3D wave solver (Julia) or wave.cpp if you prefer C++'],
@@ -214,6 +227,19 @@ export const QUAKE_GUIDE: Guide = {
     ['First arrival', 'the moment a station first detects the wave; the input to the inversion'],
   ],
   steps: [
+    S(
+      'Put the ground and the stations on screen',
+      'Before the wave equation, look at the geometry. Which stations are near the quake and which city is behind them is the entire warning problem.',
+      [
+        'Make the files above, then open **py/view.py**.',
+        'Draw a block of ground in 3D with PyVista, with seven seismic stations on the surface and a city marked further out.',
+        'Put a marker at the hypocentre, below the surface.',
+        'Run the viewer and check the city really is behind the near stations.',
+      ],
+      'python py/view.py',
+      'A 3D block with stations on top, a city at one edge, and a quake marker buried below. Nothing has happened yet.',
+      'Put at least two stations close to the quake and the city far from it. That arrangement is what makes a warning possible at all.',
+    ),
     S(
       'Write the checks for travel time and dispersion',
       'A wave in a uniform medium must arrive exactly when distance divided by speed says it will. That is the test everything rests on.',
@@ -325,9 +351,9 @@ export const QUAKE_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n4p3 Airborne Disease in a Clinic */
+/* ====================================================== n4p3 Clear the Air */
 export const AIR_GUIDE: Guide = {
-  slug: 'clinic-airflow',
+  slug: 'clear-the-air',
   pip: ['numpy', 'scipy', 'pyvista', 'pytest'],
   files: [
     ['src/fluid.cpp', 'the Stable Fluids solver (C++)'],
@@ -347,6 +373,19 @@ export const AIR_GUIDE: Guide = {
     ['Wells-Riley', 'the standard model linking inhaled infectious dose to infection probability'],
   ],
   steps: [
+    S(
+      'Put the waiting room on screen',
+      'Draw the room and the people before any fluid dynamics. Where the door and the windows are is the thing you will be changing.',
+      [
+        'Make the files above, then open **py/view.py**.',
+        'Draw the room in 3D: walls, a door, two windows, and four seated occupants.',
+        'Mark one of them as the person who is coughing.',
+        'Run the viewer and look at where the windows are relative to that person.',
+      ],
+      'python py/view.py',
+      'A 3D waiting room you can orbit, with four people in it and one of them marked. No air is moving yet.',
+      'Keep the geometry to boxes. Every extra surface costs you in the solver and nothing here needs a realistic clinic.',
+    ),
     S(
       'Write the divergence check first',
       'Incompressibility is the one property you can test exactly, and it catches almost every bug in the solver.',
@@ -459,9 +498,9 @@ export const AIR_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n4p4 Heart Arrhythmia */
+/* ====================================================== n4p4 Restart the Heart */
 export const HEART_GUIDE: Guide = {
-  slug: 'heart-arrhythmia',
+  slug: 'restart-the-heart',
   pip: ['numpy', 'scipy', 'pyvista', 'pytest'],
   files: [
     ['src/cell.jl', 'the cell model: FitzHugh-Nagumo, then Aliev-Panfilov'],
@@ -480,6 +519,19 @@ export const HEART_GUIDE: Guide = {
     ['Defibrillation', 'a shock that excites everything at once so the spiral has nowhere to go'],
   ],
   steps: [
+    S(
+      'Put the heart on screen',
+      'Draw the tissue and watch a single wave cross it. That is a heartbeat, and everything after this is what happens when it goes wrong.',
+      [
+        'Make the files above, then open **py/view.py**.',
+        'Draw a sheet of tissue in 3D with PyVista, coloured by voltage.',
+        'Stimulate one edge by hand and watch a single wave sweep across and die out at the far side.',
+        'Run the viewer and watch that wave several times before moving on.',
+      ],
+      'python py/view.py',
+      'A 3D sheet with one wave crossing it and vanishing. That is what a normal beat looks like, and it is the thing you are about to break.',
+      'Keep this single-wave case. Putting it beside the spiral later is what makes the spiral mean something.',
+    ),
     S(
       'Write the checks for conduction and threshold',
       'Two properties with known behaviour: a wave travels at a speed proportional to the square root of the diffusion coefficient, and a weak stimulus produces nothing at all.',
@@ -592,9 +644,9 @@ export const HEART_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n4p5 Wildfire Commander */
+/* ====================================================== n4p5 Fire Chief */
 export const FIRE_GUIDE: Guide = {
-  slug: 'wildfire-commander',
+  slug: 'fire-chief',
   pip: ['numpy', 'scipy', 'rasterio', 'pyvista', 'pytest'],
   files: [
     ['src/__init__.py', 'empty file'],
@@ -614,6 +666,19 @@ export const FIRE_GUIDE: Guide = {
     ['Firebreak', 'a cleared strip that fire cannot cross'],
   ],
   steps: [
+    S(
+      'Put the valley on screen',
+      'Draw the terrain, the fuel and the town before any fire. Where the slope and the wind point is what decides everything that follows.',
+      [
+        'Make the files above, then open **src/viewer.py**.',
+        'Load elevation and draw it in 3D, coloured by fuel type, with a town marked at one end of the valley.',
+        'Draw a wind arrow, and mark where the fire will start.',
+        'Open **src/main.py**, import the scene, and run it.',
+      ],
+      'python -m src.main',
+      'A 3D valley with a town in it, fuel shaded across the slopes, and a wind arrow pointing straight at the town.',
+      'Put the town uphill and downwind. That is the arrangement that makes the decision in step 6 difficult rather than obvious.',
+    ),
     S(
       'Write the checks for spread geometry',
       'A deterministic case with a known answer, before any randomness enters.',
@@ -713,9 +778,9 @@ export const FIRE_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n4p6 Groundwater Contamination */
+/* ====================================================== n4p6 Poison in the Well */
 export const GW_GUIDE: Guide = {
-  slug: 'groundwater-contamination',
+  slug: 'poison-in-the-well',
   pip: ['numpy', 'scipy', 'pyvista', 'pytest'],
   files: [
     ['src/__init__.py', 'empty file'],
@@ -735,6 +800,19 @@ export const GW_GUIDE: Guide = {
     ['Retardation', 'a contaminant moving slower than the water because it sticks to the solid'],
   ],
   steps: [
+    S(
+      'Put the aquifer on screen',
+      'Draw the ground, the source and the wells before any transport. The distance between them is the number the whole project is about.',
+      [
+        'Make the files above, then open **src/viewer.py**.',
+        'Draw a block of aquifer in 3D with PyVista, cut open so you can see inside.',
+        'Mark the contamination source at one end and three village wells downgradient.',
+        'Open **src/main.py**, import the scene, and run it.',
+      ],
+      'python -m src.main',
+      'A 3D block of ground, cut open, with a source and three wells marked and the distance between them visible.',
+      'Put the wells at different distances. The arrival times you compute later will differ by years, and that spread is the result.',
+    ),
     S(
       'Write the checks against two analytic solutions',
       'Groundwater has two classic exact solutions, and both are available to you as tests.',

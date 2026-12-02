@@ -92,20 +92,20 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
 
   /* ---------------------------------------------------------------- stage 4 */
   n4p1: {
-    0: { widget: 'shoaling', caption: 'The two facts this project rests on: the wave is fast and flat in deep water, slow and tall at the coast, both from c = √(gh).', lead: true },
-    3: { widget: 'cfl', caption: 'The limit, demonstrated. Below it the wave propagates; a few percent above it the solution is unbounded within a few dozen steps.', lead: true },
-    5: { widget: 'shoaling', caption: 'Read the deep-water speed in km/h and the crossing time for 1700 km. Those are the numbers your arrival times must be near.' },
-    6: { widget: 'shoaling', caption: 'Change the shelf depth and watch the height gain: that is Green’s law, which your measured exponent should be close to.' },
+    1: { widget: 'shoaling', caption: 'The two facts this project rests on: the wave is fast and flat in deep water, slow and tall at the coast, both from c = √(gh).', lead: true },
+    4: { widget: 'cfl', caption: 'The limit, demonstrated. Below it the wave propagates; a few percent above it the solution is unbounded within a few dozen steps.', lead: true },
+    6: { widget: 'shoaling', caption: 'Read the deep-water speed in km/h and the crossing time for 1700 km. Those are the numbers your arrival times must be near.' },
+    7: { widget: 'shoaling', caption: 'Change the shelf depth and watch the height gain: that is Green’s law, which your measured exponent should be close to.' },
   },
   n4p2: {
-    0: { widget: 'quakewave', caption: 'Two rings, one quake. The gap between them passing a city is the warning that city gets, and it is the whole product of this project.', lead: true },
-    4: { widget: 'quakewave', caption: 'Stations light up as the fast wave reaches them. Your inversion has only those arrival times to work from.' },
-    6: { widget: 'quakewave', caption: 'Move the speed ratio and watch the warning time change. Near the epicentre it goes to zero: that is the blind zone.' },
+    1: { widget: 'quakewave', caption: 'Two rings, one quake. The gap between them passing a city is the warning that city gets, and it is the whole product of this project.', lead: true },
+    5: { widget: 'quakewave', caption: 'Stations light up as the fast wave reaches them. Your inversion has only those arrival times to work from.' },
+    7: { widget: 'quakewave', caption: 'Move the speed ratio and watch the warning time change. Near the epicentre it goes to zero: that is the blind zone.' },
   },
   n4p3: {
-    4: { widget: 'plume', caption: 'Buoyancy and a draught, fighting over where the aerosol goes. Open the window and the plume leaves the room instead of filling it.', lead: true },
-    5: { widget: 'plume', caption: 'The exposure numbers are sums over each person, which is exactly what your Wells-Riley step needs as its input.' },
-    6: { widget: 'plume', caption: 'Compare layouts by changing one thing at a time, with the same source. That discipline is what makes the ranking defensible.' },
+    5: { widget: 'plume', caption: 'Buoyancy and a draught, fighting over where the aerosol goes. Open the window and the plume leaves the room instead of filling it.', lead: true },
+    6: { widget: 'plume', caption: 'The exposure numbers are sums over each person, which is exactly what your Wells-Riley step needs as its input.' },
+    7: { widget: 'plume', caption: 'Compare layouts by changing one thing at a time, with the same source. That discipline is what makes the ranking defensible.' },
   },
 
   /* ---------------------------------------------------------------- stage 5 */

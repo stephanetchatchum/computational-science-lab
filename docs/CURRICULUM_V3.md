@@ -30,12 +30,12 @@ groundwater transport.
 | n3p2 | Landing on a Comet | 3 | new |
 | n3p3 | Cholera: Stop It Before It Reaches the Town | 3 | s3p3 |
 | n3p4 | The Drug Is Losing | 3 | s3p4 (nonlinear dynamics) |
-| n4p1 | Tsunami Early Warning | 4 PDEs | s5p6 |
-| n4p2 | Earthquake Early Warning | 4 | s4p6 |
-| n4p3 | Airborne Disease in a Clinic | 4 | new (fluids with a use) |
-| n4p4 | Heart Arrhythmia | 4 | s4p7 |
-| n4p5 | Wildfire Commander | 4 | new |
-| n4p6 | Groundwater Contamination | 4 | s4p1, s4p2 |
+| n4p1 | Beat the Wave | 4 PDEs | s5p6 |
+| n4p2 | How Many Seconds Can You Buy? | 4 | s4p6 |
+| n4p3 | Clear the Air | 4 | new (fluids with a use) |
+| n4p4 | Restart the Heart | 4 | s4p7 |
+| n4p5 | Fire Chief | 4 | new |
+| n4p6 | Poison in the Well | 4 | s4p1, s4p2 |
 | n5p1 | Galaxy Collision | 5 HPC + ML | s5p1, s5p3 |
 | n5p2 | Drug Docking (malaria, TB) | 5 | new |
 | n5p3 | Neural Surrogate for Early Warning | 5 | s5p4 |

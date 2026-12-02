@@ -9,7 +9,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
   /* ============================================================ STAGE 4 - PDEs and Complex Systems */
   {
     id: 'n4p1',
-    title: 'Tsunami Early Warning: Racing the Wave',
+    title: 'Beat the Wave',
     stage: 4,
     domain: 'Geophysics',
     difficulty: 'Advanced',
@@ -35,9 +35,9 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     context:
       'The 2004 Indian Ocean tsunami killed around 230,000 people with no warning system in place. Warning centres in the Pacific and Indian Oceans now run shallow-water models in real time, because the arrival time at each coast is what decides whether an evacuation is possible. The model you build is the same family used operationally.',
     explain:
-      'A tsunami in deep water is less than a metre high and moves at the speed of a jet. It only becomes a wall of water when the sea floor rises and the wave slows and piles up. The equations behind that are the shallow-water equations, and they are your first serious PDE. You solve them on real sea-floor data, and the first thing you discover is that a time step a little too large does not give a slightly wrong answer, it gives infinity, which is the CFL condition teaching you its lesson once.',
+      'A quake has just happened offshore and the wave is already moving at the speed of a jet. In deep water it is less than a metre high and nobody on a boat would notice it; by the time it reaches the shelf it is a wall. You have hours, and you have to say which coasts to evacuate and in what order. The physics is the shallow-water equations, your first serious PDE, and the first thing you learn is that a time step slightly too large does not give a slightly wrong answer, it gives infinity.',
     firstWin:
-      'Early win: your wave crossing a 3D ocean basin and the arrival time at a coast matching the analytic sqrt(g h) estimate.',
+      'Early win: your wave crossing a 3D ocean basin with a countdown running against each coast.',
     problem:
       'Implement the 2D shallow-water equations with a finite volume scheme in Julia. Validate on three cases with known answers: a still lake (nothing should move, to machine precision), a 1D dam break against the analytic solution, and a long wave whose speed must match sqrt(g h). Demonstrate the CFL limit by stepping just above and just below it. Then run on real bathymetry with a seafloor displacement as the initial condition, compute arrival times at several coastal points, and compare with the published arrival times for a historical event. Add shoaling amplification and report maximum run-up. Finish with a 3D animated ocean surface and an arrival-time map.',
     deliverableType: '3D animated ocean (PyVista or Makie) plus a Julia shallow-water solver',
@@ -67,7 +67,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
   },
   {
     id: 'n4p2',
-    title: 'Earthquake Early Warning: Seconds That Matter',
+    title: 'How Many Seconds Can You Buy?',
     stage: 4,
     domain: 'Seismology',
     difficulty: 'Advanced',
@@ -93,9 +93,9 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     context:
       'Japan and Mexico operate earthquake early warning systems that stop trains, open lift doors and halt surgery in the seconds before the strong shaking arrives. The warning works because the fast P wave arrives before the destructive S wave, which gives a system a few seconds to locate the quake and estimate its size. Those seconds come from exactly this computation.',
     explain:
-      'An earthquake sends two waves: a fast one that shakes gently and a slower one that does the damage. If stations near the epicentre detect the first wave, there is time to warn cities further away before the second arrives. You simulate the ground as a 3D elastic medium, watch both waves spread, and then do the inverse problem: given the first arrivals at a handful of stations, where and how big was the quake? Then measure how fast your answer converges as more stations report, because a warning that takes thirty seconds is not a warning.',
+      'The fast wave arrives first and does almost nothing. The slow one does the damage. Everything a warning system is, lives in the gap between them: if stations near the epicentre catch the first wave, a city further out can be told before the second one gets there. You simulate the ground, watch both waves spread, and then invert it, because knowing a quake happened is useless until you know where. Then you measure the only number that matters, which is how many seconds each city actually gets.',
     firstWin:
-      'Early win: a 3D block of ground with your wave spreading through it, and stations lighting up in the right order.',
+      'Early win: a 3D block of ground with the fast wave reaching a station and a clock starting on the city behind it.',
     problem:
       'Implement the 3D elastic (or acoustic as a first step) wave equation with finite differences in Julia or C++. Validate against an analytic point-source solution in a homogeneous medium, and quantify numerical dispersion against grid resolution. Add absorbing boundaries and show that the reflected energy is reduced below a stated threshold. Simulate a quake with a layered velocity structure, record synthetic seismograms at stations, and pick first arrivals automatically. Invert for source location and origin time by least squares, report the error, and measure how the location error shrinks as stations report. Estimate magnitude from amplitude and compare it with the known input. Finish with a 3D volume animation and a warning timeline.',
     deliverableType: '3D wave volume animation plus a solver and a source inversion',
@@ -125,7 +125,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
   },
   {
     id: 'n4p3',
-    title: 'Airborne Disease in a Crowded Clinic',
+    title: 'Clear the Air',
     stage: 4,
     domain: 'Fluid Dynamics and Public Health',
     difficulty: 'Advanced',
@@ -151,9 +151,9 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     context:
       'Tuberculosis transmission in crowded clinic waiting rooms is a documented occupational and patient risk in high-burden countries, and the WHO recommendation is ventilation. Which window, which fan and which seating layout actually works is a computational fluid dynamics question, and infection risk is then estimated with the Wells-Riley model. This is the fluid simulator with a reason to exist.',
     explain:
-      'Someone with TB coughs in a waiting room. The droplets that matter are small enough to float, so where they go is decided by the air, which is decided by the windows, the fans, the door, and the heat of bodies. You build a 3D fluid solver, the Stable Fluids method, and release aerosol from a coughing patient. Then you move the windows and the seats and see whose exposure drops. The last step converts exposure into an infection probability, which is what a health officer actually needs.',
+      'Someone in the corner of a packed waiting room has untreated TB and nobody knows yet. The droplets that matter float, so where they go is decided entirely by the air: the windows, the door, a fan, and the warmth coming off forty bodies. You build the fluid solver, release the cough, and watch it spread. Then you get one change: open a window, move a fan, respace the chairs. You have to work out which one actually helps, and by how much.',
     firstWin:
-      'Early win: a 3D plume of exhaled air rising and bending in the draught from your open window.',
+      'Early win: a 3D plume of exhaled air crossing the room, and the moment you open a window and watch it leave instead.',
     problem:
       'Implement a 3D incompressible fluid solver (Stable Fluids: advect, diffuse, project) with walls, inlets and outlets. Validate on three cases: a lid-driven cavity against published benchmark velocities, Poiseuille flow in a channel against the analytic parabolic profile, and divergence after projection (which must be near zero). Add buoyancy from body heat and an aerosol scalar released by a coughing occupant. Compute per-occupant cumulative exposure, then infection risk with the Wells-Riley model. Compare ventilation layouts (closed, one window, cross-ventilation, a fan, and seat spacing) at equal cost, reporting risk with uncertainty. Finish with a 3D volume rendering.',
     deliverableType: '3D aerosol volume rendering plus a validated fluid solver and a risk model',
@@ -183,7 +183,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
   },
   {
     id: 'n4p4',
-    title: 'Heart Arrhythmia: Spiral Waves and the Shock',
+    title: 'Restart the Heart',
     stage: 4,
     domain: 'Cardiac Biophysics',
     difficulty: 'Advanced',
@@ -209,9 +209,9 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     context:
       'Ventricular fibrillation kills quickly and is caused by electrical waves re-entering the heart muscle instead of sweeping across it once. Cardiac modelling groups simulate exactly these spiral waves to study why they start and how a shock stops them, and the models (FitzHugh-Nagumo at the simple end, Aliev-Panfilov and ten Tusscher at the realistic end) are standard tools in the field.',
     explain:
-      'Heart muscle is an excitable medium: poke it hard enough and a wave of activation sweeps away, then each patch goes dead for a while before it can fire again. That refractory period is what normally stops the wave coming back. But if a wave hits tissue at the wrong moment, it can curl, and a curl becomes a spiral that spins forever, which is an arrhythmia. You build that in 3D, make a spiral on purpose, watch it break into fibrillation, and then deliver a shock and see whether it stops.',
+      'A heartbeat is a wave sweeping across muscle. Hit that muscle at exactly the wrong moment and the wave curls instead of passing, and a curl becomes a spiral that never stops. That is an arrhythmia, and it is what kills people in minutes. You build it in 3D, create the spiral on purpose, push it until it breaks into chaos, and then you get one shock to put everything back. Too weak and nothing changes, badly timed and you make it worse, and finding out exactly when and how hard is the project.',
     firstWin:
-      'Early win: a spiral wave rotating on your 3D heart surface, from a single badly timed stimulus.',
+      'Early win: one badly timed stimulus, and a spiral that will not stop rotating on your 3D heart.',
     problem:
       'Implement a reaction-diffusion model of cardiac excitation (start with FitzHugh-Nagumo, then Aliev-Panfilov) using operator splitting: an implicit or explicit diffusion step plus a pointwise reaction step. Validate: a planar wave travels at a measured conduction velocity that matches the published scaling with diffusion coefficient, and a wave fails to propagate below the threshold. Reproduce the refractory period numerically. Create a spiral wave with the standard S1-S2 protocol and measure its period. Push the parameters until the spiral breaks up into multiple wavelets (fibrillation). Apply a defibrillating stimulus and measure the success rate against shock strength and timing. Finish with a 3D animated heart surface.',
     deliverableType: '3D animated cardiac surface plus a validated reaction-diffusion solver',
@@ -241,7 +241,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
   },
   {
     id: 'n4p5',
-    title: 'Wildfire Commander',
+    title: 'Fire Chief',
     stage: 4,
     domain: 'Wildfire Science',
     difficulty: 'Intermediate',
@@ -267,9 +267,9 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     context:
       'Fire agencies use spread models (FARSITE, FlamMap and the Rothermel model behind them) to place crews, plan firebreaks and order evacuations. Fire seasons are lengthening across the Mediterranean, Australia, California and southern Africa, and the decision of where to cut a break has to be made in hours.',
     explain:
-      'Fire spreads from cell to cell, faster with the wind, faster uphill, faster in dry fuel, and partly at random. That makes it a cellular automaton, and it makes every single fire different, so you never run it once. You run it five hundred times and get a map of burn probability. Then you decide where to cut firebreaks and where to drop water, and the only honest way to compare two plans is to run both over the same five hundred weather draws.',
+      'The fire is eight kilometres from the town and running uphill with the wind behind it. You have three bulldozers and a water-bombing aircraft, and you have to say now where the break goes, knowing every fire burns differently and the one you get is not the one you planned for. So you do not run it once. You run it five hundred times, look at where it goes most often, and then test your plan against the same five hundred fires the no-action plan faced.',
     firstWin:
-      'Early win: fire running up a 3D ridge with the wind, leaving a scar, and stopping at the river.',
+      'Early win: fire running up a 3D ridge with the wind behind it, and your first firebreak failing to stop it.',
     problem:
       'Build a cellular automaton fire model over real terrain with fuel, slope and wind effects on spread probability, calibrated so that spread rate matches published Rothermel rates for a few fuel types. Add spotting (embers starting fires ahead of the front) and diurnal fuel moisture. Run 500-member ensembles to produce burn probability maps and a distribution of final burned area. Then evaluate interventions on the same ensemble: firebreak placement, water drops with a limited number of sorties, and early detection. Report mean area saved with confidence intervals, and identify where a break is worth cutting. Finish with a 3D terrain fire animation.',
     deliverableType: '3D terrain fire animation plus an ensemble intervention study',
@@ -299,7 +299,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
   },
   {
     id: 'n4p6',
-    title: 'Groundwater Contamination: The Plume Under the Village',
+    title: 'Poison in the Well',
     stage: 4,
     domain: 'Hydrology',
     difficulty: 'Advanced',
@@ -325,9 +325,9 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     context:
       'Nitrate from fertiliser and latrines, and arsenic from geology, make well water unsafe for tens of millions of people, and the Bangladesh arsenic crisis is the best known case. Deciding which wells will be affected and when is a groundwater transport problem, and MODFLOW and MT3D solve exactly these equations for regulators.',
     explain:
-      'Water moves slowly through sand and rock, and whatever is dissolved in it moves with it, spreading as it goes. So a leaking pit latrine today is a contaminated well in five years, a few hundred metres away. You build the flow field first from Darcy\'s law, then transport the contaminant on it, and you meet the classic numerical trap: the obvious scheme smears the plume much more than physics does, so you cannot tell your own numerical error from real dispersion until you measure it.',
+      'The contamination is already in the ground. It went in years ago, it is moving at a few metres a year, and the village well is four hundred metres downgradient. Nobody can see it and nobody will know until people start getting sick, so the only way to find out when it arrives is to compute it. You build the flow first, then move the contaminant on it, and you walk straight into the classic trap: the obvious scheme smears the plume far more than the physics does, so your own numerical error looks exactly like real spreading until you measure both.',
     firstWin:
-      'Early win: a 3D block of aquifer with your plume creeping out from the source toward the village well.',
+      'Early win: a 3D block of aquifer with the plume already moving, and a counter showing years until it reaches the well.',
     problem:
       "Solve the steady groundwater flow equation (Darcy plus mass conservation) on a 3D grid with wells as sinks, validated against the analytic Theis or Thiem solution for a pumped well. Then solve advection-dispersion for a contaminant, validated against the 1D analytic Ogata-Banks solution. Quantify numerical dispersion for upwind and higher-order schemes and show it shrinking with grid refinement. Add retardation and decay. Run a scenario: a latrine or dump as a source, village wells as receptors, and report arrival time and peak concentration at each well against the drinking-water limit. Add parameter uncertainty (permeability) by ensemble. Finish with a 3D plume rendering.",
     deliverableType: '3D aquifer plume rendering plus a validated transport model',
