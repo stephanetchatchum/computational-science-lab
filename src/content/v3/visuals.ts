@@ -110,14 +110,32 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
 
   /* ---------------------------------------------------------------- stage 5 */
   n5p1: {
-    2: { widget: 'octree', caption: 'Every green box is a group of stars treated as one mass. Widen the opening angle for fewer boxes, less work and more error.', lead: true },
-    3: { widget: 'octree', caption: 'The force error and the operation count are both measured here against exact summation. That trade-off curve is your result.' },
-    5: { widget: 'merger', caption: 'Tidal tails are not drawn in: they are what the force law does to stars on the far side of each disc.', lead: true },
+    0: { widget: 'merger', caption: 'Two discs on a collision course, which is what step one draws before a single force exists. The tails come later, from the physics.', lead: true },
+    3: { widget: 'octree', caption: 'Every green box is a group of stars treated as one mass. Widen the opening angle for fewer boxes, less work and more error.', lead: true },
+    4: { widget: 'octree', caption: 'The force error and the operation count are both measured here against exact summation. That trade-off curve is your result.' },
+    6: { widget: 'merger', caption: 'Tidal tails are not drawn in: they are what the force law does to stars on the far side of each disc.', lead: true },
+  },
+  n5p2: {
+    0: { widget: 'crowdflow', caption: 'The hall you are about to evacuate, with the floor coloured by people per square metre. Red people are the ones who have stopped moving.', lead: true },
+    3: { widget: 'crowdflow', caption: 'Raise the crowd size and watch walking speed collapse. That curve, measured rather than assumed, is the fundamental diagram this step asks for.' },
+    4: { widget: 'crowdflow', caption: 'Door width is the only lever a planner really has. Change it here and watch the flow per metre and the clearance change together.', lead: true },
+    5: { widget: 'crowdflow', caption: 'Watch the peak density, not the average. The dangerous cells are a metre or two across and they appear long before the hall is empty.' },
   },
   n5p3: {
-    0: { widget: 'gradcheck', caption: 'The gradient check you are about to write, as a picture. The flat bottom is where your analytic gradient must agree to 1e−6.', lead: true },
-    1: { widget: 'gradcheck', caption: 'Too large a step and the difference is a poor approximation; too small and cancellation ruins it. Pick h from the bottom of the V.' },
-    5: { widget: 'extrapolate', caption: 'Inside the shaded training range the surrogate tracks the solver. Outside it the error climbs, which is the study this step asks for.', lead: true },
-    6: { widget: 'extrapolate', caption: 'Narrow the training range and watch the outside error grow. This is the figure that gives your surrogate a stated valid domain.' },
+    0: { widget: 'walklearn', caption: 'The creature, the ground and the joints, before anything has learned anything. Generation one falls over, which is the honest starting point.', lead: true },
+    3: { widget: 'walklearn', caption: 'Hand tuning is this hard: four numbers, and most combinations fall over. Your best hand-tuned distance is the baseline to beat.' },
+    4: { widget: 'gradcheck', caption: 'The gradient check you are about to write, as a picture. The flat bottom of the V is where your analytic gradient must agree to 1e-6.', lead: true },
+    5: { widget: 'walklearn', caption: 'An evolution strategy at work: perturb the whole controller, keep what went further, and the gait improves generation by generation.', lead: true },
+  },
+  n5p4: {
+    0: { widget: 'dronescan', caption: 'The view the model will actually get. Raise the altitude for width, lower it for detail, and watch what each pixel covers on the ground.', lead: true },
+    8: { widget: 'dronescan', caption: 'Diseased plants turn blue when the model catches them. How many it catches depends on millimetres per pixel, not on your test-set score.' },
+    9: { widget: 'dronescan', caption: 'The battery counter is the constraint that makes this a search problem. Flying higher covers more ground and finds fewer of them.', lead: true },
+  },
+  n5p7: {
+    0: { widget: 'grassgraze', caption: 'The rangeland you are about to model, with grass as colour on the ground and a herd standing on it. Everything after this is one equation per cell.', lead: true },
+    2: { widget: 'grassgraze', caption: 'Rain arrives in pulses and the grass answers weeks later. Turn the rainfall down and watch the lag become the difference between green and bare.' },
+    3: { widget: 'grassgraze', caption: 'Raise the herd size and watch the trail stop closing behind them. Cells grazed to the ground regrow at a third of the rate.', lead: true },
+    8: { widget: 'grassgraze', caption: 'One piece of land, a herd that always moves to the greenest cell, and the bare ground that follows. That is the commons problem in one picture.' },
   },
 };

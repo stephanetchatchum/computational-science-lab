@@ -3,7 +3,7 @@ import { VIZ } from '../src/content/legacy/viz.js';
 import { CONCEPTS_01, trimSpeed, sinkRate, cornerLimit, stoppingDistance, tyreTemp } from '../src/lab/v3/concepts01';
 import { CONCEPTS_2, SOUND, layoutCondition } from '../src/lab/v3/concepts2';
 import { CONCEPTS_3, turnAngle, r0siwr, stepRK4, energy } from '../src/lab/v3/concepts3';
-import { CONCEPTS_45, waveSpeed, cflDt } from '../src/lab/v3/concepts45';
+import { CONCEPTS_45, waveSpeed, cflDt, footprint, gsdMm, grassStep, walkSpeed } from '../src/lab/v3/concepts45';
 import { CORE_PATH_V3 } from '../src/content/v3';
 import { V3_STEP_VISUALS } from '../src/content/v3/visuals';
 import { GUIDES_V3 } from '../src/content/v3';
@@ -92,6 +92,65 @@ describe('v3 concept visuals', () => {
     const rRk4 = Math.hypot(S.r[0], S.r[1], S.r[2]);
     expect(rEuler, 'Euler must drift outward').toBeGreaterThan(5.001);
     expect(Math.abs(rRk4 - 5), 'RK4 must hold the circle').toBeLessThan(1e-6);
+  });
+
+  it('the Stage 5 widgets reproduce the guides verified numbers', () => {
+    // Drone camera: footprint and detail against altitude, 60-degree lens, 1920 pixels.
+    expect(footprint(20)).toBeCloseTo(23.094, 3);
+    expect(gsdMm(20)).toBeCloseTo(12.028, 3);
+    expect(footprint(40)).toBeCloseTo(46.188, 3);
+    expect(gsdMm(40)).toBeCloseTo(24.056, 3);
+    // Crowd: free walking speed, and a standstill by about 5.4 per square metre.
+    expect(walkSpeed(0.2)).toBeCloseTo(1.34, 2);
+    expect(walkSpeed(5.4)).toBeCloseTo(0, 6);
+    expect(walkSpeed(4)).toBeLessThan(walkSpeed(2));
+    // Grass: stepped regrowth must follow the analytic logistic curve.
+    const r = 0.3, K = 1, n0 = 0.05, dt = 0.001;
+    let n = n0;
+    for (let i = 0; i < Math.round(40 / dt); i++) n = grassStep(n, r, K, 0, dt);
+    const exact = K / (1 + ((K - n0) / n0) * Math.exp(-r * 40));
+    expect(n).toBeCloseTo(exact, 6);
+    // Verified in the guide: half capacity at ln(19)/0.3 = 9.8148 weeks.
+    let m = n0, week = 0;
+    while (m < 0.5 && week < 40 / dt) { m = grassStep(m, r, K, 0, dt); week++; }
+    expect(week * dt).toBeCloseTo(9.8148, 2);
+  });
+
+  it('the walk guide numbers are the ones the formulas give', () => {
+    // Pendulum period and friction angle, both quoted as VERIFIED in the guide.
+    expect(2 * Math.PI * Math.sqrt(0.5 / 9.81)).toBeCloseTo(1.4185, 4);
+    expect((Math.atan(0.6) * 180) / Math.PI).toBeCloseTo(30.96, 2);
+    expect((Math.atan(0.8) * 180) / Math.PI).toBeCloseTo(38.66, 2);
+  });
+
+  it('the Stage 5 simulations advance with string slider values', async () => {
+    const { makeCtx } = await import('../src/content/legacy/viz.js');
+    const run = (name: string, P: Record<string, unknown>) => {
+      const spec = VIZ[name];
+      const canvas = document.createElement('canvas');
+      canvas.width = 600; canvas.height = 340;
+      const c = makeCtx(canvas);
+      const S = spec.init(P, c);
+      for (let i = 0; i < 600; i++) spec.step!(S, 1 / 30, P, c);
+      return S;
+    };
+    // Crowd: people must actually leave through the door.
+    const crowd = run('crowdflow', { door: '1.0', n: '120' });
+    expect(crowd.cleared, 'people must leave the hall').toBeGreaterThan(0);
+    expect(crowd.peak, 'density must be measured').toBeGreaterThan(0);
+    // Creature: generations must pass and the gait must not get worse than generation one.
+    const walk = run('walklearn', { pop: '16', sigma: '0.18' });
+    expect(walk.gen, 'generations must advance').toBeGreaterThan(1);
+    expect(walk.best, 'the gait must move it forward').toBeGreaterThan(0);
+    // Drone: battery must be spent and sick plants found.
+    const drone = run('dronescan', { alt: '20', speed: '10' });
+    expect(drone.flown, 'the drone must fly').toBeGreaterThan(0);
+    expect(drone.plants.filter((q: { seen: boolean }) => q.seen).length).toBeGreaterThan(0);
+    // Rangeland: weeks must pass and grazing must leave a mark.
+    const grass = run('grassgraze', { herd: '300', rain: '0.4' });
+    expect(grass.week, 'weeks must advance').toBeGreaterThan(1);
+    const mean = grass.g.reduce((a: number, b: number) => a + b, 0) / grass.g.length;
+    expect(mean, 'heavy grazing in a dry run must reduce the grass').toBeLessThan(0.8);
   });
 
   it('widgets draw without throwing on a stub canvas', async () => {

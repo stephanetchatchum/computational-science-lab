@@ -12,6 +12,11 @@ watch does not make anyone want to build the next one. That removed the Galton b
 "3D fluid simulator" with no application; fluids now appear as a tsunami warning, clinic airflow and
 groundwater transport.
 
+A third rule, added while the guides were being written: **step one of every guide draws something.**
+No guide opens with a failing import or a page of setup; the first command puts the aircraft, the hall,
+the creature, the field or the valley on the screen, and every later step ends in something you can look
+at. Stages 0 to 5 all follow this.
+
 ## The projects
 
 | New | Project | Stage | Replaces (old ids) |
@@ -36,13 +41,13 @@ groundwater transport.
 | n4p4 | Restart the Heart | 4 | s4p7 |
 | n4p5 | Fire Chief | 4 | new |
 | n4p6 | Poison in the Well | 4 | s4p1, s4p2 |
-| n5p1 | Galaxy Collision | 5 HPC + ML | s5p1, s5p3 |
-| n5p2 | Drug Docking (malaria, TB) | 5 | new |
-| n5p3 | Neural Surrogate for Early Warning | 5 | s5p4 |
-| n5p4 | Cassava Doctor | 5 | new |
+| n5p1 | Galaxy Collision: A Billion Years in an Afternoon | 5 HPC + ML | s5p1, s5p3 |
+| n5p2 | Crowd Crush: Get Them Out in Time | 5 | new |
+| n5p3 | Teach a Creature to Walk | 5 | s5p4 |
+| n5p4 | Hunt the Blight from the Air | 5 | new |
 | n5p5 | AI Pilot: Landing the Booster | 5 | new |
 | n5p6 | Flood Rescue Drones | 5 | new |
-| n5p7 | Drought Early Warning from Space | 5 | s4p5, s5p5 |
+| n5p7 | Herds and Grassland | 5 | s4p5, s5p5 |
 | n6p1 | Reproduce a Published Result | 6 Research | s6p1 |
 | n6p2 | Uncertainty and Sensitivity | 6 | s6p2, s5p2 |
 | n6p3 | Research Proposal and Pilot | 6 | s6p3 |
@@ -82,22 +87,26 @@ short, one-session exercises attached to the project that needs them, not standa
 | Lotka-Volterra predator-prey, phase plane | s3p4 | Side lab attached to n3p4; full version available as the optional Lake Fishing Quotas project |
 | Solar-plus-battery sizing | s3p5 | Side lab attached to n0p2 (cold chain already needs a power budget); full version as the optional Village Microgrid project |
 | Pure 1D/2D heat equation as its own project | s4p1 | Folded into n4p6 (advection-diffusion) and n4p4 (reaction-diffusion); the pure diffusion case is the first validation step of both |
-| Live HTTP API and JSON handling | s0p4 | Folded into n5p7's data pipeline; n0p2 and n0p3 read local files |
-| Statistical hypothesis testing of a trend | s4p5 | Must appear explicitly in the n5p7 guide (trend significance test), or it is lost |
-| pandas-heavy tabular work | s1p1 | Reduced; appears in n3p3 (fitting to an outbreak series) and n5p7 |
+| Live HTTP API and JSON handling | s0p4 | Folded into n5p7's rainfall pipeline; n0p2 and n0p3 read local files |
+| Statistical hypothesis testing of a trend | s4p5 | Kept as the side lab in step 5 of the n5p7 guide (trend significance with autocorrelation) |
+| pandas-heavy tabular work | s1p1 | Reduced; appears in n3p3 (fitting to an outbreak series) and n5p7 (rainfall series) |
 
 ## Ideas kept but not placed
 
-From the 20 future ideas: TB Hotspot Hunter, Malaria Defence, Smart Irrigation, Herds and Grassland,
-Lake Fishing Quotas, Village Microgrid, Ambulance Placement, Smart Traffic Lights, Stadium
-Evacuation. They remain available as alternatives or capstones (`src/content/ideas.ts`).
+From the 20 future ideas: TB Hotspot Hunter, Malaria Defence, Smart Irrigation, Lake Fishing Quotas,
+Village Microgrid, Smart Traffic Lights. They remain available as alternatives or capstones
+(`src/content/ideas.ts`). Three of the list have since been placed: Stadium Evacuation became n5p2
+(Crowd Crush), Herds and Grassland became n5p7, and Ambulance Placement became n2p4 (Ambulance Rush).
 
 ## Visuals
 
-Every project has a 3D deliverable the learner builds. Separately, the app will get concept
-visuals built on six reusable 3D engines (trajectory, particles, vector field, surface, network,
-volume) so that each concept visual is configuration rather than a new program. Those come after
-the guides, stage by stage.
+Every project has a 3D deliverable the learner builds. Separately, the app carries concept visuals
+drawn on the 2D canvas by a small hand-rolled 3D layer (`src/lab/viz3d.ts`), attached to individual
+guide steps in `src/content/v3/visuals.ts`. Stage 5's are `crowdflow` (the hall and the doorway),
+`walklearn` (an evolution strategy improving a gait), `dronescan` (footprint against altitude) and
+`grassgraze` (regrowth, rain and a grazing trail), alongside `octree`, `merger` and `gradcheck`.
+Every number a widget prints is computed by the same formula the guide asks the learner to write,
+and the exported formulas are checked against the guides' VERIFIED numbers in `tests/v3viz.test.ts`.
 
 ## Honesty rules carried over
 

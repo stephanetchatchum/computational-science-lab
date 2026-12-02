@@ -38,6 +38,18 @@ export const GALAXY_GUIDE: Guide = {
   ],
   steps: [
     S(
+      'Put the two galaxies on the screen',
+      'Two discs, drawn and spinning, before a single force is computed.',
+      [
+        'Open **py/view.py**. Draw two thin discs of a few thousand points in 3D, each rotating as a rigid body for now.',
+        'Set them on a collision course and run time forward, with no gravity at all, so they simply pass through each other.',
+        'Orbit the camera and check both discs look like discs from every angle, because a disc that is secretly a sphere will hide every bug after this.',
+      ],
+      'python py/view.py',
+      'Two spinning galaxies in 3D drifting through each other, with no physics yet.',
+      'UNVERIFIED: your particle count. A few thousand is enough to see structure and fast enough to iterate; the science run comes later.',
+    ),
+    S(
       'Write direct summation and verify against Stage 3',
       'Before any optimisation, a correct slow version that agrees with code you already trust.',
       [
@@ -151,301 +163,360 @@ export const GALAXY_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n5p2 Drug Docking */
-export const DOCK_GUIDE: Guide = {
-  slug: 'drug-docking',
-  pip: ['numpy', 'rdkit', 'pyvista', 'pytest'],
+/* ====================================================== n5p2 Crowd Crush */
+const CROWD_T1 = `import numpy as np
+from py.analysis import fundamental_diagram, specific_flow
+
+def test_speed_falls_as_density_rises():
+    d, v = fundamental_diagram("runs/corridor.csv")
+    assert v[0] > v[-1]                        # free walking is faster than a packed corridor
+    assert np.all(np.diff(v) < 0.2)            # monotone within noise
+    assert 1.1 < v[0] < 1.6                    # free walking speed, m/s, Weidmann range
+
+def test_doorway_specific_flow_is_physical():
+    js = specific_flow("runs/door_1m.csv", width=1.0)
+    assert 0.8 < js < 2.0                      # persons per metre per second
+`;
+
+export const CROWD_GUIDE: Guide = {
+  slug: 'crowd-crush',
+  pip: ['numpy', 'pandas', 'matplotlib', 'pyvista', 'pytest'],
   files: [
-    ['src/md.cpp', 'the molecular dynamics engine'],
-    ['src/neighbour.cpp', 'neighbour lists and periodic boundaries'],
-    ['src/score.cpp', 'the scoring function'],
-    ['py/dock.py', 'the docking search'],
-    ['py/benchmark.py', 'actives against decoys, and enrichment'],
-    ['py/view.py', '3D molecular viewer'],
+    ['src/agent.cpp', 'one person: position, velocity, desired direction'],
+    ['src/forces.cpp', 'the social force model and the contact terms'],
+    ['src/grid.cpp', 'the neighbour grid, so the force sum is not O(N^2)'],
+    ['src/parallel.cpp', 'the OpenMP version and the scaling measurement'],
+    ['py/analysis.py', 'fundamental diagram, specific flow, density maps'],
+    ['py/view.py', 'the 3D hall, the crowd, and the density colouring'],
     ['tests/', 'the checks'],
-    ['data/', 'protein structures and the benchmark set'],
+    ['figures/', 'fundamental diagram, flow against door width, density history'],
   ],
   words: [
-    ['Force field', 'the set of energy terms that describe how atoms interact'],
-    ['Lennard-Jones', 'the standard model of atoms repelling when close and attracting when near'],
-    ['Equipartition', 'energy is shared equally among degrees of freedom; a test of a correct simulation'],
-    ['Pose', 'a specific position, orientation and shape of the ligand in the pocket'],
-    ['Enrichment', 'how much better than random your ranking puts known binders at the top'],
+    ['Social force model', 'each person is pushed by where they want to go and by everyone too close to them'],
+    ['Density', 'people per square metre; above roughly five, walking becomes shuffling'],
+    ['Specific flow', 'people per metre of door per second: the number that decides how long an evacuation takes'],
+    ['Fundamental diagram', 'the measured curve of walking speed against density; the benchmark every crowd model must reproduce'],
+    ['Counter-flow', 'two streams crossing, which costs far more than the sum of the two alone'],
   ],
   steps: [
     S(
-      'Write the checks for energy and temperature',
-      'Molecular dynamics has two exact properties you can test: energy is conserved, and temperature follows equipartition.',
+      'Put the hall on the screen',
+      'Before any force, the geometry you are going to evacuate.',
       [
-        'Write a test that total energy in a microcanonical run drifts by under 0.1% over 100,000 steps.',
-        'Write a second test that temperature computed from kinetic energy matches the equipartition prediction within statistical error.',
-        'Run them. They fail.',
-      ],
-      'make test',
-      'Failing tests for undefined functions.',
-      'VERIFIED anchor: equipartition says the kinetic energy is (3/2) N kB T, so 1000 atoms at 300 K carry 6.2129e-18 J. Check your units against that before trusting anything else.',
-    ),
-    S(
-      'Write Lennard-Jones molecular dynamics',
-      'One potential, one integrator. This is the simplest real molecular simulation.',
-      [
-        'Write **src/md.cpp**: Lennard-Jones forces, velocity Verlet integration, and periodic boundaries.',
-        'Use reduced units first so your numbers are order one and errors are obvious.',
-        'Run the energy conservation test.',
-      ],
-      'make test',
-      'Energy drift under 0.1% over 100,000 steps.',
-      'Velocity Verlet is symplectic, like leapfrog. If energy drifts steadily you have probably written plain Euler without realising.',
-    ),
-    S(
-      'Add neighbour lists and measure the speedup',
-      'The same algorithmic idea as Stage 1, applied to atoms.',
-      [
-        'Write **src/neighbour.cpp**: a cell list with a cutoff and a skin distance, rebuilt only when atoms have moved far enough.',
-        'Verify the total energy matches the all-pairs version to within 1e-10 for the same configuration.',
-        'Measure the speedup at 1,000, 10,000 and 100,000 atoms.',
-      ],
-      'make bench',
-      'Identical energies and a speedup that grows with system size.',
-      'The skin distance is a trade-off: larger means fewer rebuilds but more pairs checked. Report the value you chose and why.',
-    ),
-    S(
-      'Validate against the equation of state',
-      'The test that proves your simulation is physically right, not just internally consistent.',
-      [
-        'Compute pressure via the virial and energy per particle at two state points.',
-        'Compare both with published Lennard-Jones equation-of-state values, cited, requiring 5%.',
-        'Report your state points in reduced units so the comparison is unambiguous.',
-      ],
-      'make test',
-      'Pressure and energy within 5% of published values at both state points.',
-      'This is the step most hobby MD projects skip, and it is exactly the step that makes yours credible.',
-    ),
-    S(
-      'Add the scoring function and a protein pocket',
-      'Now the chemistry: electrostatics, desolvation, and a real binding site.',
-      [
-        'Write **src/score.cpp**: Lennard-Jones plus Coulomb plus a simple desolvation term.',
-        'Load a protein structure from the PDB for a malaria or TB target, and define the pocket.',
-        'Score a known binder in its crystallographic pose and check the energy is favourable.',
-      ],
-      'make run',
-      'A favourable score for the known crystal pose.',
-      'Use RDKit to handle the ligand chemistry. Writing your own molecule parser is a separate project and not this one.',
-    ),
-    S(
-      'Search over poses',
-      'Global optimisation over position, orientation and torsions. Many local minima, so a naive search will fail.',
-      [
-        'Open **py/dock.py**. Parameterise a pose: three translations, three rotations and the rotatable torsions.',
-        'Search with simulated annealing or a genetic algorithm, with multiple restarts.',
-        'Test on the known binder: can you recover the crystal pose to within 2 Angstroms of root-mean-square deviation?',
-      ],
-      'python py/dock.py',
-      'The crystal pose recovered to within 2 Angstroms RMSD for at least one known binder.',
-      'Two Angstroms is the standard success criterion in the docking literature. Use it rather than inventing your own.',
-    ),
-    S(
-      'Benchmark against decoys with a real baseline',
-      'The only evaluation that counts: can your score separate real binders from lookalikes?',
-      [
-        'Open **py/benchmark.py**. Load a benchmark set of actives and decoys for your target, cite it, and dock all of them.',
-        'Plot the enrichment curve and report the enrichment factor at 1% and 10%.',
-        'Run AutoDock Vina on the same set as a baseline and report both.',
-      ],
-      'python py/benchmark.py',
-      'UNVERIFIED: your numbers. The requirement is an enrichment curve with Vina reported alongside as the baseline.',
-      'If Vina beats your score, that is the expected outcome and still a strong result, because you built yours from physics. Report it honestly.',
-    ),
-    S(
-      'Build the 3D molecular viewer and write it up',
-      'A ligand settling into a pocket is the image; the enrichment curve is the result.',
-      [
-        'Open **py/view.py**. Render the protein surface and the ligand in PyVista or NGLView, and animate the best pose arriving.',
-        'README: the equipartition check, the energy drift, the neighbour-list verification, the equation-of-state validation, pose recovery RMSD, and the enrichment curve with the Vina baseline.',
-        '**Limits**: rigid receptor, no explicit water, a simple desolvation term, and no entropy.',
+        'Open **py/view.py**. Draw a 3D hall with walls, two doors and three hundred people standing in it, each a short capsule.',
+        'Colour the floor by local density, people per square metre, computed in a grid of half-metre cells.',
+        'Orbit the camera until you can see the whole floor at once, and check that the density colour near the doors is already higher than in the middle.',
       ],
       'python py/view.py',
-      'A 3D docking animation and a README whose headline is the enrichment curve against Vina.',
-      'Say plainly that this is a screening study, not a drug discovery claim. Pose prediction and binding affinity are different problems.',
+      'A 3D hall full of people, with the floor coloured by how tightly packed they are.',
+      'VERIFIED: three hundred people in a ten by five metre space is a mean density of six per square metre, which is already the shuffling regime. Fifty square metres at eight per square metre is four hundred people, so the hall you draw decides the story before anybody moves.',
+    ),
+    S(
+      'Give everyone somewhere to go',
+      'The driving term alone, so you can see what the model looks like without the pushing.',
+      [
+        'Write **src/agent.cpp**: each person has a desired speed and a desired direction, which points to their nearest door.',
+        'Add the driving force, which pulls the actual velocity towards the desired velocity with a relaxation time of about half a second.',
+        'Run it with the repulsion switched off and watch them flow through each other into the doors.',
+      ],
+      'make run',
+      'Three hundred people streaming to the doors, passing through each other because nothing pushes back yet.',
+      'The relaxation time is what makes a person accelerate rather than teleport. If they turn instantly, you have set it too small.',
+    ),
+    S(
+      'Make them push back',
+      'This is the term that turns a flow into a crowd.',
+      [
+        'Write **src/forces.cpp**: a repulsion between people that grows as they approach, plus the same against walls.',
+        'Add the contact terms that apply only when two people actually touch: a normal push and a tangential friction.',
+        'Run again and watch the arch form in front of the door, which you did not program and which is in every real evacuation video.',
+      ],
+      'make run',
+      'An arch of people building up in front of each door, and the queue behind it moving in bursts.',
+      'UNVERIFIED: your force parameters. Published social force parameters vary widely between papers, so record the ones you use and show that your fundamental diagram is right, which is what actually validates them.',
+    ),
+    S(
+      'Measure the fundamental diagram',
+      'The one measurement that decides whether your crowd is physical or just plausible-looking.',
+      [
+        'Build a corridor run: a periodic corridor at a fixed density, letting it settle, then measuring mean speed.',
+        'Sweep density from half a person per square metre up to six, and plot measured speed against density.',
+        'Compare with the published Weidmann curve and report the difference, rather than claiming agreement.',
+      ],
+      'python py/analysis.py --fundamental',
+      'Your measured speed-density curve next to the published one, on the same axes.',
+      'VERIFIED: free walking speed is about 1.34 metres per second in the pedestrian literature, and your curve must start near there and fall towards zero by about five or six per square metre. If your curve is flat, your repulsion is too weak.',
+      CROWD_T1,
+    ),
+    S(
+      'Measure what a door is worth',
+      'Door width is the lever a planner actually has, so this is the result that would be read.',
+      [
+        'Run the hall with a one metre door, then 1.2, 1.6, 2.0 and 2.4 metres, with the same crowd each time.',
+        'Measure specific flow, people per metre of door per second, and total clearance time.',
+        'Plot clearance time against door width, and mark where doubling the width stops helping.',
+      ],
+      'python py/analysis.py --doors',
+      'A clearance-time curve against door width, with your own simulation points on it.',
+      'VERIFIED: at a specific flow of 1.3 people per metre per second, three hundred people need about 231 seconds through one metre and about 144 seconds through 1.6 metres. If your simulation is far from that, say so and investigate rather than tuning until it matches.',
+    ),
+    S(
+      'Watch the dangerous density, not the average',
+      'People are not hurt by the mean; they are hurt in one or two cells for twenty seconds.',
+      [
+        'Record the density field every tenth of a second and find the maximum over the whole run.',
+        'Colour the floor live, and mark any cell that goes above five, six and eight people per square metre.',
+        'Report the peak density, where it happened, and for how long it stayed there.',
+      ],
+      'python py/view.py --density',
+      'The hall with the dangerous cells lighting up near the doors while the mean density stays comfortable.',
+      'VERIFIED by reading the crowd-safety literature: progressive crowd collapse is associated with densities above roughly six per square metre, and the Mina disaster in 2015 killed more than two thousand people. Your figure should be read as where to look, not as a prediction of harm.',
+    ),
+    S(
+      'Make it fast enough to sweep',
+      'The parameter sweep you just ran is the reason this project needs HPC at all.',
+      [
+        'Write **src/grid.cpp**: bin people into cells of about two metres, so each force sum touches only nearby cells.',
+        'Verify the grid version against all-pairs forces to 1e-10 on the same configuration.',
+        'Write **src/parallel.cpp** with OpenMP, measure speedup against thread count, and report where it stops scaling.',
+      ],
+      'make bench',
+      'A speedup plot and a timing table, with the grid version proved identical to all-pairs.',
+      'Threads do not help if your force loop writes to shared accumulators. Either give each thread its own copy or iterate over cells so no two threads touch the same person.',
+    ),
+    S(
+      'Redesign the room',
+      'The point of the model is the decision it changes.',
+      [
+        'Add a pillar in front of a door, a long-standing and counter-intuitive suggestion from the crowd literature, and measure whether it helps or hurts in your model.',
+        'Add counter-flow: a quarter of the crowd walking the wrong way, and measure the cost.',
+        'Rank three layouts by clearance time and by peak density, and note where the two rankings disagree.',
+      ],
+      'python py/analysis.py --layouts',
+      'Three layouts side by side, with clearance time and peak density under each.',
+      'When clearance time and peak density rank layouts differently, that is a real finding and not a bug. Say which one you would optimise and why.',
+    ),
+    S(
+      'Write it up, including what is wrong with it',
+      'This is a model of a hall, not a prediction about people.',
+      [
+        'README: your fundamental diagram against Weidmann, your specific flow against published doorway values, your grid verification, your scaling plot, and the layout ranking.',
+        '**Limits**: no groups and no families, no information about where the exits are, no stumbling or falling, and no injury model at all.',
+        'State plainly that panic is largely a myth in the evacuation literature: people in real emergencies are mostly orderly, and crush happens from geometry and density, not from madness.',
+      ],
+      'make test',
+      'A README whose headline figure is your fundamental diagram with the published curve on it.',
+      'Do not let this be read as a safety certificate for a real building. Name the fire-engineering standards that a real design would have to meet instead.',
     ),
   ],
   done: [
-    'Energy drift under 0.1% over 100,000 steps in a microcanonical run.',
-    'Temperature matches equipartition within statistical error.',
-    'Neighbour-list energies match all-pairs to 1e-10.',
-    'Pressure and energy match published Lennard-Jones values within 5%.',
-    'At least one crystal pose is recovered within 2 Angstroms RMSD.',
-    'Enrichment is reported with Vina as a baseline.',
+    'Measured speed-density curve reported against the published fundamental diagram.',
+    'Doorway specific flow reported in people per metre per second, against published values.',
+    'Grid forces identical to all-pairs within 1e-10.',
+    'OpenMP speedup measured and the scaling limit reported.',
+    'Peak density, its location and its duration reported, not just the mean.',
+    'Three layouts ranked, with the disagreement between metrics discussed.',
   ],
   stuck: [
-    ['Energy explodes immediately', 'Two atoms overlap in the initial configuration. Add a minimisation step or push them apart first.'],
-    ['Temperature drifts upward', 'Your integrator is not symplectic, or you are applying the force at the wrong half step in Verlet.'],
-    ['Docking never finds the crystal pose', 'Too few restarts, or your pocket definition is too tight. Widen the search box first.'],
+    ['People vibrate in place', 'Your repulsion is stiff and your step is too large. Reduce the step until the vibration goes, then report that step.'],
+    ['Nobody reaches the door', 'The desired direction is pointing into a wall. Compute it from a path, not from a straight line to the exit.'],
+    ['The crowd explodes apart', 'Contact forces are applying when bodies are not touching. Check the overlap sign before you apply them.'],
+    ['The fundamental diagram is flat', 'Density is being measured over too large an area. Use half-metre cells and a settling period before you measure.'],
   ],
 };
 
-/* ====================================================== n5p3 Neural Surrogate */
-const SURR_T1 = `import numpy as np
-from src.net import Net
+/* ====================================================== n5p3 Teach a Creature to Walk */
+const WALK_T1 = `import numpy as np
+from src.rigid import pendulum_period, energy_series
+from src.contact import slide_angle
 
-def test_gradients_match_finite_differences():
+def test_pendulum_period_matches_theory():
+    # Verified: 2*pi*sqrt(0.5/9.81) = 1.4185 s
+    assert abs(pendulum_period(length=0.5, g=9.81) - 1.4185) < 2e-3
+
+def test_energy_is_conserved():
+    e = energy_series(steps=10_000)
+    drift = abs(e[-1] - e[0]) / abs(e[0])
+    assert drift < 1e-3                        # under 0.1% over 10,000 steps
+
+def test_block_slides_at_the_friction_angle():
+    # Verified: arctan(0.6) = 30.96 degrees
+    assert abs(slide_angle(mu=0.6) - 30.96) < 1.0
+`;
+
+const WALK_T2 = `import numpy as np
+from src.policy import Policy
+
+def test_analytic_gradient_matches_finite_differences():
     rng = np.random.default_rng(0)
-    net = Net(sizes=[3, 5, 2], seed=1)
-    x = rng.normal(0.0, 1.0, (4, 3))
-    y = rng.normal(0.0, 1.0, (4, 2))
-    grads = net.backward(x, y)
+    pol = Policy(sizes=[8, 16, 4], seed=1)
+    x = rng.normal(0.0, 1.0, (6, 8))
+    y = rng.normal(0.0, 1.0, (6, 4))
+    grads = pol.backward(x, y)
     eps = 1e-6
-    for layer in range(len(net.weights)):
-        W = net.weights[layer]
-        for _ in range(10):                      # spot-check ten entries
+    for layer in range(len(pol.weights)):
+        W = pol.weights[layer]
+        for _ in range(10):
             i = rng.integers(W.shape[0]); j = rng.integers(W.shape[1])
-            W[i, j] += eps; up = net.loss(x, y)
-            W[i, j] -= 2 * eps; down = net.loss(x, y)
+            W[i, j] += eps; up = pol.loss(x, y)
+            W[i, j] -= 2 * eps; down = pol.loss(x, y)
             W[i, j] += eps
             fd = (up - down) / (2 * eps)
             assert abs(fd - grads[layer][i, j]) < 1e-6
 `;
 
-export const SURROGATE_GUIDE: Guide = {
-  slug: 'neural-surrogate',
-  pip: ['numpy', 'torch', 'pyvista', 'pytest'],
+export const WALK_GUIDE: Guide = {
+  slug: 'teach-a-creature-to-walk',
+  pip: ['numpy', 'torch', 'pyvista', 'matplotlib', 'pytest'],
   files: [
-    ['src/__init__.py', 'empty file'],
-    ['src/net.py', 'the network written from scratch in NumPy'],
-    ['src/torch_net.py', 'the same model in PyTorch'],
-    ['src/dataset.py', 'generating training data from your Stage 4 solver'],
-    ['src/train.py', 'training with proper splits'],
-    ['src/extrapolate.py', 'the deliberate failure study'],
-    ['src/physics_loss.py', 'the physics-informed loss term'],
-    ['py/view.py', '3D side-by-side viewer with the error field'],
-    ['tests/test_net.py', 'the checks'],
+    ['src/rigid.py', 'bodies, joints, and the integrator'],
+    ['src/contact.py', 'the ground, the normal force and friction'],
+    ['src/policy.py', 'the controller, its gradients, and the training loop'],
+    ['src/evolve.py', 'the evolution strategy, for comparison'],
+    ['py/view.py', 'the 3D creature, the ground, and the camera that follows it'],
+    ['tests/', 'the physics checks and the gradient check'],
+    ['figures/', 'learning curves, energy drift, and the generalisation table'],
   ],
   words: [
-    ['Backpropagation', 'the chain rule applied layer by layer to get every gradient in one backward pass'],
-    ['Gradient checking', 'comparing your analytic gradients against finite differences; the only way to trust them'],
-    ['Surrogate', 'a fast approximation of an expensive simulation'],
-    ['Extrapolation', 'asking the model about inputs unlike anything it trained on; where surrogates fail'],
-    ['Held-out test set', 'data never used for training or model selection'],
+    ['Rigid body', 'a shape with a mass and an orientation that does not deform'],
+    ['Joint', 'a constraint that ties two bodies together and allows only certain motion'],
+    ['Policy', 'the function that turns what the creature senses into what its motors do'],
+    ['Reward', 'the single number you are trying to make large; here, distance travelled without falling'],
+    ['Evolution strategy', 'training by perturbing the whole controller and keeping what worked, with no gradients at all'],
   ],
   steps: [
     S(
-      'Write the gradient check first',
-      'Backpropagation is the one algorithm where a subtle bug still trains, just worse. The finite-difference check is the only real defence.',
+      'Put the creature on the ground',
+      'A body with legs, standing, before anything moves.',
       [
-        'Open **tests/test_net.py** and paste the code below. Run it. It fails.',
-        'What it does: perturbs one weight up and down, measures the loss change, and compares with your analytic gradient.',
-        'On paper: write the chain rule for a two-layer network before you code it. You will need it in a minute.',
-      ],
-      'python -m pytest -q tests/test_net.py',
-      'A red **ModuleNotFoundError** for src.net.',
-      'Spot-checking ten entries per layer is enough. Checking every weight is slow and finds nothing extra.',
-      SURR_T1,
-    ),
-    S(
-      'Write the network from scratch',
-      'No libraries. This is the one time you should write backpropagation yourself, and then never again.',
-      [
-        'Open **src/net.py**. Write a {{Net}} class with forward, loss and backward, using tanh or ReLU and a mean squared error loss.',
-        'Store activations in the forward pass so backward can use them.',
-        'Run the gradient check until it passes for every layer.',
-      ],
-      'python -m pytest -q tests/test_net.py',
-      'Gradients matching finite differences to 1e-6 for every layer.',
-      'If one layer fails and the others pass, you have an index or transpose error in that layer\'s weight gradient. The check tells you exactly where.',
-    ),
-    S(
-      'Reproduce it in PyTorch and compare gradients',
-      'Now you earn the right to use the library, because you can check it against your own.',
-      [
-        'Open **src/torch_net.py**. Build the same architecture in PyTorch.',
-        'Copy your weights across and confirm the loss and all gradients match to 1e-6 on identical inputs.',
-        'Then train both on a small known function and compare the loss curves.',
-      ],
-      'python -m pytest -q tests/test_net.py',
-      'Identical losses and gradients between your implementation and PyTorch.',
-      'Watch the default initialisations and whether the loss is summed or averaged. Those two differences account for most mismatches.',
-    ),
-    S(
-      'Generate the training set reproducibly',
-      'The dataset is part of the result, so it has to be regenerable exactly.',
-      [
-        'Open **src/dataset.py**. Sample source parameters for your Stage 4 tsunami or earthquake solver over a stated range.',
-        'Run several hundred to a few thousand simulations, saving the inputs, the outputs, the seeds and the solver version.',
-        'Record the total compute time: this is the number the speedup is measured against.',
-      ],
-      'python -m src.dataset',
-      'A dataset with its generation script, seeds and solver version recorded, and a total compute time.',
-      'Save the parameter ranges in the dataset file itself. You will need them for the extrapolation study, and remembering them later is not an option.',
-    ),
-    S(
-      'Train with honest splits',
-      'The discipline that separates a result from a demo.',
-      [
-        'Open **src/train.py**. Split into train, validation and test. Use validation for every choice you make and the test set exactly once.',
-        'Train the surrogate to predict arrival times and peak amplitudes from source parameters.',
-        'Report test error and the speedup against the solver.',
-      ],
-      'python -m src.train',
-      'UNVERIFIED: your numbers. The requirement is a test error reported from a set used once, next to a measured speedup.',
-      'If you look at the test set and then change the model, it is no longer a test set. Say in the README how many times you used it.',
-    ),
-    S(
-      'Break it on purpose',
-      'The most valuable step in the project: find where your model fails before someone else does.',
-      [
-        'Open **src/extrapolate.py**. Generate cases outside the training parameter range, deliberately.',
-        'Report error against distance from the training distribution.',
-        'Identify the boundary where the surrogate stops being usable and state it as a usage limit.',
-      ],
-      'python -m src.extrapolate',
-      'An error curve that climbs sharply outside the training range, with a stated usability boundary.',
-      'A surrogate with a documented valid domain is engineering. One without is a liability. This step is what makes yours the former.',
-    ),
-    S(
-      'Add a physics-informed loss and test whether it helps',
-      'A popular idea that sometimes helps. Measure whether it helps here rather than assuming.',
-      [
-        'Open **src/physics_loss.py**. Add a penalty for predictions that violate a conservation law or a known scaling.',
-        'Retrain with the same splits and the same seeds, and compare test error and extrapolation error.',
-        'Report whether it helped, and by how much, including if the answer is that it did not.',
-      ],
-      'python -m src.train',
-      'A fair comparison with and without the physics term, on identical splits.',
-      'Physics-informed losses often help most in extrapolation and barely at all in-distribution. Report both separately.',
-    ),
-    S(
-      'Build the side-by-side 3D viewer and write it up',
-      'Simulation, surrogate and the error between them, all visible at once.',
-      [
-        'Open **py/view.py**. Show the solver result and the surrogate result side by side in PyVista, with a third panel for the error field.',
-        'Display the runtime of each.',
-        'README: the gradient check, the PyTorch agreement, the dataset provenance, test error, speedup, the extrapolation boundary, and the physics-loss comparison.',
-        '**Limits**: trained on one solver configuration, a single output type, and valid only inside the stated parameter range.',
+        'Open **py/view.py**. Draw a ground plane and a creature: a torso and four two-segment legs, each segment a box with a mass.',
+        'Draw the joint axes as short arrows, and the contact points as dots that change colour when they touch the ground.',
+        'Orbit around it and check the legs are attached where you think they are, because a joint in the wrong place will quietly ruin everything after this.',
       ],
       'python py/view.py',
-      'A three-panel 3D comparison and a README with a documented valid domain.',
-      'Put the valid domain in the README\'s first paragraph. It is the single most important fact about a surrogate.',
+      'Your creature standing on the ground in 3D, with its joints and foot contacts marked.',
+      'UNVERIFIED: your body plan. Keep it simple first, four legs and eight joints, because every extra joint makes the learning problem harder and the debugging worse.',
+    ),
+    S(
+      'Prove the physics before you trust it',
+      'A simulator that is quietly wrong produces a creature that learns to exploit the bug.',
+      [
+        'Write **src/rigid.py** and hang one segment from a pin joint, making a pendulum.',
+        'Measure its period and compare with the small-angle formula, two pi root L over g.',
+        'Run ten thousand steps with no damping and report the energy drift as a fraction of the initial energy.',
+      ],
+      'pytest tests/test_physics.py',
+      'A pendulum swinging in your viewer at the period the formula predicts, with the measured and expected numbers printed.',
+      'VERIFIED: a half-metre pendulum has a period of 1.4185 seconds at g = 9.81. If yours is off by more than a few milliseconds, your integrator or your moment of inertia is wrong, not the formula.',
+      WALK_T1,
+    ),
+    S(
+      'Make the ground real',
+      'Walking is entirely about what the feet can push against.',
+      [
+        'Write **src/contact.py**: a normal force that stops feet sinking, and Coulomb friction that limits the sideways force to mu times the normal force.',
+        'Test it by tilting the ground slowly under a static box and recording the angle at which it starts to slide.',
+        'Compare that angle with arctan of mu, and report the difference in degrees.',
+      ],
+      'pytest tests/test_contact.py',
+      'A box sitting still on a tilting ramp, then sliding, at the angle the friction law predicts.',
+      'VERIFIED: with mu = 0.6 the block should slip at 30.96 degrees, and with mu = 0.8 at 38.66 degrees. Being within a degree is good; being out by five means your normal force is wrong.',
+    ),
+    S(
+      'Drive it by hand and watch it fall',
+      'You need to feel how hard this is before you hand it to an optimiser.',
+      [
+        'Drive each joint with a sine wave and expose amplitude, frequency and phase as sliders.',
+        'Try to find a gait by hand, and time how long the creature stays up.',
+        'Write down your best hand-tuned distance, because this is the baseline your learned controller has to beat.',
+      ],
+      'python py/view.py --manual',
+      'Your creature thrashing, hopping, and falling over, with the distance it managed on screen.',
+      'If hand tuning easily gets you a stable walk, your creature is too stable to be interesting. Narrow the torso or shorten the feet.',
+    ),
+    S(
+      'Write the controller and check its gradients',
+      'Every learning bug after this point looks like a learning problem and is actually this.',
+      [
+        'Write **src/policy.py**: a small network from sensed state, joint angles and torso orientation, to target joint angles.',
+        'Derive and implement the gradients by hand, then compare each one with a central finite difference.',
+        'Choose the finite-difference step from the bottom of the error curve, not by guessing.',
+      ],
+      'pytest tests/test_gradients.py',
+      'The V-shaped curve of finite-difference error against step size, with your chosen step marked at the bottom.',
+      'VERIFIED by construction: the analytic gradient must agree with the central difference to 1e-6. Larger steps lose to truncation, smaller steps lose to cancellation, which is exactly what the V shows.',
+      WALK_T2,
+    ),
+    S(
+      'Teach it by evolution first',
+      'Evolution strategies need no gradients through the physics, so they work before anything else does.',
+      [
+        'Write **src/evolve.py**: perturb the whole controller, run each one, keep a weighted average of what went furthest.',
+        'Run a population of about fifty for a few hundred generations and record the best distance each generation.',
+        'Watch the gait change: first falling, then shuffling, then something that repeats.',
+      ],
+      'python src/evolve.py --watch',
+      'The creature improving generation by generation in 3D, with the learning curve drawn beside it.',
+      'UNVERIFIED: how long this takes on your machine. Report wall-clock time and the number of simulated steps, which is the honest cost measure.',
+    ),
+    S(
+      'Teach it with gradients, and compare fairly',
+      'Two methods on the same problem, measured the same way, is the scientific content of this project.',
+      [
+        'Train the same controller with backpropagation through a differentiable version of your step, or with a policy gradient if your contacts are not differentiable.',
+        'Verify your implementation against PyTorch on the same weights and inputs, requiring agreement to 1e-6.',
+        'Plot distance against simulated steps for both methods, with several random seeds each, and report the spread rather than the best run.',
+      ],
+      'python src/policy.py --train --seeds 5',
+      'Two learning curves with their seed-to-seed spread shaded, on the same axes.',
+      'VERIFIED requirement: your forward and backward passes must match PyTorch to 1e-6 before any comparison is meaningful. Report median and spread across seeds; a single best run is not a result.',
+    ),
+    S(
+      'Change the world and see what it really learned',
+      'A controller that only works on the ground it trained on has memorised, not learned.',
+      [
+        'Test the trained creature on slopes it never saw, on a floor with steps, and with friction reduced by a third.',
+        'Record distance travelled and falls for each condition, in a table, against the flat-ground result.',
+        'Then train with those variations included and report how much generalisation you buy and what it costs on flat ground.',
+      ],
+      'python src/policy.py --eval --unseen',
+      'The same creature walking up a slope and over steps it never trained on, and sometimes falling over.',
+      'The drop on unseen terrain is the interesting number. A large drop is a real finding about overfitting in control, not a failure of the project.',
+    ),
+    S(
+      'Write it up with its limits',
+      'What this does and does not say about real legs.',
+      [
+        'README: the pendulum check, the energy drift, the friction angle, the gradient check, the PyTorch agreement, both learning curves with spread, and the generalisation table.',
+        '**Limits**: rigid bodies, no muscles or tendons, point feet, no sensing delay, and a reward you chose rather than one biology faces.',
+        'Record the one behaviour that surprised you, and whether it was a discovery or an exploit of your simulator.',
+      ],
+      'make test',
+      'A README whose headline is the two learning curves and the unseen-terrain table.',
+      'Simulated walking does not transfer to hardware without work, and saying so is part of the result. The gap has a name in the literature: the reality gap.',
     ),
   ],
   done: [
-    'Analytic gradients match finite differences to 1e-6 in every layer.',
-    'Your implementation and PyTorch agree on loss and gradients to 1e-6.',
-    'The dataset is regenerable from a recorded script, seeds and solver version.',
-    'Test error comes from a set used exactly once, reported with the speedup.',
-    'The extrapolation boundary is measured and stated as a usage limit.',
+    'Pendulum period within a few milliseconds of two pi root L over g.',
+    'Energy drift under 0.1% over 10,000 steps.',
+    'Sliding angle within one degree of arctan mu.',
+    'Analytic gradients matching central finite differences to 1e-6.',
+    'Forward and backward passes matching PyTorch to 1e-6.',
+    'Both training methods compared over several seeds, with spread reported.',
+    'Performance on unseen slopes, steps and low friction reported in a table.',
   ],
   stuck: [
-    ['Gradient check fails everywhere', 'You are comparing gradients from a different weight configuration than the one you perturbed. Recompute the loss after each change.'],
-    ['Training loss goes to NaN', 'Learning rate too high, or unnormalised inputs. Normalise using training statistics only.'],
-    ['The surrogate is suspiciously accurate', 'Check for leakage: the same simulation appearing in both training and test, often through a shared random seed.'],
+    ['The creature sinks into the ground', 'Your normal force is too soft or your step too large. Stiffen the contact and reduce the step together.'],
+    ['It learns to vibrate instead of walk', 'The reward is paying for motion rather than progress. Reward displacement of the torso, not joint activity.'],
+    ['Training goes nowhere', 'Run the gradient check again. Nearly every stalled run in this project is a gradient bug, not a learning-rate problem.'],
+    ['Energy grows with no motors on', 'Your integrator is adding energy. Switch to a symplectic step and re-run the pendulum test.'],
   ],
 };
 
-/* ====================================================== n5p4 Cassava Doctor */
-export const CASSAVA_GUIDE: Guide = {
-  slug: 'cassava-doctor',
-  pip: ['numpy', 'torch', 'opencv-python', 'pytest'],
+/* ====================================================== n5p4 Hunt the Blight */
+export const BLIGHT_GUIDE: Guide = {
+  slug: 'hunt-the-blight-from-the-air',
+  pip: ['numpy', 'torch', 'opencv-python', 'pyvista', 'pytest'],
   files: [
     ['src/__init__.py', 'empty file'],
     ['src/conv.py', 'convolution and pooling written by hand'],
@@ -455,6 +526,8 @@ export const CASSAVA_GUIDE: Guide = {
     ['src/metrics.py', 'per-class metrics, confusion matrix, calibration'],
     ['src/gradcam.py', 'heat maps and the audit'],
     ['src/robust.py', 'brightness, blur and out-of-distribution tests'],
+    ['py/field.py', 'the 3D field, the drone camera, and the flight budget'],
+    ['py/search.py', 'lawnmower against follow-the-detections'],
     ['tests/test_cassava.py', 'the checks'],
   ],
   words: [
@@ -465,6 +538,18 @@ export const CASSAVA_GUIDE: Guide = {
     ['Calibration', 'whether a model that says 90% is right 90% of the time'],
   ],
   steps: [
+    S(
+      'Fly the field before you classify anything',
+      'The view your model will actually get, built first, so you are never training for the wrong picture.',
+      [
+        'Open **py/field.py**. Draw a 3D field of cassava plants in rows, with a drone at twenty metres looking down.',
+        'Render what the camera sees in a corner of the screen, and mark a tenth of the plants as diseased so you have something to find.',
+        'Fly the drone across the field with the arrow keys and watch the camera view move over the rows.',
+      ],
+      'python py/field.py',
+      'A 3D field with a drone over it, and the camera view in the corner showing the rows going past.',
+      'VERIFIED: a 60 degree camera at twenty metres sees a strip 23.1 metres wide, which is 12.0 millimetres per pixel at 1920 pixels across. At forty metres it is 46.2 metres wide and 24.1 millimetres per pixel: twice the coverage, half the detail. That trade is the whole flight-planning problem.',
+    ),
     S(
       'Write convolution by hand and check it against PyTorch',
       'One function, one exact check. After this you know what the library is doing.',
@@ -550,15 +635,39 @@ export const CASSAVA_GUIDE: Guide = {
       'A model that confidently labels a maize leaf as a cassava disease is the failure mode to document. Show it.',
     ),
     S(
-      'Write it up',
-      'The audit and the field-wise split are the content.',
+      'Put the model behind the drone camera',
+      'A classifier that works on a chosen photo is not the same thing as one that works on a frame.',
       [
-        'README: the convolution check, the leakage test, the majority and transfer baselines, per-class metrics, the calibration curve, the Grad-CAM audit fraction, and the robustness curves.',
+        'Feed the rendered camera frames through the trained model, plant by plant, as the drone flies.',
+        'Add motion blur from the drone speed, hard shadows, and plants half hidden behind other plants.',
+        'Report accuracy on the drone view next to accuracy on the clean dataset, as two separate numbers.',
+      ],
+      'python py/field.py --classify',
+      'The field with every plant coloured live by the prediction as the drone passes over it, and the two accuracies on screen.',
+      'The drop from clean photos to camera frames is the real finding here. Do not average the two away into one number.',
+    ),
+    S(
+      'Spend the battery well',
+      'Twelve minutes of flight and four hectares of field: this is a search problem, not just a classifier.',
+      [
+        'Open **py/search.py**. Give the drone a flight-energy budget and charge every metre flown against it.',
+        'Compare a lawnmower sweep with a follow-the-detections strategy, measuring the fraction of diseased plants found per unit battery.',
+        'Run both on ten random disease layouts, including one where the disease is clustered in a corner, and report the spread.',
+      ],
+      'python py/search.py --compare',
+      'Two drone paths drawn over the same field, with the found-fraction climbing on a chart beside them.',
+      'VERIFIED: twelve minutes at ten metres per second is 7.2 kilometres of flight, and a 200 by 200 metre field needs nine passes at 23.1 metres each, about 1.8 kilometres plus turns. So one battery can cover it; the question your result answers is whether a cleverer path finds the disease sooner.',
+    ),
+    S(
+      'Write it up',
+      'The audit, the field-wise split and the two accuracies are the content.',
+      [
+        'README: the convolution check, the leakage test, the majority and transfer baselines, per-class metrics, the calibration curve, the Grad-CAM audit fraction, the robustness curves, the drone-view accuracy, and the search comparison.',
         '**Limits**: one public dataset, one geography, photos taken under particular conditions, and no field validation.',
         'Add the confusion matrix, the calibration curve and example heat maps.',
       ],
-      null,
-      'A README whose headline is the Grad-CAM audit alongside per-class recall.',
+      'make test',
+      'A README whose headline is the Grad-CAM audit alongside per-class recall and the drone-view accuracy.',
       'Do not claim field readiness. The honest claim is a model that works on this dataset with a documented audit, which is already strong.',
     ),
   ],
@@ -568,11 +677,14 @@ export const CASSAVA_GUIDE: Guide = {
     'The majority-class baseline is reported next to every model score.',
     'A calibration curve and per-class recall are reported.',
     'The Grad-CAM audit reports a measured fraction, with failure examples.',
+    'Drone-view accuracy reported separately from clean-dataset accuracy.',
+    'Two search strategies compared under a flight-energy budget, over several layouts.',
   ],
   stuck: [
     ['Validation accuracy is near perfect from epoch one', 'Leakage. Check your split by field, not by photo.'],
     ['The model predicts one class for everything', 'Class imbalance. Use class weights or resampling, and report the baseline.'],
     ['Grad-CAM maps are uniform', 'You are taking gradients at the wrong layer. Use the last convolutional layer.'],
+    ['The drone view accuracy collapses', 'That is the expected result at first. Add blur and lighting to your augmentation and report both numbers before and after.'],
   ],
 };
 
@@ -599,6 +711,18 @@ export const PILOT_GUIDE: Guide = {
     ['Degenerate policy', 'a policy that scores well by exploiting your reward rather than solving the task'],
   ],
   steps: [
+    S(
+      'Put the booster and the pad on the screen',
+      'The thing you are going to land, falling, before you try to control it.',
+      [
+        'Open **src/viewer.py**. Draw the landing pad, a horizon, and the booster as a tall cylinder with a thrust plume under it.',
+        'Drop it from a thousand metres with no control at all and watch it hit the pad, with altitude and speed on screen.',
+        'Draw the speed as a number large enough to read while it falls, because that number is the whole problem.',
+      ],
+      'python -m src.viewer',
+      'A booster falling in 3D onto the pad and hitting it hard, with the impact speed on screen.',
+      'VERIFIED: a free fall of 1,000 m under gravity alone arrives at about 140 m/s. That is the number the next step is about.',
+    ),
     S(
       'Do the burn calculation properly, on paper',
       'There is a well-known trap here, and the old version of this project fell into it. Do the algebra before any code.',
@@ -734,6 +858,18 @@ export const FLOOD_GUIDE: Guide = {
   ],
   steps: [
     S(
+      'Put the valley and the water on the screen',
+      'Real terrain with water rising on it, which is the thing the drones will have to search.',
+      [
+        'Open **src/viewer.py**. Load a real digital elevation model for a river valley and draw it as a 3D surface.',
+        'Raise a water level through it and watch which areas go under first, with the flooded fraction printed as it rises.',
+        'Scatter a few dozen survivors on the terrain and mark the ones who are now cut off by water.',
+      ],
+      'python -m src.viewer',
+      'A 3D valley with water rising through it, and the cut-off survivors highlighted.',
+      'UNVERIFIED: your water levels. Use the terrain itself to choose them, and report the flooded fraction at each level rather than a depth in metres.',
+    ),
+    S(
       'Write the sanity checks first',
       'Two checks that confirm your scoring harness is not the thing limiting every method.',
       [
@@ -845,148 +981,205 @@ export const FLOOD_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n5p7 Drought Early Warning */
-export const DROUGHT_GUIDE: Guide = {
-  slug: 'drought-early-warning',
+/* ====================================================== n5p7 Herds and Grassland */
+const HERD_T1 = `import numpy as np
+from src.grass import logistic_series, analytic_logistic
+
+def test_regrowth_matches_the_analytic_solution():
+    # No grazing: the field must follow the closed-form logistic curve.
+    r, K, n0, weeks = 0.3, 1.0, 0.05, 40
+    sim = logistic_series(r=r, K=K, n0=n0, weeks=weeks, grazing=0.0)
+    exact = analytic_logistic(r=r, K=K, n0=n0, weeks=weeks)
+    assert np.max(np.abs(sim - exact)) < 1e-6
+
+def test_time_to_half_capacity():
+    # Verified: ln(19)/0.3 = 9.8148 weeks from 5% of capacity.
+    sim = logistic_series(r=0.3, K=1.0, n0=0.05, weeks=40, grazing=0.0)
+    week = float(np.argmax(sim >= 0.5))
+    assert abs(week - 9.81) < 0.6
+`;
+
+const HERD_T2 = `from src.splits import temporal_split, feature_table
+
+def test_normalisation_uses_training_years_only():
+    tr, va, te = temporal_split(years=range(1990, 2021))
+    stats = feature_table(tr).normalisation
+    assert stats.source_years == set(tr)          # nothing from va or te
+
+def test_no_future_leaks_through_a_lag():
+    tr, _, te = temporal_split(years=range(1990, 2021))
+    tab = feature_table(tr)
+    assert tab.max_timestamp < min(te_year_start(te))
+`;
+
+export const HERD_GUIDE: Guide = {
+  slug: 'herds-and-grassland',
   pip: ['numpy', 'xarray', 'torch', 'pyvista', 'pytest'],
   files: [
-    ['src/__init__.py', 'empty file'],
-    ['src/pipeline.py', 'loading NDVI, rainfall and ENSO; masking and gap filling'],
-    ['src/indicators.py', 'SPI and the vegetation condition index'],
+    ['src/grass.py', 'logistic regrowth, soil moisture, and the analytic check'],
+    ['src/herd.py', 'animals that move, eat, and leave residual leaf behind'],
+    ['src/pipeline.py', 'real rainfall and an ENSO index, with gaps handled'],
     ['src/splits.py', 'strictly temporal splits and the leakage check'],
-    ['src/models.py', 'persistence, lagged regression, neural network'],
-    ['src/trend.py', 'trend significance testing'],
-    ['src/scores.py', 'skill against persistence, and proper scoring rules'],
-    ['src/viewer.py', '3D animated regional map'],
-    ['tests/test_drought.py', 'the checks'],
+    ['src/models.py', 'persistence, lagged regression, and a small network'],
+    ['src/trend.py', 'trend significance with autocorrelation'],
+    ['src/commons.py', 'several herders, evolving strategies, one piece of land'],
+    ['py/view.py', 'the 3D landscape greening and browning as the seasons run'],
+    ['tests/', 'the physics checks and the leakage checks'],
   ],
   words: [
-    ['NDVI', 'a satellite index of how green the land is'],
-    ['SPI', 'standardised precipitation index: rainfall expressed as a departure from normal'],
-    ['Persistence forecast', 'predicting that next month looks like this month; the baseline to beat'],
-    ['Leakage', 'letting information from the test period influence training, often through normalisation'],
-    ['Proper scoring rule', 'a score that cannot be improved by lying about your confidence'],
+    ['Carrying capacity', 'the most grass a patch can hold; growth slows as you approach it'],
+    ['Residual leaf', 'what is left after grazing, and what next season regrows from'],
+    ['Persistence forecast', 'predicting that next season looks like this one; the baseline to beat'],
+    ['Leakage', 'letting information from the test years reach training, usually through normalisation'],
+    ['Tragedy of the commons', 'where each user acting sensibly for themselves destroys the shared resource'],
   ],
   steps: [
     S(
-      'Write the leakage check before anything else',
-      'In climate machine learning, leakage is the default outcome. The test has to exist before the code it protects.',
+      'Put the rangeland on the screen',
+      'The land first, with the grass you are about to model drawn as colour on it.',
       [
-        'Open **tests/test_drought.py**. Write a test asserting that normalisation statistics are computed from training years only.',
-        'Write a second test asserting no test-period timestamp appears in any training input, including lagged features.',
-        'Run them. They fail.',
+        'Open **py/view.py**. Draw a 3D landscape, a few kilometres across, with gentle relief and a grass level stored per cell.',
+        'Colour each cell from brown to green by its grass level, and put a small herd of cattle on it as dots.',
+        'Step time forward by hand and check the colours change as you expect before any real dynamics exist.',
       ],
-      'python -m pytest -q tests/test_drought.py',
-      'A red **ModuleNotFoundError** for src.splits.',
-      'Lagged features are the sneaky case: a feature at time t that uses data from t+1 leaks the future. The test should catch it.',
+      'python py/view.py',
+      'A 3D landscape coloured by grass, with a herd standing on it.',
+      'UNVERIFIED: your cell size. A hundred metre cell is a reasonable start; record it, because carrying capacity per cell depends on it entirely.',
     ),
     S(
-      'Build the data pipeline',
-      'Real satellite data with clouds, gaps and inconsistent grids. This is most of the work.',
+      'Grow the grass, and prove it is right',
+      'An ecological model with no analytic check is a picture, not a model.',
       [
-        'Open **src/pipeline.py**. Load NDVI, rainfall and an ENSO index for your region with xarray.',
-        'Mask clouds, fill short gaps by interpolation, and record how much data was filled.',
-        'Regrid everything to a common grid and resolution, and check the alignment visually.',
+        'Open **src/grass.py**. Implement logistic regrowth: fast when the grass is sparse, slowing as it nears carrying capacity.',
+        'With grazing switched off, compare your stepped simulation against the closed-form logistic solution.',
+        'Plot both curves on the same axes and show the maximum difference.',
+      ],
+      'pytest tests/test_grass.py',
+      'Your simulated regrowth curve lying on top of the analytic one, with the maximum difference printed.',
+      'VERIFIED: starting from 5% of capacity with r = 0.3 per week, the grass reaches half capacity at ln(19)/0.3 = 9.81 weeks. If your simulation disagrees, your step is too large, not the formula.',
+      HERD_T1,
+    ),
+    S(
+      'Drive it with real rain',
+      'Rain is the input the whole system follows, and it arrives weeks before the grass responds.',
+      [
+        'Open **src/pipeline.py**. Load real rainfall for your region from CHIRPS or NASA POWER, and record the licence and citation.',
+        'Turn rainfall into soil moisture with a simple store that fills on rain and drains over time.',
+        'Fit the lag between rain and growth, and confirm it independently by cross-correlating rainfall with observed greenness.',
       ],
       'python -m src.pipeline',
-      'Aligned time series with the filled fraction reported per variable.',
-      'Report the filled fraction. A model trained mostly on interpolated values is making predictions about your interpolation, not the climate.',
+      'The landscape greening a few weeks after each rainy spell, with the fitted lag printed on screen.',
+      'Report the lag with its uncertainty. A lag fitted to one season and quoted as fact is one of the easiest mistakes to make here.',
     ),
     S(
-      'Compute and validate the indicators',
-      'SPI and vegetation condition have standard definitions, and the validation is against history.',
+      'Let the herd eat',
+      'This is where the project stops being a weather model and starts being a decision.',
       [
-        'Open **src/indicators.py**. Compute SPI at 3 and 6 months, and a vegetation condition index from NDVI.',
-        'Check that your indicators flag the known major drought years for the region, from published sources, cited.',
-        'Report any known drought your indicators miss, and any false alarm.',
+        'Open **src/herd.py**. Animals move towards better grass, eat a fixed amount per day, and leave residual leaf behind.',
+        'Make regrowth depend on what is left: graze to the ground and the cell recovers far more slowly.',
+        'Drive the herd yourself across the landscape for two seasons and watch the track you leave behind you.',
       ],
-      'python -m src.indicators',
-      'Indicators that flag the known drought years, with misses and false alarms reported.',
-      'If your indicator misses a famous drought, the problem is usually the fitting period for the distribution. Say which period you used.',
+      'python py/view.py --graze',
+      'A brown trail behind your herd, with some cells recovering and the over-grazed ones staying bare.',
+      'The recovery penalty for low residual leaf is the mechanism of rangeland degradation. Cite the study you take your threshold from.',
     ),
     S(
       'Side lab: is the trend real?',
       'A short detour covering trend significance testing, which the old curriculum taught as its own project.',
       [
         'Open **src/trend.py**. Fit a linear trend to regional rainfall over the full record.',
-        'Test its significance with a method that accounts for autocorrelation (Mann-Kendall with a correction, or a block bootstrap).',
+        'Test its significance with a method that accounts for autocorrelation, by Mann-Kendall with a correction or a block bootstrap.',
         'Report the trend, its confidence interval, and whether it is distinguishable from zero.',
       ],
       'python -m src.trend',
-      'A trend with a confidence interval and a clear statement about significance.',
-      'Ordinary least squares p-values are too optimistic for autocorrelated climate series. Using a corrected method is the point of this lab.',
+      'A trend line over the rainfall record with its confidence band drawn around it.',
+      'Ordinary least squares p-values are far too optimistic for autocorrelated climate series. Using a corrected method is the point of this lab.',
     ),
     S(
-      'Split the data strictly by time',
+      'Split the years strictly by time',
       'Train on early years, test on later years, and never the reverse.',
       [
         'Open **src/splits.py**. Split by year: early years to train, middle to validate, late to test.',
-        'Compute all normalisation statistics on the training years only.',
-        'Run the leakage tests until they pass.',
+        'Compute every normalisation statistic from the training years only.',
+        'Write the two leakage tests and run them until they pass.',
       ],
-      'python -m pytest -q tests/test_drought.py',
+      'pytest tests/test_splits.py',
       'Both leakage tests passing, with the split years printed.',
-      'Random splits on time series are the single most common error in this field. The test is what stops you making it at 2 am.',
+      'Lagged features are the sneaky case: a feature at time t that quietly uses data from t plus one leaks the future. The second test is what catches it.',
+      HERD_T2,
     ),
     S(
-      'Build three forecasts, starting with the baseline',
-      'Persistence first, because it is what you must beat.',
+      'Forecast next season, against the baseline',
+      'Persistence first, because it is what a herder already does by instinct.',
       [
-        'Open **src/models.py**. Implement persistence: next month equals this month.',
-        'Implement lagged linear regression using rainfall, NDVI and ENSO at several lags.',
-        'Implement a small neural network with the same inputs.',
-        'Forecast at 1, 2 and 3 months for all three.',
+        'Open **src/models.py**. Implement persistence: next season looks like this one.',
+        'Implement lagged regression from rainfall, soil moisture and an ENSO index, then a small network with the same inputs.',
+        'Forecast grass at one, two and three months for all three methods.',
       ],
       'python -m src.models',
-      'Three sets of forecasts at three horizons.',
-      'Build persistence first and completely. If you build it last you will be tempted to make it weak.',
+      'Three forecast surfaces drawn over the landscape beside what actually happened.',
+      'Build persistence first and build it properly. Left until last, it tends to get built weak.',
     ),
     S(
-      'Score skill properly',
-      'Skill is relative to a baseline, and it needs confidence intervals.',
+      'Score the skill honestly',
+      'Skill is relative to a baseline and needs an interval, or it is just a number.',
       [
-        'Open **src/scores.py**. Report mean absolute error and a skill score relative to persistence for every model and horizon.',
-        'Bootstrap over test years for confidence intervals.',
-        'Produce probabilistic forecasts and score them with a proper rule (continuous ranked probability score).',
+        'Report mean absolute error and skill relative to persistence for every method and horizon.',
+        'Bootstrap over test years for confidence intervals, and state how many test years you have.',
+        'Plot skill against horizon, with the interval shaded.',
       ],
       'python -m src.scores',
-      'UNVERIFIED: your numbers. The requirement is a skill score against persistence with confidence intervals at every horizon.',
-      'Expect skill to fall off sharply with horizon. A model with no skill at 3 months is a normal and publishable result.',
+      'UNVERIFIED: your numbers. What is required is a skill-against-horizon plot with intervals, and persistence drawn on it.',
+      'Expect skill to fall off sharply with horizon. No skill at three months is a normal and reportable result, not a failure.',
     ),
     S(
-      'Build the 3D animated map and write it up',
-      'East Africa greening and browning is the image; the skill table is the result.',
+      'Now put four other herders on the same land',
+      'The part that makes this a hard problem rather than an ecology exercise.',
       [
-        'Open **src/viewer.py**. Render the region as a 3D surface coloured by vegetation index, animated month by month.',
-        'Add a panel showing the forecast and the observation together as time advances.',
-        'README: the leakage tests, the filled-data fractions, indicator validation against known droughts, the trend result, and the skill table with intervals.',
-        '**Limits**: one region, coarse resolution, gap-filled inputs, a short record relative to climate variability, and no downscaling.',
+        'Open **src/commons.py**. Give five herders their own herds on one landscape, each with a strategy: where to move and how hard to graze.',
+        'Evolve the strategies by selecting on each herders own cattle, and watch what happens to the land.',
+        'Then impose a cooperative rule, a rest rotation or a stocking limit, and report both the land condition and each herders outcome.',
       ],
-      'python -m src.viewer',
-      'A 3D animated regional map and a README whose headline is the skill table against persistence.',
-      'State the number of test years. Skill estimated on five years has very wide intervals, however good the mean looks.',
+      'python -m src.commons --watch',
+      'Five herds on one landscape, the grass thinning everywhere, then recovering once the rule is imposed.',
+      'Report the individual cost of cooperating. A rule that is good for the land and bad for every single herder explains why rangelands degrade in the real world.',
+    ),
+    S(
+      'Write it up, with what it cannot say',
+      'A model of grass and herds, not a policy for anyone.',
+      [
+        'README: the analytic growth check, the fitted lag with its uncertainty, the leakage tests, the skill plot against persistence, and the commons result.',
+        '**Limits**: one landscape, grass as a single number per cell, no species composition, no soil loss, no markets, no conflict, and herders modelled as simple strategies rather than people.',
+        'Name the published rangeland studies your parameters came from, and say which numbers you had to guess.',
+      ],
+      'make test',
+      'A README whose headline is the skill plot with persistence on it, next to the commons figure.',
+      'Real pastoral decisions involve land rights, markets and politics that are nowhere in this model. Say so plainly.',
     ),
   ],
   done: [
+    'Ungrazed regrowth matches the analytic logistic solution to 1e-6.',
+    'The rainfall-to-growth lag is fitted, reported with uncertainty, and confirmed by cross-correlation.',
+    'Regrowth depends on residual leaf, with the threshold cited.',
     'Normalisation uses training years only, enforced by a test.',
     'No test-period data enters any training input, including lags.',
-    'Indicators flag the known drought years, with misses reported.',
-    'The rainfall trend is tested with an autocorrelation-aware method.',
-    'Skill is reported against persistence with bootstrapped confidence intervals.',
+    'Skill reported against persistence with bootstrapped intervals at every horizon.',
+    'The common-resource outcome reported for both selfish and cooperative rules.',
   ],
   stuck: [
-    ['The model beats persistence enormously', 'Leakage, almost certainly. Re-run the leakage tests and check your lag construction.'],
-    ['NDVI and rainfall will not align', 'Different calendars and grids. Regrid and resample explicitly rather than relying on automatic alignment.'],
-    ['Skill is negative everywhere', 'A real possibility at longer horizons. Report it, and check your baseline is implemented correctly.'],
+    ['The grass oscillates wildly', 'Your step is too large for the growth rate. Halve it until the oscillation goes, then report that step.'],
+    ['The model beats persistence enormously', 'Leakage, almost certainly. Re-run the leakage tests and check how you built your lags.'],
+    ['Rainfall and greenness will not align', 'Different calendars and grids. Resample and regrid explicitly instead of relying on automatic alignment.'],
+    ['Every evolved strategy grazes to the ground', 'That is the expected result with no rule, and it is the finding. Add the cooperative rule and compare.'],
   ],
 };
 
 export const GUIDES_V3_STAGE5: Record<string, Guide> = {
   n5p1: GALAXY_GUIDE,
-  n5p2: DOCK_GUIDE,
-  n5p3: SURROGATE_GUIDE,
-  n5p4: CASSAVA_GUIDE,
+  n5p2: CROWD_GUIDE,
+  n5p3: WALK_GUIDE,
+  n5p4: BLIGHT_GUIDE,
   n5p5: PILOT_GUIDE,
   n5p6: FLOOD_GUIDE,
-  n5p7: DROUGHT_GUIDE,
+  n5p7: HERD_GUIDE,
 };

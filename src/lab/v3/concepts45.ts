@@ -3,7 +3,7 @@
  * Every number shown is computed here by the same formula the guide asks for.
  */
 import { VIZ, type VizCtx } from '../../content/legacy/viz.js';
-import { begin, fit, heat, orbit, start3d, type V3 } from '../viz3d';
+import { begin, fit, heat, orbit, start3d, unit as unitv, type V3 } from '../viz3d';
 
 const STEP = { kind: 'step' } as const;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -507,4 +507,421 @@ VIZ.extrapolate = {
   },
 };
 
-export const CONCEPTS_45 = ['shoaling', 'cfl', 'quakewave', 'plume', 'octree', 'merger', 'gradcheck', 'extrapolate'] as const;
+/* ==================================================================== n5p2 · crowd */
+
+/** Walking speed from local density, Weidmann form. Verified: 1.34 m/s free, 0 at 5.4 per m^2. */
+export const walkSpeed = (density: number) =>
+  1.34 * (1 - Math.exp(-1.913 * (1 / Math.max(density, 1e-6) - 1 / 5.4)));
+
+VIZ.crowdflow = {
+  ...STEP,
+  title: 'A hall, a crowd, and one door',
+  eq: 'v(ρ) = 1.34 [1 − exp(−1.913 (1/ρ − 1/5.4))];  flow = ρ v w',
+  note: 'Everyone wants the door, nobody can walk through anybody, and walking speed falls with the local density exactly as the fundamental diagram says. The arch in front of the doorway is not programmed. Red means someone who has stopped moving, and the floor shows people per square metre: past about five, a crowd is in the regime where crush happens, and bodies here compress past comfortable spacing just as they do in reality. Drag to turn.',
+  h: 340,
+  autoplay: true,
+  resetOnParam: true,
+  params: [
+    { k: 'door', label: 'Door width', min: 0.8, max: 2.4, val: 1.0, step: 0.2, unit: ' m' },
+    { k: 'n', label: 'People', min: 40, max: 200, val: 100, step: 20 },
+  ],
+  init(P: any, c: VizCtx) {
+    const r = rand(7);
+    const n = Math.round(Number(P.n) || 100);
+    // A jittered lattice, so the starting density is the one the slider says
+    // rather than whatever random overlap produces.
+    const ppl: any[] = [];
+    const cols = 11, rows = Math.ceil(n / cols);
+    for (let i = 0; i < n; i++) {
+      const cx = i % cols, cy = Math.floor(i / cols);
+      ppl.push({
+        p: [-7.4 + cx * 0.62 + 0.12 * (r() - 0.5), -2.6 + cy * (5.2 / Math.max(rows - 1, 1)) + 0.12 * (r() - 0.5), 0] as V3,
+        v: [0, 0, 0] as V3, out: false,
+      });
+    }
+    return {
+      ...start3d(c, { dist: fit(4.0), pitch: 0.58, yaw: 0.5, target: [-3.0, 0, 0.2] }),
+      ppl, t: 0, peak: 0, cleared: 0, clearedAt: 0, firstOut: 0, cell: new Map<string, number>(),
+    };
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number, P: any) {
+    const w = (Number(P.door) || 1) / 2;
+    const h = Math.min(dt, 0.04);
+    const live = S.ppl.filter((q: any) => !q.out);
+    for (const q of live) {
+      // Aim at the gap, not at the wall.
+      const aim: V3 = q.p[0] > -0.1 ? [3, 0, 0] : [-0.1, clamp(q.p[1], -w + 0.12, w - 0.12), 0];
+      const d = unitv([aim[0] - q.p[0], aim[1] - q.p[1], 0]);
+      // Desired speed falls with the local density, which is what the fundamental
+      // diagram says and what keeps the doorway flow physical.
+      const local = (S.cell.get(`${Math.round(q.p[0])},${Math.round(q.p[1])}`) ?? 1) as number;
+      const v0 = Math.max(walkSpeed(Math.max(local, 0.3)), 0.12);
+      q.v[0] += ((v0 * d[0] - q.v[0]) / 0.5) * h;
+      q.v[1] += ((v0 * d[1] - q.v[1]) / 0.5) * h;
+      const sp = Math.hypot(q.v[0], q.v[1]);
+      if (sp > v0) { q.v[0] *= v0 / sp; q.v[1] *= v0 / sp; }
+      q.p[0] += q.v[0] * h; q.p[1] += q.v[1] * h;
+      // The wall, with the doorway in it.
+      if (q.p[0] > -0.2 && q.p[0] < 0.2 && Math.abs(q.p[1]) > w - 0.02) { q.p[0] = -0.2; q.v[0] = Math.min(q.v[0], 0); }
+      q.p[1] = clamp(q.p[1], -3, 3);
+      q.p[0] = Math.max(q.p[0], -8);
+    }
+    // Bodies cannot overlap: this is what makes the density physical rather than decorative.
+    const R = 0.45;
+    for (let pass = 0; pass < 6; pass++) {
+      for (let i = 0; i < live.length; i++) {
+        for (let j = i + 1; j < live.length; j++) {
+          const a = live[i], b2 = live[j];
+          const dx = b2.p[0] - a.p[0], dy = b2.p[1] - a.p[1];
+          const r2 = dx * dx + dy * dy;
+          if (r2 > R * R || r2 < 1e-9) continue;
+          const r0 = Math.sqrt(r2), push = (R - r0) / 2 / r0;
+          a.p[0] -= dx * push; a.p[1] -= dy * push;
+          b2.p[0] += dx * push; b2.p[1] += dy * push;
+          if (a.p[0] < 0.2 && a.p[0] > -0.2 && Math.abs(a.p[1]) > w) a.p[0] = -0.2;
+          if (b2.p[0] < 0.2 && b2.p[0] > -0.2 && Math.abs(b2.p[1]) > w) b2.p[0] = -0.2;
+        }
+      }
+    }
+    // Density in one-metre cells, as the crowd literature measures it.
+    const cell = new Map<string, number>();
+    for (const q of live) {
+      const k = `${Math.round(q.p[0])},${Math.round(q.p[1])}`;
+      cell.set(k, (cell.get(k) ?? 0) + 1);
+    }
+    S.cell = cell;
+    let peak = 0;
+    for (const v of cell.values()) peak = Math.max(peak, v);
+    if (S.t > 3) S.peak = Math.max(S.peak, peak);
+    for (const q of live) if (q.p[0] > 2.5) { q.out = true; S.cleared++; S.clearedAt = S.t; if (!S.firstOut) S.firstOut = S.t; }
+    S.t += h;
+    if (S.t > 200 || (S.ppl.every((q: any) => q.out) && S.t > S.clearedAt + 2)) {
+      Object.assign(S, (VIZ.crowdflow as any).init(P, S.scene.c));
+    }
+  },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    const w = (Number(P.door) || 1) / 2;
+    for (const [k, n] of S.cell as Map<string, number>) {
+      const [cx, cy] = k.split(',').map(Number);
+      const x = cx, y = cy, d = n;
+      if (d < 1.5) continue;
+      const col = heat(clamp((d - 1) / 6, 0, 1), 0.32);
+      s.tri([x - 0.45, y - 0.45, 0], [x + 0.45, y - 0.45, 0], [x + 0.45, y + 0.45, 0], col);
+      s.tri([x - 0.45, y - 0.45, 0], [x + 0.45, y + 0.45, 0], [x - 0.45, y + 0.45, 0], col);
+    }
+    // The hall floor, drawn to its real shape: 8 m by 6 m.
+    for (let i = 0; i <= 8; i++) s.seg([-8 + i, -3, 0], [-8 + i, 3, 0], 'rgba(120,150,180,.16)', 1);
+    for (let j = 0; j <= 6; j++) s.seg([-8, -3 + j, 0], [0, -3 + j, 0], 'rgba(120,150,180,.16)', 1);
+    // The wall and the doorway.
+    s.seg([0, -3, 0], [0, -w, 0], 'rgba(160,185,210,.8)', 4);
+    s.seg([0, w, 0], [0, 3, 0], 'rgba(160,185,210,.8)', 4);
+    s.seg([0, -3, 1.0], [0, -w, 1.0], 'rgba(160,185,210,.3)', 2);
+    s.seg([0, w, 1.0], [0, 3, 1.0], 'rgba(160,185,210,.3)', 2);
+    s.txt([0.2, 0, 1.4], `${(2 * w).toFixed(1)} m door`, '#3fb950');
+    for (const q of S.ppl) {
+      if (q.out) continue;
+      const sp = Math.hypot(q.v[0], q.v[1]);
+      const col = sp < 0.25 ? '#f85149' : sp < 0.7 ? '#f0883e' : '#3fb950';
+      s.seg(q.p, [q.p[0], q.p[1], 0.85], 'rgba(190,210,230,.45)', 3);
+      s.dot([q.p[0], q.p[1], 0.95], 4.5, col);
+    }
+    s.render();
+  },
+  stats(S: any, P: any) {
+    const left = S.ppl ? S.ppl.filter((q: any) => !q.out).length : 0;
+    const w = Number(P.door) || 1;
+    const t = Math.max((S.clearedAt ?? 0) - (S.firstOut ?? 0), 1e-6);
+    return [
+      ['Still inside', left, ''],
+      ['Out', S.cleared ?? 0, ''],
+      ['Peak density', (S.peak ?? 0).toFixed(1), ' /m²'],
+      ['Flow per metre', (S.cleared ?? 0) > 5 ? ((S.cleared ?? 0) / t / w).toFixed(2) : '—', ' /m/s'],
+    ] as [string, string | number, string?][];
+  },
+};
+
+/* ==================================================================== n5p3 · walking */
+
+VIZ.walklearn = {
+  ...STEP,
+  title: 'A creature that is not told how to walk',
+  eq: 'fitness = distance travelled;  parameters found by an evolution strategy',
+  note: 'The gait is a foot trajectory with a handful of numbers in it, and nothing tells the creature what those numbers should be. An evolution strategy perturbs them, keeps what went further, and the walk improves in front of you. Generation 1 falls over. Drag to turn.',
+  h: 340,
+  autoplay: true,
+  resetOnParam: true,
+  params: [
+    { k: 'pop', label: 'Population', min: 6, max: 40, val: 16, step: 2 },
+    { k: 'sigma', label: 'Mutation size', min: 0.02, max: 0.4, val: 0.18, step: 0.02 },
+  ],
+  init(_P: any, c: VizCtx) {
+    return {
+      ...start3d(c, { dist: fit(1.15), pitch: 0.55, yaw: 0.62, target: [0, 0, 0.3] }),
+      th: [0.12, 0.9, 0.25, 0.1],          // step length, frequency, lift, phase spread
+      gen: 1, best: 0, phase: 0, x: 0, hist: [] as number[], t: 0,
+    };
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number, P: any) {
+    const h = Math.min(dt, 0.05);
+    S.phase += (S.th[1] || 0.5) * h * 2 * Math.PI;
+    S.x += gaitSpeed(S.th) * h;
+    S.t += h;
+    if (S.x > 0.9) { S.x = -0.9; }
+    // One generation every two seconds: perturb, score, keep the mean that went further.
+    if (S.t > 2) {
+      S.t = 0;
+      const r = rand(S.gen * 7919 + 13);
+      const sg = Number(P.sigma) || 0.18, pop = Math.round(Number(P.pop) || 16);
+      let acc = [0, 0, 0, 0], wsum = 0;
+      for (let i = 0; i < pop; i++) {
+        const cand = S.th.map((v: number, j: number) => v + sg * gauss(r) * [0.08, 0.3, 0.12, 0.5][j]);
+        const f = Math.max(gaitSpeed(cand), 0);
+        acc = acc.map((a, j) => a + f * cand[j]); wsum += f;
+      }
+      if (wsum > 1e-9) S.th = acc.map(a => a / wsum);
+      S.best = gaitSpeed(S.th);
+      S.hist.push(S.best); if (S.hist.length > 60) S.hist.shift();
+      S.gen++;
+      if (S.gen > 70) Object.assign(S, (VIZ.walklearn as any).init(P, S.scene.c));
+    }
+  },
+  draw(c: VizCtx, S: any, _P: any) {
+    const s = begin(c, S);
+    s.floor(1.2, 8);
+    const [len, , lift, spread] = S.th;
+    const feet: V3[] = [];
+    const hips: V3[] = [[-0.6, -0.3, 0.85], [-0.6, 0.3, 0.85], [0.6, -0.3, 0.85], [0.6, 0.3, 0.85]];
+    const body = 0.85 + 0.04 * Math.sin(2 * S.phase);
+    hips.forEach((hp, i) => {
+      const ph = S.phase + i * Math.PI * (0.5 + spread * 0.5);
+      const swing = Math.sin(ph), up = Math.max(Math.sin(ph + Math.PI / 2), 0);
+      const foot: V3 = [S.x + hp[0] + clamp(len * 1.2, 0, 0.45) * swing, hp[1], Math.max(lift * 0.5 * up, 0)];
+      feet.push(foot);
+      const knee: V3 = [(S.x + hp[0] + foot[0]) / 2 + 0.14, hp[1], (body + foot[2]) / 2];
+      s.seg([S.x + hp[0], hp[1], body], knee, 'rgba(190,210,230,.85)', 4);
+      s.seg(knee, foot, 'rgba(190,210,230,.85)', 4);
+      s.dot(foot, 5, foot[2] < 0.02 ? '#3fb950' : '#f0883e');
+    });
+    // Torso.
+    s.seg([S.x - 0.6, -0.3, body], [S.x + 0.6, -0.3, body], '#58a6ff', 5);
+    s.seg([S.x - 0.6, 0.3, body], [S.x + 0.6, 0.3, body], '#58a6ff', 5);
+    s.seg([S.x - 0.6, -0.3, body], [S.x - 0.6, 0.3, body], '#58a6ff', 5);
+    s.seg([S.x + 0.6, -0.3, body], [S.x + 0.6, 0.3, body], '#58a6ff', 5);
+    s.txt([S.x, 0, body + 0.5], `generation ${S.gen}`, '#9fb3c8');
+    const onGround = feet.filter(f => f[2] < 0.02).length;
+    if (onGround < 2) s.txt([S.x, 0, body + 0.78], 'unstable', '#f85149');
+    // The fitness of each past generation, as a row of bars behind the creature.
+    if (S.hist.length > 1) {
+      const mx = Math.max(...S.hist, 0.1);
+      S.hist.forEach((v: number, i: number) => {
+        const x = -1.1 + (i / Math.max(S.hist.length - 1, 1)) * 2.2;
+        s.seg([x, 1.15, 0], [x, 1.15, (v / mx) * 0.5], i === S.hist.length - 1 ? '#3fb950' : 'rgba(63,185,80,.35)', 2);
+      });
+      s.txt([-1.1, 1.15, 0.62], 'fitness by generation', '#3fb950');
+    }
+    s.render();
+  },
+  stats(S: any) {
+    return [
+      ['Generation', S.gen ?? 1, ''],
+      ['Speed', (S.best ?? 0).toFixed(3), ' m/s'],
+      ['Step length', clamp((S.th?.[0] ?? 0) * 1.2, 0, 0.45).toFixed(2), ' m'],
+      ['Stride rate', (S.th?.[1] ?? 0).toFixed(2), ' Hz'],
+    ] as [string, string | number, string?][];
+  },
+};
+
+/**
+ * Gait quality: the speed the drawn gait actually produces, with support and effort
+ * penalties. Step length times stride rate times two strides per cycle, so the number
+ * here is the same one the viewer moves the creature by.
+ */
+export function gaitSpeed(th: number[]) {
+  const [len, f, lift, spread] = th.map((v, i) => clamp(v, [0.01, 0.1, 0.0, 0][i], [0.4, 2.2, 0.6, 1][i]));
+  const step = clamp(len * 1.2, 0, 0.45);
+  const support = 1 - Math.abs(spread - 0.25) * 1.2;          // feet must not leave together
+  const cost = 1 / (1 + 18 * Math.max(lift - 0.24, 0) ** 2);  // high lift wastes effort
+  return Math.max(step * f * 2 * support * cost, 0);
+}
+
+/* ==================================================================== n5p4 · drone sweep */
+
+/** Camera footprint across the ground. Verified: 23.094 m at 20 m with a 60-degree lens. */
+export const footprint = (alt: number, fovDeg = 60) => 2 * alt * Math.tan((fovDeg * Math.PI) / 360);
+/** Ground sample distance in millimetres per pixel. Verified: 12.028 mm at 20 m, 1920 px. */
+export const gsdMm = (alt: number, px = 1920, fovDeg = 60) => (footprint(alt, fovDeg) / px) * 1000;
+
+VIZ.dronescan = {
+  ...STEP,
+  title: 'Fly low and see, fly high and cover',
+  eq: 'footprint = 2 h tan(θ/2);  mm per pixel = footprint / pixels',
+  note: 'One hectare of field, a hundred metres across, with the diseased plants marked in red. Every metre of altitude buys width and costs detail, and the battery pays for the flight either way. Whether the drone can tell a sick plant from soil depends on how many millimetres each pixel covers. Drag to turn.',
+  h: 340,
+  autoplay: true,
+  resetOnParam: true,
+  params: [
+    { k: 'alt', label: 'Altitude', min: 10, max: 60, val: 20, step: 5, unit: ' m' },
+    { k: 'speed', label: 'Ground speed', min: 4, max: 16, val: 10, step: 1, unit: ' m/s' },
+  ],
+  init(_P: any, c: VizCtx) {
+    const r = rand(23);
+    const plants: any[] = [];
+    for (let i = 0; i < 26; i++) for (let j = 0; j < 26; j++) {
+      plants.push({ p: [-2.5 + (i / 25) * 5, -2.5 + (j / 25) * 5, 0] as V3, sick: r() < 0.07, seen: false });
+    }
+    return { ...start3d(c, { dist: fit(3.3), pitch: 0.66, yaw: 0.52, target: [0, 0, 0.45] }), plants, x: -2.6, lane: -2.0, flown: 0, t: 0 };
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number, P: any) {
+    const alt = Number(P.alt) || 20, sp = Number(P.speed) || 10;
+    const fpScene = (footprint(alt) / 100) * 5;              // field drawn 5 units wide = 100 m
+    const h = Math.min(dt, 0.05);
+    S.x += (sp / 100) * 5 * h;
+    S.flown += sp * h;
+    if (S.x > 2.6) { S.x = -2.6; S.lane += fpScene; if (S.lane > 2.6) S.lane = -2.6 + fpScene / 2; }
+    // Detection falls off as each pixel covers more ground.
+    const pDet = clamp(1 - (gsdMm(alt) - 8) / 30, 0.05, 0.98);
+    const r = rand(Math.floor(S.t * 997) + 3);
+    for (const q of S.plants) {
+      if (q.seen || !q.sick) continue;
+      if (Math.abs(q.p[0] - S.x) < fpScene / 2 && Math.abs(q.p[1] - S.lane) < fpScene / 2 && r() < pDet) q.seen = true;
+    }
+    S.t += h;
+    S.pDet = pDet;
+    if (S.flown > 7200) Object.assign(S, (VIZ.dronescan as any).init(P, S.scene.c));
+  },
+  draw(c: VizCtx, S: any, P: any) {
+    const s = begin(c, S);
+    s.floor(2.6, 11);
+    const alt = Number(P.alt) || 20;
+    const fpScene = (footprint(alt) / 100) * 5;
+    const z = (alt / 100) * 5;
+    for (const q of S.plants) {
+      s.dot(q.p, q.sick ? 4 : 3, q.seen ? '#58a6ff' : q.sick ? '#f85149' : 'rgba(63,185,80,.65)');
+    }
+    // The camera footprint on the ground, and the four rays to it.
+    const hw = fpScene / 2;
+    const corners: V3[] = [[S.x - hw, S.lane - hw, 0], [S.x + hw, S.lane - hw, 0], [S.x + hw, S.lane + hw, 0], [S.x - hw, S.lane + hw, 0]];
+    for (let i = 0; i < 4; i++) s.seg(corners[i], corners[(i + 1) % 4], '#58a6ff', 2);
+    for (const k of corners) s.seg([S.x, S.lane, z], k, 'rgba(88,166,255,.35)', 1);
+    s.seg([S.x, S.lane, 0], [S.x, S.lane, z], 'rgba(88,166,255,.25)', 1);
+    s.dot([S.x, S.lane, z], 7, '#58a6ff', 12);
+    s.txt([S.x, S.lane, z + 0.4], `${alt.toFixed(0)} m`, '#58a6ff');
+    s.render();
+  },
+  stats(S: any, P: any) {
+    const alt = Number(P.alt) || 20;
+    const sick = S.plants ? S.plants.filter((q: any) => q.sick).length : 0;
+    const seen = S.plants ? S.plants.filter((q: any) => q.seen).length : 0;
+    return [
+      ['Footprint', footprint(alt).toFixed(1), ' m'],
+      ['Per pixel', gsdMm(alt).toFixed(1), ' mm'],
+      ['Found', `${seen}/${sick}`, ''],
+      ['Battery flown', `${(S.flown ?? 0).toFixed(0)}/7200`, ' m'],
+    ] as [string, string | number, string?][];
+  },
+};
+
+/* ==================================================================== n5p7 · grass */
+
+/** Logistic regrowth for one week. Verified: from 0.05 at r = 0.3 it passes 0.5 at week 9.81. */
+export const grassStep = (n: number, r: number, k: number, grazed: number, dt: number) =>
+  Math.max(n + (r * n * (1 - n / k) - grazed) * dt, 0);
+
+VIZ.grassgraze = {
+  ...STEP,
+  title: 'The grass remembers last season',
+  eq: 'dn/dt = r n (1 − n/K) − grazing;  r follows the rain, weeks later',
+  note: 'Rain comes in pulses, the grass answers a few weeks later, and the herd eats what is there. Graze lightly and the trail closes behind you. Graze it to the ground, then turn the rain down, and the bare cells stay bare. Drag to turn.',
+  h: 340,
+  autoplay: true,
+  resetOnParam: true,
+  params: [
+    { k: 'herd', label: 'Herd size', min: 20, max: 300, val: 120, step: 20 },
+    { k: 'rain', label: 'Rainfall', min: 0.2, max: 1.6, val: 1.0, step: 0.1, unit: '×' },
+  ],
+  init(P: any, c: VizCtx) {
+    const N = 26, g: number[] = [];
+    const r = rand(5);
+    for (let i = 0; i < N * N; i++) g.push(0.5 + 0.3 * r());
+    const cows: any[] = [];
+    const n = Math.round((Number(P.herd) || 120) / 10);
+    for (let i = 0; i < n; i++) cows.push({ p: [-2 + r() * 4, -2 + r() * 4, 0] as V3 });
+    return { ...start3d(c, { dist: fit(2.45), pitch: 0.6, yaw: 0.52, target: [0, 0, 0.25] }), N, g, cows, week: 0, t: 0, moist: 0.5 };
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number, P: any) {
+    const h = Math.min(dt, 0.05);
+    S.t += h;
+    if (S.t < 0.25) return;
+    S.t = 0;
+    S.week += 1;
+    // Rain in pulses; soil moisture fills and drains, and growth follows it.
+    const rain = (Number(P.rain) || 1) * (Math.sin(S.week / 7) > 0.3 ? 1.4 : 0.15);
+    S.moist = clamp(S.moist + 0.25 * rain - 0.12, 0, 1.4);
+    const rate = 0.34 * S.moist;
+    const N = S.N, cell = 4 / N;
+    const eat = new Float64Array(N * N);
+    const herd = Number(P.herd) || 120;
+    for (const cw of S.cows) {
+      // Walk towards the greener neighbour, then eat.
+      let bi = 0, bj = 0, bv = -1;
+      const ci = clamp(Math.round((cw.p[0] + 2) / cell), 0, N - 1), cj = clamp(Math.round((cw.p[1] + 2) / cell), 0, N - 1);
+      for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) {
+        const i = clamp(ci + di, 0, N - 1), j = clamp(cj + dj, 0, N - 1);
+        const v = S.g[j * N + i] - 0.02 * Math.hypot(di, dj);
+        if (v > bv) { bv = v; bi = i; bj = j; }
+      }
+      const tx = -2 + bi * cell, ty = -2 + bj * cell;
+      cw.p[0] += clamp(tx - cw.p[0], -0.08, 0.08);
+      cw.p[1] += clamp(ty - cw.p[1], -0.08, 0.08);
+      eat[cj * N + ci] += (herd / S.cows.length) * 0.03;
+    }
+    // Standing grass also dies back when the soil is dry, which is what makes a
+    // dry year after a grazed year the one that breaks a rangeland.
+    const dieback = 0.05 * (1 - clamp(S.moist, 0, 1));
+    for (let i = 0; i < N * N; i++) {
+      // Regrowth is slower from a cell that was grazed to the ground.
+      const penalty = S.g[i] < 0.12 ? 0.35 : 1;
+      S.g[i] = grassStep(S.g[i], rate * penalty, 1, eat[i], 1) * (1 - dieback);
+    }
+    if (S.week > 160) Object.assign(S, (VIZ.grassgraze as any).init(P, S.scene.c));
+  },
+  draw(c: VizCtx, S: any, _P: any) {
+    const s = begin(c, S);
+    const N = S.N, cell = 4 / N;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const v = S.g[j * N + i];
+      const x = -2 + i * cell, y = -2 + j * cell;
+      const col = v < 0.12 ? 'rgba(126,96,62,.9)'
+        : `rgba(${Math.round(150 - 128 * v * v)},${Math.round(104 + 96 * v * v)},${Math.round(62 + 18 * v)},.92)`;
+      s.tri([x, y, 0], [x + cell, y, 0], [x + cell, y + cell, 0], col);
+      s.tri([x, y, 0], [x + cell, y + cell, 0], [x, y + cell, 0], col);
+    }
+    for (const cw of S.cows) {
+      s.seg(cw.p, [cw.p[0], cw.p[1], 0.14], 'rgba(230,230,235,.8)', 3);
+      s.dot([cw.p[0], cw.p[1], 0.17], 4, '#e6e6eb');
+    }
+    s.txt([0, -2.3, 0.35], `week ${S.week}`, '#9fb3c8');
+    s.render();
+  },
+  stats(S: any) {
+    const g: number[] = S.g ?? [1];
+    const mean = g.reduce((a, b) => a + b, 0) / g.length;
+    const bare = g.filter(v => v < 0.12).length / g.length;
+    return [
+      ['Week', S.week ?? 0, ''],
+      ['Mean grass', mean.toFixed(2), ' of K'],
+      ['Bare ground', (bare * 100).toFixed(0), '%'],
+      ['Soil moisture', (S.moist ?? 0).toFixed(2), ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
+export const CONCEPTS_45 = [
+  'shoaling', 'cfl', 'quakewave', 'plume', 'octree', 'merger', 'gradcheck', 'extrapolate',
+  'crowdflow', 'walklearn', 'dronescan', 'grassgraze',
+] as const;
