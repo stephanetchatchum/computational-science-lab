@@ -30,6 +30,8 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     2: { widget: 'dropcurve', caption: 'The grey curve is the no-drag answer you are about to test against. The orange one is what actually happens.', lead: true },
     3: { widget: 'dropcurve', caption: 'Turn the drag to zero and the two curves must sit exactly on top of each other. That is the test in your file.' },
     7: { widget: 'terrainfly', caption: 'Raise the cruise altitude until the whole route is green, then ask what that cost in battery.' },
+    9: { widget: 'aimlearn', caption: 'The wind is what the drone has to deduce; the miss is what it measures. Both feed the correction you are about to write.', lead: true },
+    10: { widget: 'aimlearn', caption: 'Push the gain past the limit and the loop diverges in front of you, alternating sides and growing. That is the condition you derived, made visible.', lead: true },
   },
 
   /* ---------------------------------------------------------------- stage 1 */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VIZ } from '../src/content/legacy/viz.js';
-import { CONCEPTS_01, trimSpeed, sinkRate, cornerLimit, stoppingDistance, tyreTemp } from '../src/lab/v3/concepts01';
+import { CONCEPTS_01, trimSpeed, sinkRate, cornerLimit, stoppingDistance, tyreTemp, noDragRange, missAfter } from '../src/lab/v3/concepts01';
 import { CONCEPTS_2, SOUND, layoutCondition } from '../src/lab/v3/concepts2';
 import { CONCEPTS_3, turnAngle, r0siwr, stepRK4, energy } from '../src/lab/v3/concepts3';
 import { CONCEPTS_45, waveSpeed, cflDt, footprint, gsdMm, grassStep, walkSpeed } from '../src/lab/v3/concepts45';
@@ -92,6 +92,21 @@ describe('v3 concept visuals', () => {
     const rRk4 = Math.hypot(S.r[0], S.r[1], S.r[2]);
     expect(rEuler, 'Euler must drift outward').toBeGreaterThan(5.001);
     expect(Math.abs(rRk4 - 5), 'RK4 must hold the circle').toBeLessThan(1e-6);
+  });
+
+  it('the drone guide numbers hold, including the gain limit', () => {
+    // The no-drag drop range the guide asks the learner to test against.
+    expect(noDragRange(25, 30)).toBeCloseTo(61.827, 3);
+    expect(Math.sqrt((2 * 30) / 9.81)).toBeCloseTo(2.4731, 4);
+    // The correction loop: converging at k = 1, diverging at k = 2.2, with a = 0.8.
+    expect(missAfter(10, 1.0, 0.8, 1)).toBeCloseTo(2.0, 9);
+    expect(missAfter(10, 1.0, 0.8, 2)).toBeCloseTo(0.4, 9);
+    expect(missAfter(10, 1.0, 0.8, 4)).toBeCloseTo(0.016, 9);
+    expect(missAfter(10, 2.2, 0.8, 1)).toBeCloseTo(-7.6, 9);
+    expect(Math.abs(missAfter(10, 2.2, 0.8, 6))).toBeGreaterThan(1.9);
+    // The limit itself: convergence exactly while 0 < k a < 2.
+    expect(Math.abs(1 - 1.0 * 0.8)).toBeLessThan(1);
+    expect(Math.abs(1 - 2.75 * 0.8)).toBeGreaterThan(1);   // k a = 2.2, past the limit
   });
 
   it('the Stage 5 widgets reproduce the guides verified numbers', () => {

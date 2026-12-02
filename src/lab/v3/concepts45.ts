@@ -518,7 +518,7 @@ VIZ.crowdflow = {
   title: 'A hall, a crowd, and one door',
   eq: 'v(ρ) = 1.34 [1 − exp(−1.913 (1/ρ − 1/5.4))];  flow = ρ v w',
   note: 'Everyone wants the door, nobody can walk through anybody, and walking speed falls with the local density exactly as the fundamental diagram says. The arch in front of the doorway is not programmed. Red means someone who has stopped moving, and the floor shows people per square metre: past about five, a crowd is in the regime where crush happens, and bodies here compress past comfortable spacing just as they do in reality. Drag to turn.',
-  h: 340,
+  h: 420,
   autoplay: true,
   resetOnParam: true,
   params: [
@@ -540,7 +540,7 @@ VIZ.crowdflow = {
       });
     }
     return {
-      ...start3d(c, { dist: fit(4.0), pitch: 0.58, yaw: 0.5, target: [-3.0, 0, 0.2] }),
+      ...start3d(c, { dist: fit(4.2), pitch: 0.6, yaw: 0.52, target: [-3.4, 0, 0] }),
       ppl, t: 0, peak: 0, cleared: 0, clearedAt: 0, firstOut: 0, cell: new Map<string, number>(),
     };
   },
@@ -607,9 +607,9 @@ VIZ.crowdflow = {
       const [cx, cy] = k.split(',').map(Number);
       const x = cx, y = cy, d = n;
       if (d < 1.5) continue;
-      const col = heat(clamp((d - 1) / 6, 0, 1), 0.32);
-      s.tri([x - 0.45, y - 0.45, 0], [x + 0.45, y - 0.45, 0], [x + 0.45, y + 0.45, 0], col);
-      s.tri([x - 0.45, y - 0.45, 0], [x + 0.45, y + 0.45, 0], [x - 0.45, y + 0.45, 0], col);
+      // Drawn as a soft blob per cell rather than a quad: a floor quad close to the
+      // camera projects into a huge sail and swamps the picture.
+      s.dot([x, y, 0.005], 4 + 1.1 * Math.min(d, 8), heat(clamp((d - 1) / 6, 0, 1), 0.3));
     }
     // The hall floor, drawn to its real shape: 8 m by 6 m.
     for (let i = 0; i <= 8; i++) s.seg([-8 + i, -3, 0], [-8 + i, 3, 0], 'rgba(120,150,180,.16)', 1);
@@ -623,7 +623,7 @@ VIZ.crowdflow = {
     for (const q of S.ppl) {
       if (q.out) continue;
       const sp = Math.hypot(q.v[0], q.v[1]);
-      const col = sp < 0.25 ? '#f85149' : sp < 0.7 ? '#f0883e' : '#3fb950';
+      const col = sp < 0.12 ? '#f85149' : sp < 0.45 ? '#f0883e' : '#3fb950';
       s.seg(q.p, [q.p[0], q.p[1], 0.85], 'rgba(190,210,230,.45)', 3);
       s.dot([q.p[0], q.p[1], 0.95], 4.5, col);
     }
@@ -649,7 +649,7 @@ VIZ.walklearn = {
   title: 'A creature that is not told how to walk',
   eq: 'fitness = distance travelled;  parameters found by an evolution strategy',
   note: 'The gait is a foot trajectory with a handful of numbers in it, and nothing tells the creature what those numbers should be. An evolution strategy perturbs them, keeps what went further, and the walk improves in front of you. Generation 1 falls over. Drag to turn.',
-  h: 340,
+  h: 380,
   autoplay: true,
   resetOnParam: true,
   params: [
@@ -658,7 +658,7 @@ VIZ.walklearn = {
   ],
   init(_P: any, c: VizCtx) {
     return {
-      ...start3d(c, { dist: fit(1.15), pitch: 0.55, yaw: 0.62, target: [0, 0, 0.3] }),
+      ...start3d(c, { dist: fit(0.72), pitch: 0.5, yaw: 0.6, target: [0, 0, 0.35] }),
       th: [0.12, 0.9, 0.25, 0.1],          // step length, frequency, lift, phase spread
       gen: 1, best: 0, phase: 0, x: 0, hist: [] as number[], t: 0,
     };
@@ -720,7 +720,7 @@ VIZ.walklearn = {
         const x = -1.1 + (i / Math.max(S.hist.length - 1, 1)) * 2.2;
         s.seg([x, 1.15, 0], [x, 1.15, (v / mx) * 0.5], i === S.hist.length - 1 ? '#3fb950' : 'rgba(63,185,80,.35)', 2);
       });
-      s.txt([-1.1, 1.15, 0.62], 'fitness by generation', '#3fb950');
+      s.txt([1.3, 1.15, 0.6], 'fitness by generation', '#3fb950');
     }
     s.render();
   },
@@ -772,7 +772,7 @@ VIZ.dronescan = {
     for (let i = 0; i < 26; i++) for (let j = 0; j < 26; j++) {
       plants.push({ p: [-2.5 + (i / 25) * 5, -2.5 + (j / 25) * 5, 0] as V3, sick: r() < 0.07, seen: false });
     }
-    return { ...start3d(c, { dist: fit(3.3), pitch: 0.66, yaw: 0.52, target: [0, 0, 0.45] }), plants, x: -2.6, lane: -2.0, flown: 0, t: 0 };
+    return { ...start3d(c, { dist: fit(2.35), pitch: 0.66, yaw: 0.52, target: [0, 0, 0.3] }), plants, x: -2.6, lane: -2.0, flown: 0, t: 0 };
   },
   pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
   step(S: any, dt: number, P: any) {
@@ -850,7 +850,7 @@ VIZ.grassgraze = {
     const cows: any[] = [];
     const n = Math.round((Number(P.herd) || 120) / 10);
     for (let i = 0; i < n; i++) cows.push({ p: [-2 + r() * 4, -2 + r() * 4, 0] as V3 });
-    return { ...start3d(c, { dist: fit(2.45), pitch: 0.6, yaw: 0.52, target: [0, 0, 0.25] }), N, g, cows, week: 0, t: 0, moist: 0.5 };
+    return { ...start3d(c, { dist: fit(1.8), pitch: 0.62, yaw: 0.52, target: [0, 0, 0.1] }), N, g, cows, week: 0, t: 0, moist: 0.5 };
   },
   pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
   step(S: any, dt: number, P: any) {
@@ -902,8 +902,8 @@ VIZ.grassgraze = {
       s.tri([x, y, 0], [x + cell, y + cell, 0], [x, y + cell, 0], col);
     }
     for (const cw of S.cows) {
-      s.seg(cw.p, [cw.p[0], cw.p[1], 0.14], 'rgba(230,230,235,.8)', 3);
-      s.dot([cw.p[0], cw.p[1], 0.17], 4, '#e6e6eb');
+      s.seg([cw.p[0], cw.p[1], 0.04], [cw.p[0], cw.p[1], 0.34], 'rgba(28,24,20,.9)', 4);
+      s.dot([cw.p[0], cw.p[1], 0.38], 5.5, '#f6f6f8', 6);
     }
     s.txt([0, -2.3, 0.35], `week ${S.week}`, '#9fb3c8');
     s.render();

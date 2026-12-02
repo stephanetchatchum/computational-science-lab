@@ -450,7 +450,7 @@ export const DRIVE_GUIDE: Guide = {
   ],
 };
 
-/* ====================================================== n0p3 Medical Drone Delivery */
+/* ====================================================== n0p3 Blood Over the Ridge */
 const DRONE_T1 = `import numpy as np
 from src.terrain import height_at
 
@@ -496,7 +496,7 @@ def test_a_route_beyond_the_battery_is_refused():
 `;
 
 export const DRONE_GUIDE: Guide = {
-  slug: 'medical-drone-delivery',
+  slug: 'blood-over-the-ridge',
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'ursina', 'rasterio'],
   files: [
     ['src/__init__.py', 'empty file'],
@@ -504,6 +504,8 @@ export const DRONE_GUIDE: Guide = {
     ['src/drop.py', 'the package: falling with drag, and where to release it'],
     ['src/mission.py', 'power, energy and whether the drone can get home'],
     ['src/sensors.py', 'GPS and barometer noise: true against measured'],
+    ['src/wind.py', 'the wind solved from air speed, heading and ground track'],
+    ['src/learn.py', 'the release correction and its stability limit'],
     ['src/study.py', 'the 1,000-flight Monte Carlo'],
     ['src/viewer.py', '3D terrain, drone, package arc and pad'],
     ['src/main.py', 'run the viewer'],
@@ -608,15 +610,39 @@ export const DRONE_GUIDE: Guide = {
       'This is the first time your code is wrong on purpose. Keeping true and believed strictly separate is the habit that makes it meaningful.',
     ),
     S(
+      'Work out the wind from the drone itself',
+      'Nobody is up there telling you the wind. The drone has to deduce it from its own motion.',
+      [
+        'Open **src/wind.py**. Ground velocity is air velocity plus wind, so a leg flown at a known heading and air speed, with a measured ground track, is one equation in two unknowns.',
+        'Fly two legs on different headings and solve the pair of equations for the wind vector.',
+        'With noise switched off, check that you recover exactly the wind you injected, then switch noise on and report the error.',
+      ],
+      'python -m src.wind',
+      'The wind arrow drawn on the 3D view, pointing the way the air is actually moving, next to the value you injected.',
+      'VERIFIED by construction: two legs on different headings give two independent equations, so with no noise the solved wind must match the injected wind to machine precision. Two legs on the same heading do not, and your test should show that failing.',
+    ),
+    S(
+      'Let it correct its own aim',
+      'The drop solver is only as good as your drag coefficient, and your drag coefficient is a guess. This is how the drone fixes that without you.',
+      [
+        'Open **src/learn.py**. After each flight, move the release point by a gain times the miss you measured: release = release minus k times miss.',
+        'Derive the condition for that loop to converge when your drag model is wrong by a factor a, and write it down before you run anything.',
+        'Run twenty flights at several gains, including one above the limit, and plot the miss against the flight number.',
+      ],
+      'python -m src.learn',
+      'The miss distance shrinking flight by flight at a sensible gain, and visibly exploding at a gain above the limit.',
+      'VERIFIED: the error after each flight is multiplied by (1 - k a), so the loop converges when 0 < k a < 2 and oscillates while converging above k a = 1. With a = 0.8 and k = 1, a 10 m miss goes 2.0, 0.4, 0.08, 0.016 m; with k = 2.2 it goes -7.6, 5.8, -4.4, 3.3 m and keeps growing.',
+    ),
+    S(
       'Run a thousand flights',
       'One flight is an anecdote. The distribution decides whether the pad is big enough.',
       [
         'Open **src/study.py**. Run 1,000 flights with random wind draws and sensor noise, fixed seed.',
-        'Report the mean miss distance, the 95th percentile, and the fraction of flights refused for energy.',
+        'Report the mean miss distance, the 95th percentile, and the fraction of flights refused for energy, with the correction off and then on.',
         'Show that the mean miss converges as 1/sqrt(N), the same check you did in the asteroid project.',
       ],
       'python -m src.study',
-      'UNVERIFIED: the numbers depend on your noise levels. What must hold is the 1/sqrt(N) convergence and a 95th percentile larger than the mean.',
+      'UNVERIFIED: the numbers depend on your noise levels. What must hold is the 1/sqrt(N) convergence, a 95th percentile larger than the mean, and a smaller mean miss with the correction on.',
       'Plan infrastructure against the 95th percentile, never the mean. The mean miss distance is the number that gets pads built too small.',
     ),
     S(
@@ -625,7 +651,7 @@ export const DRONE_GUIDE: Guide = {
       [
         'Open **src/viewer.py**. Build the terrain as a 3D mesh from your elevation grid in Ursina.',
         'Fly the drone along the route, draw the package arc at release, and mark the pad.',
-        'Show battery remaining and the current miss distance on screen.',
+        'Show battery remaining, the wind arrow, and the miss distance of every flight so far on screen.',
       ],
       'python -m src.main',
       'A 3D landscape with the drone crossing it and the package arcing onto the pad.',
@@ -635,12 +661,12 @@ export const DRONE_GUIDE: Guide = {
       'Write it up',
       'Report what you validated, what you measured, and what you assumed.',
       [
-        'README: the validated no-drag drop, the energy model with its cited source, the miss distribution, and the refusal rate.',
-        '**Limits**: constant wind per leg, a simple power model, no obstacle avoidance, Gaussian sensor noise by assumption.',
+        'README: the validated no-drag drop, the energy model with its cited source, the wind estimate against the injected wind, the stability limit of the correction loop, the miss distribution with the correction off and on, and the refusal rate.',
+        '**Limits**: constant wind per leg, a simple power model, no obstacle avoidance, Gaussian sensor noise by assumption, and a correction that only learns one number.',
         'Add the histogram and a screenshot of the 3D view.',
       ],
-      null,
-      'A README that states the 95th percentile miss distance and the assumptions behind it.',
+      'make test',
+      'A README that states the 95th percentile miss distance with and without the correction, and the assumptions behind both.',
       'Zipline publishes operational figures. If yours are wildly different, say so rather than hiding it.',
     ),
   ],
@@ -649,11 +675,15 @@ export const DRONE_GUIDE: Guide = {
     'Terrain interpolation is exact at grid points and averages at midpoints.',
     'A route beyond the battery is always refused, including in the worst wind.',
     'The miss distribution is reported with a mean, a 95th percentile and a convergence check.',
+    'The wind solved from two legs recovers the injected wind to machine precision with noise off.',
+    'The correction loop converges below its derived gain limit and diverges above it, both in a test.',
   ],
   stuck: [
     ['Drag increases the range', 'The drag force is not opposing the velocity. It must point against the velocity vector in both components.'],
     ['Every route is refused', 'Your power model is probably in watts where you treated it as watt-hours, or the reserve fraction is set too high.'],
     ['The terrain mesh is a flat plane', 'Your height values are not reaching the mesh. Print grid.min() and grid.max() before building it.'],
+    ['The wind solve gives nonsense', 'Your two legs are too close to the same heading, so the two equations are nearly the same one. Fly them at least 45 degrees apart.'],
+    ['The correction oscillates and grows', 'Your gain is above the limit you derived. Halve it, and check the sign of the miss you are feeding back.'],
   ],
 };
 

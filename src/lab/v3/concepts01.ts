@@ -555,4 +555,102 @@ VIZ.flock3d = {
   },
 };
 
-export const CONCEPTS_01 = ['glideslope', 'landlearn', 'gripcircle', 'tyretemp', 'mcconverge', 'terrainfly', 'dropcurve', 'orbitshell', 'stepsize', 'flock3d'] as const;
+/* ==================================================================== n0p3 · learning the aim */
+
+/** No-drag drop range. Verified: 61.83 m from 30 m at 25 m/s, with a 2.4731 s fall. */
+export const noDragRange = (v: number, h: number, g = 9.81) => v * Math.sqrt((2 * h) / g);
+
+/**
+ * The miss after n flights of the correction loop, when the drag model is wrong by a
+ * factor a and the gain is k. Verified: with a = 0.8, k = 1 a 10 m miss goes 2.0, 0.4,
+ * 0.08, 0.016 m; with k = 2.2 it goes -7.6, 5.78, -4.39, 3.34 m and grows.
+ */
+export const missAfter = (e0: number, k: number, a: number, n: number) => e0 * (1 - k * a) ** n;
+
+VIZ.aimlearn = {
+  ...STEP,
+  title: 'It misses, then it stops missing',
+  eq: 'release ← release − k · miss;  error ×= (1 − k a), so it converges only while 0 < k a < 2',
+  note: 'The drop solver is only as good as the drag coefficient, and the drag coefficient is a guess. So the drone moves its release point by a fraction of the miss it measured last time. Wind the gain past the limit and every flight misses by more than the last one, in the opposite direction. Drag to turn.',
+  h: 330,
+  autoplay: true,
+  resetOnParam: true,
+  params: [
+    { k: 'gain', label: 'Correction gain k', min: 0.2, max: 2.4, val: 1.0, step: 0.1 },
+    { k: 'err', label: 'Drag model wrong by', min: 0.4, max: 1.2, val: 0.8, step: 0.1, unit: '×' },
+  ],
+  init(_P: any, c: VizCtx) {
+    return {
+      ...start3d(c, { dist: fit(0.8), pitch: 0.5, yaw: 0.58, target: [0, 0, 0.3] }),
+      x: -1.25, rel: -0.45, flight: 1, miss: 0.6, hits: [] as number[], pkg: null as any, t: 0,
+    };
+  },
+  pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
+  step(S: any, dt: number, P: any) {
+    const h = Math.min(dt, 0.05);
+    S.t += h;
+    S.x += 0.5 * h;
+    // Release when the drone reaches this flight's release point.
+    if (!S.pkg && S.x >= S.rel) S.pkg = { p: [S.x, 0, 0.6] as V3, v: [0.5, 0, 0] as V3 };
+    if (S.pkg) {
+      const q = S.pkg;
+      const sp = Math.hypot(q.v[0], q.v[2]);
+      const kd = 0.55;                                   // the drag the package really has
+      q.v[0] += -kd * sp * q.v[0] * h;
+      q.v[2] += (-1.4 - kd * sp * q.v[2]) * h;
+      q.p[0] += q.v[0] * h; q.p[2] += q.v[2] * h;
+      if (q.p[2] <= 0) {
+        q.p[2] = 0;
+        // The pad is at x = 0. Correct the release point by the gain times the miss,
+        // scaled by how wrong the drag model is.
+        const missNow = q.p[0];
+        S.miss = missNow;
+        S.hits.push(missNow);
+        if (S.hits.length > 14) S.hits.shift();
+        S.rel -= (Number(P.gain) || 1) * (Number(P.err) || 0.8) * missNow;
+        S.rel = clamp(S.rel, -1.2, 1.2);
+        S.pkg = null; S.flight++; S.x = -1.25;
+        if (S.flight > 14) Object.assign(S, (VIZ.aimlearn as any).init(P, S.scene.c));
+      }
+    }
+  },
+  draw(c: VizCtx, S: any, _P: any) {
+    const s = begin(c, S);
+    // The ridge, drawn as a line of ground behind the flight path.
+    const ridge: V3[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const x = -1.3 + (2.6 * i) / 40;
+      ridge.push([x, 0.5, 0.3 * Math.exp(-((x + 0.7) ** 2) / 0.1)]);
+    }
+    s.line(ridge, 'rgba(140,170,200,.45)', 2);
+    s.floor(1.3, 10);
+    // The pad at the origin, and the landings so far.
+    s.seg([-0.16, -0.16, 0.002], [0.16, -0.16, 0.002], '#3fb950', 3);
+    s.seg([0.16, -0.16, 0.002], [0.16, 0.16, 0.002], '#3fb950', 3);
+    s.seg([0.16, 0.16, 0.002], [-0.16, 0.16, 0.002], '#3fb950', 3);
+    s.seg([-0.16, 0.16, 0.002], [-0.16, -0.16, 0.002], '#3fb950', 3);
+    s.txt([0.42, 0.34, 0.05], 'clinic pad', '#3fb950');
+    S.hits.forEach((m: number, i: number) => {
+      const age = (i + 1) / Math.max(S.hits.length, 1);
+      s.dot([m, 0, 0.01], 3 + 2 * age, heat(clamp(1 - Math.abs(m) / 1.2, 0, 1), 0.3 + 0.7 * age));
+    });
+    // The release point and the drone.
+    s.seg([S.rel, -0.3, 0], [S.rel, -0.3, 0.6], 'rgba(88,166,255,.3)', 1);
+    s.txt([S.rel, -0.34, 0.74], 'release', '#58a6ff');
+    s.dot([S.x, 0, 0.6], 6, '#58a6ff', 10);
+    if (S.pkg) s.dot(S.pkg.p, 4, '#f0883e', 6);
+    s.txt([-0.95, -0.5, 0.85], `flight ${S.flight}`, '#9fb3c8');
+    s.render();
+  },
+  stats(S: any, P: any) {
+    const k = Number(P.gain) || 1, a = Number(P.err) || 0.8;
+    return [
+      ['Flight', S.flight ?? 1, ''],
+      ['Last miss', (S.miss ?? 0).toFixed(3), ' units'],
+      ['Error multiplier', (1 - k * a).toFixed(2), ' per flight'],
+      ['Loop', Math.abs(1 - k * a) < 1 ? 'converging' : 'diverging', ''],
+    ] as [string, string | number, string?][];
+  },
+};
+
+export const CONCEPTS_01 = ['glideslope', 'landlearn', 'gripcircle', 'tyretemp', 'mcconverge', 'terrainfly', 'dropcurve', 'orbitshell', 'stepsize', 'flock3d', 'aimlearn'] as const;

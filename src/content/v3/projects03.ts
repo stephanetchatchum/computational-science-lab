@@ -136,7 +136,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
 
   {
     id: 'n0p3',
-    title: 'Medical Drone Delivery: Blood Over the Hills',
+    title: 'Blood Over the Ridge',
     stage: 0,
     domain: 'Health Logistics',
     difficulty: 'Beginner',
@@ -147,6 +147,8 @@ export const PROJECTS_V3_03: LegacyProject[] = [
         'Vectors in 3D: position, velocity, adding a wind vector to an air speed',
         'Interpolation: reading a height from a grid between its points',
         'Expected value: the average cost of a delivery over many random days',
+        'Solving for the wind vector from two legs flown on different headings',
+        'A correction that learns from its own error, and the gain at which it stops converging',
       ],
       physics: [
         'Projectile motion with air drag, for the package drop',
@@ -157,19 +159,20 @@ export const PROJECTS_V3_03: LegacyProject[] = [
         'Reading a digital elevation model and turning it into a 3D surface',
         'Simulating sensor noise, and the difference between true and measured position',
         'A 3D flight viewer with terrain, the drone and the dropped package',
+        'A loop that updates a parameter from the last flight and converges, or does not',
       ],
     },
     context:
       'Zipline has flown tens of thousands of blood and vaccine deliveries in Rwanda and Ghana since 2016, and the mission planning behind each flight is this calculation: can the battery make the round trip in this wind, and where must the package be released so it lands on the pad? Blood has a short shelf life and rural clinics cannot store every type, so the flight either arrives in time or the unit is wasted.',
     explain:
-      'A drone takes off with two units of blood, climbs over a ridge, and has to come back. The wind is against it one way and behind it the other, and the battery does not care about your optimism. You build the energy budget, then the drop: release the package too late and it overshoots the pad, because it keeps the drone\'s forward speed and air drag only slows it so much. Then add the part that makes it real: your GPS lies to you by a few metres and your barometer drifts, so the drone does not know exactly where it is.',
+      'A drone leaves with two units of blood, climbs over a ridge, and has to get back. The wind is against it one way and behind it the other, and the battery does not care about your optimism. Release the package too late and it sails past the pad, because it keeps the drone forward speed. Your GPS lies to you by a few metres, your barometer drifts, and nobody tells you what the wind is doing up there. So the drone works the wind out from its own motion, misses the pad, and corrects its aim from the miss. Wind the correction up too far and watch it overshoot further every single flight.',
     firstWin:
-      'Early win: a 3D terrain with your drone crossing it and the package arcing down onto the clinic pad.',
+      'Early win: a 3D ridge with your drone crossing it and the package arcing down onto the clinic pad, missing it the first time.',
     problem:
-      'Build a drone mission simulator over a real digital elevation model. Model cruise power as a function of air speed and wind, and integrate energy to get battery state along a route; refuse any route that cannot return. Model the package drop as projectile motion with quadratic drag, and solve for the release point that lands on a pad. Then add noise: GPS error of a few metres and barometer drift, and measure the landing error distribution over 1,000 flights. Report mean miss distance, 95th percentile, and the fraction of flights that fail to return. Show that the mean miss converges as 1/sqrt(N).',
-    deliverableType: '3D terrain flight viewer (Ursina) plus tested mission modules',
+      'Build a drone mission simulator over a real digital elevation model. Model cruise power as a function of air speed and wind, and integrate energy to get battery state along a route; refuse any route that cannot return. Model the package drop as projectile motion with quadratic drag, and solve for the release point that lands on a pad. Add noise: GPS error of a few metres and barometer drift. Then make the drone work out the wind aloft from its own air speed, heading and ground track, and validate that estimate against the wind you injected. Finally, let it correct its release point from the miss it measured on the last flight, derive the gain at which that loop stops converging, and demonstrate it. Measure the landing error distribution over 1,000 flights with the correction off and on, reporting mean miss, 95th percentile, and the fraction of flights refused for energy.',
+    deliverableType: '3D terrain flight viewer (Ursina) with the aim correcting itself flight by flight',
     deliverableWhy:
-      'The 3D view shows whether the route clears the ridge, which no table can. The claims rest on the drop solver reproducing the analytic no-drag answer when drag is set to zero, and on the energy budget being conservative.',
+      'The 3D view shows whether the route clears the ridge, which no table can, and the shrinking miss distance shows the correction working. The claims rest on the drop solver reproducing the analytic no-drag answer when drag is set to zero, on the wind estimate recovering the injected wind, and on the energy budget being conservative.',
     dataSource:
       'A digital elevation model tile (SRTM via a public mirror, or a generated ridge if offline) and a NASA POWER wind series.',
     milestones: [
@@ -177,19 +180,24 @@ export const PROJECTS_V3_03: LegacyProject[] = [
       'A cruise power model and an energy budget that refuses routes with no return margin.',
       'Package drop with quadratic drag, and a solver for the release point.',
       'Sensor noise: GPS and barometer error, true against measured state.',
-      '1,000-flight Monte Carlo: landing error distribution and failure rate, with convergence shown.',
-      '3D viewer: terrain, route, drone, package arc and pad.',
+      'Wind aloft solved from air speed, heading and ground track, validated against the injected wind.',
+      'A release correction that learns from the last miss, with its stability limit derived and demonstrated.',
+      '1,000-flight Monte Carlo: landing error with the correction off and on, failure rate, convergence shown.',
+      '3D viewer: terrain, route, drone, package arc, pad and the shrinking miss.',
     ],
     validation: [
       'With drag set to zero the drop solver matches the analytic range v sqrt(2h/g) to within 1e-9.',
       'The elevation interpolation returns the exact grid value at grid points, and is monotone between them.',
       'A route whose energy requirement exceeds battery capacity is always refused, including when the wind is applied in the worst direction.',
+      'The wind solved from two legs recovers the injected wind vector to within 1e-9 with noise off.',
+      'The release correction converges for a gain under the derived limit and provably diverges above it, both shown in a test.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina', 'pytest', 'rasterio'],
     extensions: [
       'Add a parachute and compare the landing accuracy against the ballistic drop.',
       'Plan the lowest-energy route over the terrain (this becomes a graph search in Stage 2).',
       'Add a battery degradation model and ask how many flights a battery is good for.',
+      'Estimate the wind continuously with a filter rather than from two legs, and compare.',
     ],
   },
 

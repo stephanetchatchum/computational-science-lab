@@ -23,7 +23,7 @@ at. Stages 0 to 5 all follow this.
 |---|---|---|---|
 | n0p1 | Nobody Is Flying It (aircraft autoland) | 0 Foundations | s0p1, s0p2, s0p4 |
 | n0p2 | The Edge of Grip (the friction limit) | 0 | s0p3, s1p3 |
-| n0p3 | Medical Drone Delivery | 0 | s0p2, s3p5 |
+| n0p3 | Blood Over the Ridge (medical drone delivery) | 0 | s0p2, s3p5 |
 | n1p1 | Dodge the Debris | 1 Scientific Programming | s1p2, s1p5 |
 | n1p2 | Locust War | 1 | s1p4 |
 | n1p3 | Ranger Patrol: Stopping the Poachers | 1 | s4p3 (agents) |
@@ -102,7 +102,8 @@ Village Microgrid, Smart Traffic Lights. They remain available as alternatives o
 
 Every project has a 3D deliverable the learner builds. Separately, the app carries concept visuals
 drawn on the 2D canvas by a small hand-rolled 3D layer (`src/lab/viz3d.ts`), attached to individual
-guide steps in `src/content/v3/visuals.ts`. Stage 5's are `crowdflow` (the hall and the doorway),
+guide steps in `src/content/v3/visuals.ts`. Stage 0 gained `aimlearn` (a release point that corrects itself from its own miss, and
+the gain at which that loop diverges). Stage 5's are `crowdflow` (the hall and the doorway),
 `walklearn` (an evolution strategy improving a gait), `dronescan` (footprint against altitude) and
 `grassgraze` (regrowth, rain and a grazing trail), alongside `octree`, `merger` and `gradcheck`.
 Every number a widget prints is computed by the same formula the guide asks the learner to write,
