@@ -7,7 +7,15 @@ export interface LegacyProject {
 }
 export interface LegacyStage { id: number; name: string; tagline: string; summary: string }
 /** A short learning chunk shown before a step's instructions. Each can be skipped by the learner. */
-export interface LearnChunk { title: string; body: string[]; example?: string; check?: [string, string] }
+export interface LearnChunk {
+  title: string; body: string[]; example?: string; check?: [string, string];
+  /** Worked maths, revealed one line at a time like a teacher writing on a board. */
+  board?: string[];
+  /** A VIZ widget to play with after the board. */
+  figure?: string;
+  /** If the check question has a numeric answer, the learner types it and it is checked within tol. */
+  answer?: number; tol?: number;
+}
 export interface GuideStep { learn?: LearnChunk[]; t: string; why?: string | null; do: string[]; run: string | null; see: string | null; hint: string | null; code: string | null; top?: string; tree?: string }
 export interface Guide { slug: string; pip: string[]; files: [string, string][]; words?: [string, string][]; steps: GuideStep[]; done?: string[]; stuck?: [string, string][] }
 export interface Capstone {

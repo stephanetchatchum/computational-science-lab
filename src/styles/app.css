@@ -423,3 +423,15 @@ details > summary{cursor:pointer;}
 .learn .learn-chunk h3{font-size:1.02rem; margin:0 0 6px;}
 .learn .learn-chunk p{margin:6px 0;}
 .learn .learn-chunk.closed{padding:6px 12px; border-left-width:4px; opacity:.85;}
+.lesson{border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-top:10px; background:var(--panel-2, rgba(255,255,255,.02));}
+.lesson-top{gap:10px; align-items:center;}
+.lesson-dots{display:inline-flex; gap:5px;}
+.lesson-dots span{width:9px; height:9px; border-radius:50%; background:var(--line);}
+.lesson-dots span.done{background:#3fb950;} .lesson-dots span.on{background:#5b8def;}
+.lesson-title{font-size:1.35rem; margin:10px 0 6px;}
+.lesson-p{font-size:1.05rem; line-height:1.7; margin:8px 0;}
+.board{margin:14px 0; padding:18px 22px; border-radius:12px; background:#14251c; border:1px solid #2c4a37; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#e8f3ea;}
+.board-line{font-size:1.12rem; line-height:1.9; animation:boardIn .35s ease-out;}
+.board-line code{background:transparent; color:#ffd479;}
+@keyframes boardIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+@media (prefers-reduced-motion: reduce){.board-line{animation:none;}}

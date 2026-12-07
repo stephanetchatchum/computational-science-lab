@@ -28,28 +28,69 @@ const TABS: { id: Tab; label: string }[] = [
 export const OS_LABEL = { win: 'Windows (PowerShell)', gitbash: 'Windows (Git Bash)', unix: 'Linux / Mac' } as const;
 const isTestCode = (code: string) => /def test_|import pytest|^\s*assert /m.test(code);
 
-/** Short learning chunks before a step. Each is marked understood or skipped by the learner; neither is tested. */
-function LearnBlock({ chunks, guideKey, stepKey }: { chunks: LearnChunk[]; guideKey: string; stepKey: string }) {
+/** One lesson screen: explanation, worked maths written line by line, a picture to play with, then a check. */
+function LessonView({ chunk, i, n, onDone, onSkipAll }: { chunk: LearnChunk; i: number; n: number; onDone: () => void; onSkipAll: () => void }) {
+  const board = chunk.board ?? [];
+  const [shown, setShown] = useState(board.length ? 1 : 0);
+  const [guess, setGuess] = useState('');
+  const [verdict, setVerdict] = useState<null | boolean>(null);
+  const boardDone = shown >= board.length;
+  const check = () => { const g = Number(guess.replace(',', '.')); setVerdict(Number.isFinite(g) && Math.abs(g - chunk.answer!) <= (chunk.tol ?? Math.abs(chunk.answer!) * 0.01 + 1e-9)); };
+  return (
+    <section className="lesson" aria-label={`Lesson ${i + 1} of ${n}`}>
+      <div className="row lesson-top">
+        <span className="kicker">Lesson {i + 1} of {n}</span>
+        <span className="lesson-dots" aria-hidden>{Array.from({ length: n }, (_, j) => <span key={j} className={j < i ? 'done' : j === i ? 'on' : ''} />)}</span>
+        <span className="spacer" />
+        <button className="btn small ghost" onClick={onSkipAll}>Skip to the build</button>
+      </div>
+      <h3 className="lesson-title"><Md text={chunk.title} /></h3>
+      {chunk.body.map((b, j) => <Md key={j} as="p" className="lesson-p" text={b} />)}
+      {board.length > 0 && <div className="board" aria-live="polite">
+        {board.slice(0, shown).map((ln, j) => <Md key={j} as="div" className="board-line" text={ln} />)}
+        {!boardDone && <div className="row" style={{ marginTop: 10 }}>
+          <button className="btn small primary" onClick={() => setShown(k => k + 1)}>Next line →</button>
+          <button className="btn small ghost" onClick={() => setShown(board.length)}>Show it all</button>
+        </div>}
+      </div>}
+      {boardDone && chunk.figure && <div className="block"><div className="lbl">Now play with it</div><VizWidget name={chunk.figure} /></div>}
+      {boardDone && chunk.example && <div className="block"><div className="lbl code">In code</div><CodeBlock code={chunk.example} /></div>}
+      {boardDone && chunk.check && <div className="block lesson-check">
+        <div className="lbl">Your turn</div>
+        <Md as="p" text={chunk.check[0]} />
+        {chunk.answer !== undefined && <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <input aria-label="Your answer" inputMode="decimal" value={guess} onChange={e => { setGuess(e.target.value); setVerdict(null); }} onKeyDown={e => { if (e.key === 'Enter') check(); }} style={{ width: 160 }} />
+          <button className="btn small" onClick={check} disabled={!guess.trim()}>Check</button>
+          {verdict === true && <span className="badge green">Correct</span>}
+          {verdict === false && <span className="badge">Not yet. Try again, or open the answer.</span>}
+        </div>}
+        <Reveal label="Show the answer" prompt={chunk.answer !== undefined ? 'Stuck?' : 'Answer it in your head first.'}><div className="hint"><Md text={chunk.check[1]} /></div></Reveal>
+      </div>}
+      <div className="step-actions">
+        <button className="btn ghost" onClick={onDone}>Skip this lesson</button>
+        <span className="spacer" />
+        {boardDone && <button className="btn primary" onClick={onDone}>{i === n - 1 ? 'Got it. Now build it →' : 'Got it. Next lesson →'}</button>}
+      </div>
+    </section>
+  );
+}
+
+/** The lessons that come before a step's build. Each lesson is marked understood or skipped by the learner; neither is tested. */
+function useLessons(chunks: LearnChunk[] | undefined, guideKey: string, stepKey: string) {
   const { state, update } = useApp();
   const prog = state.guideProgress[guideKey] || {};
   const k = (i: number) => `learn:${stepKey}:${i}`;
   const set = (i: number, v: boolean) => update(s => ({ ...s, guideProgress: { ...s.guideProgress, [guideKey]: { ...(s.guideProgress[guideKey] || {}), [k(i)]: v } } }));
-  const left = chunks.filter((_, i) => !prog[k(i)]).length;
+  const list = chunks ?? [];
+  const next = list.findIndex((_, i) => !prog[k(i)]);
+  return { list, next, isDone: (i: number) => !!prog[k(i)], set };
+}
+
+function LessonsDone({ chunks, onOpen }: { chunks: LearnChunk[]; onOpen: (i: number) => void }) {
   return (
     <div className="block learn">
-      <div className="lbl">Learn first{left ? ` · ${left} of ${chunks.length} to go` : ' · all done'}</div>
-      {chunks.map((c, i) => prog[k(i)]
-        ? <div key={i} className="learn-chunk closed row"><span className="faint">✓ <Md text={c.title} /></span><span className="spacer" /><button className="btn small ghost" onClick={() => set(i, false)}>Open again</button></div>
-        : <section key={i} className="learn-chunk" aria-label={stripMarkup(c.title)}>
-            <h3><Md text={c.title} /></h3>
-            {c.body.map((b, j) => <Md key={j} as="p" text={b} />)}
-            {c.example && <CodeBlock code={c.example} />}
-            {c.check && <Reveal label="Show the answer" prompt={c.check[0]}><div className="hint"><Md text={c.check[1]} /></div></Reveal>}
-            <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn small primary" onClick={() => set(i, true)}>Got it</button>
-              <button className="btn small ghost" onClick={() => set(i, true)}>Skip, I know this</button>
-            </div>
-          </section>)}
+      <div className="lbl">Lessons for this step</div>
+      {chunks.map((c, i) => <div key={i} className="learn-chunk closed row"><span className="faint">✓ <Md text={c.title} /></span><span className="spacer" /><button className="btn small ghost" onClick={() => onOpen(i)}>Open again</button></div>)}
     </div>
   );
 }
@@ -57,6 +98,9 @@ function LearnBlock({ chunks, guideKey, stepKey }: { chunks: LearnChunk[]; guide
 function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey }: { n: number; total: number; st: EffStep; done: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void; pid: string; guideKey: string }) {
   const { state } = useApp(); const a = state.settings.assistance;
   const [showOrig, setShowOrig] = useState(false);
+  const L = useLessons(st.learn, guideKey, st.key);
+  const [toBuild, setToBuild] = useState(false);
+  const inLesson = L.next >= 0 && !toBuild;
   const s = showOrig && st.revised ? { ...st, ...st.revised.original } : st;
   const code = s.code ? (isTestCode(s.code) || a === 'full'
     ? <div className="block"><div className="lbl code">Write this in the file</div><CodeBlock code={s.code} /></div>
@@ -72,10 +116,12 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
         {done && <span className="badge green">done</span>}
       </div>
       <h2 id={`st-${n}`}><Md text={s.t} /></h2>
+      {inLesson && <LessonView key={L.next} chunk={L.list[L.next]} i={L.next} n={L.list.length} onDone={() => L.set(L.next, true)} onSkipAll={() => setToBuild(true)} />}
+      {!inLesson && <>
       {(() => { const ep = stepEpisode(pid, n); return ep ? <EpisodeCard ep={ep} /> : null; })()}
       {st.optional && <p className="notice violet" style={{ margin: '6px 0 10px' }}>{st.optional}</p>}
       {s.why && <p className="why"><Md text={s.why} /></p>}
-      {st.learn?.length ? <LearnBlock chunks={st.learn} guideKey={guideKey} stepKey={st.key} /> : null}
+      {L.list.length > 0 && <LessonsDone chunks={L.list} onOpen={i => { L.set(i, false); setToBuild(false); }} />}
       <StepVisuals visuals={st.visuals} />
       {a === 'independent' && doList ? <div className="block"><Reveal label="Show detailed instructions" prompt="Independent mode: plan this step from its goal and expected result.">{doList}</Reveal></div> : doList}
       {st.tree && <div className="block"><div className="lbl">Your folder should look like this</div><CodeBlock code={st.tree} kind="tree" /></div>}
@@ -90,13 +136,14 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
         usually got wrong. Write it before starting the next project, while you still remember which tolerance
         you chose and why.
       </p>}
-      <div className="step-actions">
+      </>}
+      {!inLesson && <div className="step-actions">
         <button className="btn ghost" onClick={onPrev} disabled={n === 0}>← Back</button>
         <span className="spacer" />
         <Link className="btn small ghost" to={`/journal?new=debugging&ref=${pid}&step=${n}`}>Log a debugging lesson</Link>
         {<button className={`btn ${done ? '' : 'primary'}`} onClick={() => { onToggle(); if (!done) onNext(); }}>{done ? 'Untick' : n === total - 1 ? 'Done' : 'Done — next step →'}</button>}
         {done && n < total - 1 && <button className="btn ghost" onClick={onNext}>Next →</button>}
-      </div>
+      </div>}
     </article>
   );
 }

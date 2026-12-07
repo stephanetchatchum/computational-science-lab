@@ -249,3 +249,11 @@ describe('Project 1 teaches before it builds', () => {
     expect(37.1 * Math.sin(Math.atan(1 / 17))).toBeCloseTo(2.18, 2);
   });
 });
+
+describe('lesson pictures', () => {
+  it('the triangle widget gives the sides the lesson works out', async () => {
+    const { triangleSides } = await import('../src/lab/v3/lessons01');
+    expect(triangleSides(10, 30).opp).toBeCloseTo(5, 10);
+    expect(triangleSides(10, 30).adj).toBeCloseTo(8.660, 3);
+  });
+});

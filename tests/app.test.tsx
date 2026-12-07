@@ -39,24 +39,38 @@ describe('every project workspace opens', () => {
 
 describe('progress is real and persistent', () => {
   it('ticking a build step saves it in the new and the original storage keys', async () => {
-    go('#/project/n0p1?tab=build&step=1');
+    go('#/project/n0p1?tab=build&step=11');
     fireEvent.click(await screen.findByRole('button', { name: /Done — next step/ }));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1.s1).toBe(true));
-    expect(JSON.parse(localStorage.getItem('cs_guide_progress_v1')!).n0p1.s1).toBe(true);
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1.s11).toBe(true));
+    expect(JSON.parse(localStorage.getItem('cs_guide_progress_v1')!).n0p1.s11).toBe(true);
     cleanup();
     go('#/');
     expect(await screen.findByText(/Step \d/)).toBeInTheDocument();
   });
-  it('a learning chunk can be skipped, stays skipped, and can be opened again', async () => {
+  it('a step opens on its lessons, remembers each one, and lets the learner skip to the build', async () => {
     go('#/project/n0p1?tab=build&step=1');
-    expect(await screen.findByText(/Learn first · 4 of 4 to go/)).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Skip, I know this' })[0]);
+    expect(await screen.findByText('Lesson 1 of 4')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip this lesson' }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1['learn:s1:0']).toBe(true));
     cleanup();
     go('#/project/n0p1?tab=build&step=1');
-    expect(await screen.findByText(/Learn first · 3 of 4 to go/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open again' }));
-    expect(await screen.findByText(/Learn first · 4 of 4 to go/)).toBeInTheDocument();
+    expect(await screen.findByText('Lesson 2 of 4')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip to the build' }));
+    expect(await screen.findByText('Do this')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open again' })[0]);
+    expect(await screen.findByText('Lesson 1 of 4')).toBeInTheDocument();
+  });
+  it('a numeric check says whether the typed answer is right', async () => {
+    go('#/project/n0p1?tab=build&step=2');
+    expect(await screen.findByText('Lesson 1 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip this lesson' }));
+    expect(await screen.findByText('Lesson 2 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show it all' }));
+    const box = await screen.findByLabelText('Your answer');
+    fireEvent.change(box, { target: { value: '600' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(await screen.findByText(/Not yet/)).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: '11450' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    expect(await screen.findByText('Correct')).toBeInTheDocument();
   });
   it('original-app progress already in this browser is picked up', async () => {
     localStorage.setItem('compsci_curriculum_progress_v2', JSON.stringify(['s0p1']));
