@@ -15,7 +15,7 @@ import * as W6 from '../src/lab/stepWidgets6';
 import '../src/lab/stepWidgetsAI';
 import { mergeStates, decide } from '../src/sync/merge';
 import { emptyState, load, memoryStorage, save, STATE_KEY } from '../src/state/store';
-import { spokenCode, sentences, wordSchedule } from '../src/lib/reader';
+import { spokenCode, sentences, wordSchedule, speakable } from '../src/lib/reader';
 
 const all = defaultApprovals();
 const none: Approvals = Object.fromEntries(AUDIT_ITEMS.map(i => [i.id, 'pending']));
@@ -229,6 +229,12 @@ describe('migration of your existing state', () => {
 describe('reader', () => {
   it('speaks terminal commands the way the original did', () => {
     expect(spokenCode('python -m src.main')).toBe('python dash m src dot main');
+  });
+  it('says maths in words instead of skipping the symbols', () => {
+    expect(speakable('20 m/s × 5 s = 100 m')).toBe('20 metres per second times 5 s equals 100 m');
+    expect(speakable('gravity is 9.81 m/s²')).toBe('gravity is 9.81 metres per second squared');
+    expect(speakable('tan 3° = opposite / adjacent')).toBe('tan 3 degrees equals opposite divided by adjacent');
+    expect(speakable('v = √(2mg / ρSC_L)')).toBe('v equals the square root of (2mg divided by rhoSC_L)');
   });
 });
 

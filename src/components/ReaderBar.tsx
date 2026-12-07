@@ -11,7 +11,15 @@ export function ReaderBar({ open, onClose }: { open: boolean; onClose: () => voi
   const loc = useLocation();
   const tts = state.settings.tts;
   useEffect(() => reader.on(force), []);
-  useEffect(() => { reader.reset(); }, [loc.pathname, loc.search]);
+  // Turning Listen on starts reading straight away; moving to another page or step keeps reading there.
+  useEffect(() => { reader.reset(); if (!open) return; const t = window.setTimeout(() => reader.play(0), 350); return () => clearTimeout(t); }, [open, loc.pathname, loc.search]);
+  // A new lesson screen, a new line on the board, or the build appearing is read as soon as it shows.
+  useEffect(() => {
+    if (!open) return;
+    const onRead = (e: Event) => { const el = (e as CustomEvent<HTMLElement>).detail; if (el?.isConnected) reader.readIn(el); };
+    window.addEventListener('tts:read', onRead);
+    return () => window.removeEventListener('tts:read', onRead);
+  }, [open]);
   useEffect(() => {
     reader.rate = tts.rate; reader.skipCode = tts.skipCode;
     reader.voiceURI = tts.voice ?? '';

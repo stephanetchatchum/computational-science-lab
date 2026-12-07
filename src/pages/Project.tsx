@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { usePage } from '../components/Layout';
 import { useApp } from '../state/AppState';
@@ -28,6 +28,9 @@ const TABS: { id: Tab; label: string }[] = [
 export const OS_LABEL = { win: 'Windows (PowerShell)', gitbash: 'Windows (Git Bash)', unix: 'Linux / Mac' } as const;
 const isTestCode = (code: string) => /def test_|import pytest|^\s*assert /m.test(code);
 
+/** Ask the reader (if Listen is on) to read this element now. */
+const readNow = (el: HTMLElement | null) => { if (el) window.setTimeout(() => window.dispatchEvent(new CustomEvent('tts:read', { detail: el })), 60); };
+
 /** One lesson screen: explanation, worked maths written line by line, a picture to play with, then a check. */
 function LessonView({ chunk, i, n, onDone, onSkipAll }: { chunk: LearnChunk; i: number; n: number; onDone: () => void; onSkipAll: () => void }) {
   const board = chunk.board ?? [];
@@ -35,9 +38,13 @@ function LessonView({ chunk, i, n, onDone, onSkipAll }: { chunk: LearnChunk; i: 
   const [guess, setGuess] = useState('');
   const [verdict, setVerdict] = useState<null | boolean>(null);
   const boardDone = shown >= board.length;
+  const ref = useRef<HTMLElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { readNow(ref.current); }, []); // a new lesson screen is read from its title
+  useEffect(() => { if (shown > 1) { const ls = boardRef.current?.querySelectorAll<HTMLElement>('.board-line'); readNow(ls?.length ? ls[ls.length - 1] : null); }; }, [shown]);
   const check = () => { const g = Number(guess.replace(',', '.')); setVerdict(Number.isFinite(g) && Math.abs(g - chunk.answer!) <= (chunk.tol ?? Math.abs(chunk.answer!) * 0.01 + 1e-9)); };
   return (
-    <section className="lesson" aria-label={`Lesson ${i + 1} of ${n}`}>
+    <section ref={ref} className="lesson" aria-label={`Lesson ${i + 1} of ${n}`}>
       <div className="row lesson-top">
         <span className="kicker">Lesson {i + 1} of {n}</span>
         <span className="lesson-dots" aria-hidden>{Array.from({ length: n }, (_, j) => <span key={j} className={j < i ? 'done' : j === i ? 'on' : ''} />)}</span>
@@ -46,7 +53,7 @@ function LessonView({ chunk, i, n, onDone, onSkipAll }: { chunk: LearnChunk; i: 
       </div>
       <h3 className="lesson-title"><Md text={chunk.title} /></h3>
       {chunk.body.map((b, j) => <Md key={j} as="p" className="lesson-p" text={b} />)}
-      {board.length > 0 && <div className="board" aria-live="polite">
+      {board.length > 0 && <div ref={boardRef} className="board" aria-live="polite">
         {board.slice(0, shown).map((ln, j) => <Md key={j} as="div" className="board-line" text={ln} />)}
         {!boardDone && <div className="row" style={{ marginTop: 10 }}>
           <button className="btn small primary" onClick={() => setShown(k => k + 1)}>Next line →</button>
@@ -101,13 +108,16 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
   const L = useLessons(st.learn, guideKey, st.key);
   const [toBuild, setToBuild] = useState(false);
   const inLesson = L.next >= 0 && !toBuild;
+  const card = useRef<HTMLElement>(null);
+  const wasLesson = useRef(inLesson);
+  useEffect(() => { if (wasLesson.current && !inLesson) readNow(card.current); wasLesson.current = inLesson; }, [inLesson]);
   const s = showOrig && st.revised ? { ...st, ...st.revised.original } : st;
   const code = s.code ? (isTestCode(s.code) || a === 'full'
     ? <div className="block"><div className="lbl code">Write this in the file</div><CodeBlock code={s.code} /></div>
     : <div className="block"><div className="lbl code">Code for this step</div><Reveal label="Reveal the code" prompt="Write it from the instructions first. Reveal only to compare."><CodeBlock code={s.code} /></Reveal></div>) : null;
   const doList = s.do?.length ? <div className="block"><div className="lbl">Do this</div><ol className="do">{s.do.map((d, i) => <Md key={i} as="li" text={d} />)}</ol></div> : null;
   return (
-    <article id={`step-${n}`} className="step-card" aria-labelledby={`st-${n}`}>
+    <article ref={card} id={`step-${n}`} className="step-card" aria-labelledby={`st-${n}`}>
       <div className="tag-row">
         <span className="kicker">Step {n} of {total - 1}</span>
         {st.origin === 'added' && <span className="badge violet">new step · audit {st.item}</span>}

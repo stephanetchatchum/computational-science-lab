@@ -54,7 +54,19 @@ export function pickVoice(saved?: string | null): SpeechSynthesisVoice | null {
   const vs = window.speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
   return vs.find(v => v.voiceURI === saved) ?? vs.find(v => v.name === saved) ?? vs.find(v => /natural/i.test(v.name)) ?? vs[0] ?? null;
 }
-const SEL = 'h1,h2,h3,h4,p,li,dt,dd,.see,.hint,.question,[data-tts]';
+const SEL = 'h1,h2,h3,h4,p,li,dt,dd,.see,.hint,.question,.board-line,[data-tts]';
+
+/** Maths symbols a voice would skip or mispronounce, said in words. Units first, so m/s² is not read as "m slash s". */
+export function speakable(t: string): string {
+  return t
+    .replace(/m\/s²/g, ' metres per second squared').replace(/m\/s/g, ' metres per second').replace(/kg\/m³/g, ' kilograms per cubic metre')
+    .replace(/m²/g, ' square metres').replace(/m³/g, ' cubic metres').replace(/²/g, ' squared').replace(/³/g, ' cubed')
+    .replace(/√/g, ' the square root of ').replace(/×/g, ' times ').replace(/÷/g, ' divided by ').replace(/·/g, ' times ')
+    .replace(/→/g, ', gives ').replace(/≈/g, ' is about ').replace(/≤/g, ' is at most ').replace(/≥/g, ' is at least ')
+    .replace(/(\d)\s*°/g, '$1 degrees').replace(/°/g, ' degrees').replace(/θ/g, 'theta').replace(/γ/g, 'gamma').replace(/ρ/g, 'rho')
+    .replace(/−/g, ' minus ').replace(/ = /g, ' equals ').replace(/ \/ /g, ' divided by ')
+    .replace(/\s+/g, ' ').trim();
+}
 
 class ReaderEngine {
   items: Item[] = []; idx = 0; playing = false; session = 0;
@@ -64,10 +76,14 @@ class ReaderEngine {
   on(fn: Listener) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
   private emit() { this.listeners.forEach(f => f()); }
   voices() { return this.supported ? window.speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : []; }
+  /** Where reading starts: the open lesson, else the open step, else the whole page. */
+  scope: HTMLElement | null = null;
   private collect() {
-    this.root = document.querySelector('main'); const items: Item[] = [];
+    this.root = this.scope && this.scope.isConnected ? this.scope : (document.querySelector('main .lesson') as HTMLElement | null) ?? (document.querySelector('main .step-card') as HTMLElement | null) ?? document.querySelector('main');
+    const items: Item[] = [];
     if (!this.root) { this.items = []; return; }
-    this.root.querySelectorAll<HTMLElement>(SEL).forEach(el => {
+    const found = [...this.root.querySelectorAll<HTMLElement>(SEL)]; if (this.root.matches(SEL)) found.unshift(this.root);
+    found.forEach(el => {
       if (el.closest('.no-tts, .viz, .side, .topbar, .reader-bar')) return;
       if (el.matches('li,p') && el.parentElement?.closest('li,p')) return;
       if (el.dataset.tts === 'code') { if (!this.skipCode && el.dataset.say) items.push({ el, text: el.dataset.say, start: 0, map: null }); return; }
@@ -106,19 +122,40 @@ class ReaderEngine {
     if (i < 0) i = 0; if (i >= this.items.length) { this.stop(); return; }
     this.clearTimers(); this.idx = i; const it = this.items[i]; const sess = ++this.session; this.setActive(it.el, it); this.emit();
     const synth = window.speechSynthesis; synth.cancel();
-    const u = new SpeechSynthesisUtterance(it.text); u.lang = 'en-US'; u.rate = this.rate;
-    const v = pickVoice(this.voiceURI); if (v) { u.voice = v; u.lang = v.lang; }
+    const said = speakable(it.text); const exact = said === it.text;
+    const u = new SpeechSynthesisUtterance(said); u.lang = 'en-US'; u.rate = this.rate;
+    const v = this.failedVoice && this.failedVoice === this.voiceURI ? this.localVoice() : pickVoice(this.voiceURI); if (v) { u.voice = v; u.lang = v.lang; }
     // Real word events win; voices that send none (e.g. Chrome's online Google voices) get an estimated schedule.
     let real = false;
-    u.onboundary = ev => { if (sess !== this.session || !it.map) return; if (ev.name && ev.name !== 'word') return; if (!real) { real = true; this.clearTimers(); } this.highlightWord(it, ev.charIndex); };
+    u.onboundary = ev => { if (sess !== this.session || !it.map || !exact) return; if (ev.name && ev.name !== 'word') return; if (!real) { real = true; this.clearTimers(); } this.highlightWord(it, ev.charIndex); };
     u.onstart = () => {
-      if (sess !== this.session || !it.map || real) return;
+      if (sess !== this.session || !it.map || real || !exact) return;
       for (const w of wordSchedule(it.text)) this.timers.push(window.setTimeout(() => { if (sess === this.session && !real) this.highlightWord(it, w.at); }, (w.time * 1000) / this.rate));
     };
     u.onend = () => { if (sess !== this.session) return; this.clearTimers(); if (!this.playing) return; this.speak(i + 1); };
-    u.onerror = ev => { if (sess !== this.session) return; if (ev.error === 'interrupted' || ev.error === 'canceled') return; if (this.playing) this.speak(i + 1); };
+    u.onerror = ev => {
+      if (sess !== this.session) return; if (ev.error === 'interrupted' || ev.error === 'canceled') return;
+      // Online voices (Edge "Natural", Chrome "Google") fail without a connection: retry this sentence once with a voice on the device.
+      if ((ev.error === 'synthesis-failed' || ev.error === 'network' || ev.error === 'synthesis-unavailable') && this.failedVoice !== this.voiceURI) { this.failedVoice = this.voiceURI; if (this.playing) this.speak(i); return; }
+      if (this.playing) this.speak(i + 1);
+    };
+    this.keepAlive();
     setTimeout(() => { if (sess === this.session) synth.speak(u); }, 40);
   }
+  failedVoice: string | null = null;
+  private alive = 0;
+  /** A voice on this device, used when an online voice fails. */
+  localVoice() { return this.voices().find(v => v.localService) ?? null; }
+  /** Chrome silently stops long speech after about 15 s; nudging it with resume() keeps it going. */
+  private keepAlive() {
+    if (this.alive) return;
+    this.alive = window.setInterval(() => {
+      if (!this.playing) { clearInterval(this.alive); this.alive = 0; return; }
+      const s = window.speechSynthesis; if (s.paused) s.resume();
+    }, 10000);
+  }
+  /** Read one container from its start, then stop (used when a lesson screen or a board line appears). */
+  readIn(el: HTMLElement) { this.scope = el; this.collect(); this.scope = null; if (!this.items.length) return; this.playing = true; this.speak(0); }
   play(from?: number) { if (!this.supported) return; this.collect(); if (!this.items.length) return; this.playing = true; let i = from ?? this.idx; if (i >= this.items.length) i = 0; this.speak(i); }
   pause() { this.clearTimers(); this.playing = false; this.session++; if (this.supported) window.speechSynthesis.cancel(); this.emit(); }
   stop() { this.clearTimers(); this.playing = false; this.session++; if (this.supported) window.speechSynthesis.cancel(); this.idx = 0; this.setActive(null); this.emit(); }
