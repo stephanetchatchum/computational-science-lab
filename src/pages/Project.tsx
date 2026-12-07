@@ -4,6 +4,7 @@ import { usePage } from '../components/Layout';
 import { useApp } from '../state/AppState';
 import { GUIDES_2D, isUnlocked, milestonesFor, revisionsFor, type Project as P } from '../content/curriculum';
 import { FINDINGS, DECISIONS } from '../content/audit';
+import type { LearnChunk } from '../content/legacy/curriculum.js';
 import { effectiveGuide, specText, validationText, type EffGuide, type EffStep } from '../content/guides';
 import { HERO_VIZ, guideMarkdown, comeBackCommands } from '../content/legacy/guideExtras.js';
 import { REDESIGNED_HERO } from '../content/redesigned';
@@ -27,7 +28,33 @@ const TABS: { id: Tab; label: string }[] = [
 export const OS_LABEL = { win: 'Windows (PowerShell)', gitbash: 'Windows (Git Bash)', unix: 'Linux / Mac' } as const;
 const isTestCode = (code: string) => /def test_|import pytest|^\s*assert /m.test(code);
 
-function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid }: { n: number; total: number; st: EffStep; done: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void; pid: string }) {
+/** Short learning chunks before a step. Each is marked understood or skipped by the learner; neither is tested. */
+function LearnBlock({ chunks, guideKey, stepKey }: { chunks: LearnChunk[]; guideKey: string; stepKey: string }) {
+  const { state, update } = useApp();
+  const prog = state.guideProgress[guideKey] || {};
+  const k = (i: number) => `learn:${stepKey}:${i}`;
+  const set = (i: number, v: boolean) => update(s => ({ ...s, guideProgress: { ...s.guideProgress, [guideKey]: { ...(s.guideProgress[guideKey] || {}), [k(i)]: v } } }));
+  const left = chunks.filter((_, i) => !prog[k(i)]).length;
+  return (
+    <div className="block learn">
+      <div className="lbl">Learn first{left ? ` · ${left} of ${chunks.length} to go` : ' · all done'}</div>
+      {chunks.map((c, i) => prog[k(i)]
+        ? <div key={i} className="learn-chunk closed row"><span className="faint">✓ <Md text={c.title} /></span><span className="spacer" /><button className="btn small ghost" onClick={() => set(i, false)}>Open again</button></div>
+        : <section key={i} className="learn-chunk" aria-label={stripMarkup(c.title)}>
+            <h3><Md text={c.title} /></h3>
+            {c.body.map((b, j) => <Md key={j} as="p" text={b} />)}
+            {c.example && <CodeBlock code={c.example} />}
+            {c.check && <Reveal label="Show the answer" prompt={c.check[0]}><div className="hint"><Md text={c.check[1]} /></div></Reveal>}
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="btn small primary" onClick={() => set(i, true)}>Got it</button>
+              <button className="btn small ghost" onClick={() => set(i, true)}>Skip, I know this</button>
+            </div>
+          </section>)}
+    </div>
+  );
+}
+
+function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey }: { n: number; total: number; st: EffStep; done: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void; pid: string; guideKey: string }) {
   const { state } = useApp(); const a = state.settings.assistance;
   const [showOrig, setShowOrig] = useState(false);
   const s = showOrig && st.revised ? { ...st, ...st.revised.original } : st;
@@ -48,6 +75,7 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid }: { n: nu
       {(() => { const ep = stepEpisode(pid, n); return ep ? <EpisodeCard ep={ep} /> : null; })()}
       {st.optional && <p className="notice violet" style={{ margin: '6px 0 10px' }}>{st.optional}</p>}
       {s.why && <p className="why"><Md text={s.why} /></p>}
+      {st.learn?.length ? <LearnBlock chunks={st.learn} guideKey={guideKey} stepKey={st.key} /> : null}
       <StepVisuals visuals={st.visuals} />
       {a === 'independent' && doList ? <div className="block"><Reveal label="Show detailed instructions" prompt="Independent mode: plan this step from its goal and expected result.">{doList}</Reveal></div> : doList}
       {st.tree && <div className="block"><div className="lbl">Your folder should look like this</div><CodeBlock code={st.tree} kind="tree" /></div>}
@@ -103,7 +131,7 @@ function BuildTab({ p, eg, guideKey }: { p: P; eg: EffGuide; guideKey: string })
       </nav>
       {cur === 0 && !all && startEpisode(p.id) && !state.guideProgress[p.id]?.['ep:' + startEpisode(p.id)!.id] && <EpisodeCard ep={startEpisode(p.id)!} />}
       {(all ? steps.map((_, i) => i) : [cur]).map(i => (
-        <StepView key={steps[i].key} n={i} total={steps.length} st={steps[i]} pid={p.id} done={!!prog[steps[i].key]} onToggle={() => toggle(i)} onPrev={() => go(i - 1)} onNext={() => go(i + 1)} />
+        <StepView key={steps[i].key} n={i} total={steps.length} st={steps[i]} pid={p.id} guideKey={guideKey} done={!!prog[steps[i].key]} onToggle={() => toggle(i)} onPrev={() => go(i - 1)} onNext={() => go(i + 1)} />
       ))}
       {SNAPSHOTS[p.id] && <details style={{ marginTop: 16 }}>
         <summary className="muted" style={{ fontSize: '.88rem' }}>API down? Backup data for this project</summary>

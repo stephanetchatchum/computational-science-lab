@@ -47,6 +47,17 @@ describe('progress is real and persistent', () => {
     go('#/');
     expect(await screen.findByText(/Step \d/)).toBeInTheDocument();
   });
+  it('a learning chunk can be skipped, stays skipped, and can be opened again', async () => {
+    go('#/project/n0p1?tab=build&step=1');
+    expect(await screen.findByText(/Learn first · 4 of 4 to go/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Skip, I know this' })[0]);
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1['learn:s1:0']).toBe(true));
+    cleanup();
+    go('#/project/n0p1?tab=build&step=1');
+    expect(await screen.findByText(/Learn first · 3 of 4 to go/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open again' }));
+    expect(await screen.findByText(/Learn first · 4 of 4 to go/)).toBeInTheDocument();
+  });
   it('original-app progress already in this browser is picked up', async () => {
     localStorage.setItem('compsci_curriculum_progress_v2', JSON.stringify(['s0p1']));
     go('#/curriculum');

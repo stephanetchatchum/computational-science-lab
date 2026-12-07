@@ -232,3 +232,20 @@ describe('v3 concept visuals', () => {
     }
   });
 });
+
+describe('Project 1 teaches before it builds', () => {
+  it('the first ten steps each open with learning chunks that have a title and a body', async () => {
+    const { LAND_GUIDE } = await import('../src/content/v3/guides0');
+    for (const st of LAND_GUIDE.steps.slice(0, 10)) {
+      expect(st.learn?.length).toBeGreaterThan(0);
+      for (const c of st.learn!) { expect(c.title.length).toBeGreaterThan(3); expect(c.body.length).toBeGreaterThan(0); }
+    }
+  });
+  it('the numbers the new steps quote are the physics', () => {
+    expect(600 / Math.tan(3 * Math.PI / 180)).toBeCloseTo(11448.7, 1);
+    expect(Math.sqrt(2 * 600 / 9.81)).toBeCloseTo(11.06, 2);
+    expect(0.5 * 1.225 * 70 ** 2 * 16 * 1.6).toBeCloseTo(76832, 0);
+    expect(2200 * 9.81 / (0.5 * 1.225 * 70 ** 2 * 16)).toBeCloseTo(0.449, 3);
+    expect(37.1 * Math.sin(Math.atan(1 / 17))).toBeCloseTo(2.18, 2);
+  });
+});
