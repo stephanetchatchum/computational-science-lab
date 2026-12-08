@@ -326,7 +326,7 @@ export const COMET_GUIDE: Guide = {
       ],
       'python -m pytest -q tests/test_comet.py',
       'A red **ModuleNotFoundError** for src.body, and three numbers that should surprise you.',
-      'VERIFIED: the surface gravity is 2.45e-4 m/s², about 25 millionths of Earth. Escape speed is 0.90 m/s, which is 3.2 km/h, so a brisk walk gets you off it. A 100 kg lander weighs 24 grams.',
+      'VERIFIED: the surface gravity is 2.45e-4 m/s², about 25 millionths of Earth. Escape speed is 0.90 m/s, which is 3.2 km/h, so a brisk walk gets you off it. A 100 kg lander weighs 0.0245 N, about what 2.5 g weighs on Earth.',
       COMET_T1,
     ),
     S(
