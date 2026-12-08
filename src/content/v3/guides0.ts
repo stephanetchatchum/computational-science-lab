@@ -669,7 +669,7 @@ export const DRONE_GUIDE: Guide = {
       ],
       'python -m pytest -q tests/test_drone.py',
       'A red **ModuleNotFoundError** for src.drop.',
-      'VERIFIED: from 100 m the fall takes 4.5152 s and the no-drag range is 90.305 m. If your paper answer is 45 m you forgot the square root, and if it is 200 m you used 2h/g without it.',
+      'VERIFIED: from 100 m the fall takes 4.5152 s and the no-drag range is 90.305 m. If your paper answer is about 408 m you forgot the square root (you used 2h/g as the time).',
       DRONE_T2,
     ),
     S(
@@ -745,7 +745,7 @@ export const DRONE_GUIDE: Guide = {
       ],
       'python -m src.learn',
       'The miss distance shrinking flight by flight at a sensible gain, and visibly exploding at a gain above the limit.',
-      'VERIFIED: the error after each flight is multiplied by (1 - k a), so the loop converges when 0 < k a < 2 and oscillates while converging above k a = 1. With a = 0.8 and k = 1, a 10 m miss goes 2.0, 0.4, 0.08, 0.016 m; with k = 2.2 it goes -7.6, 5.8, -4.4, 3.3 m and keeps growing.',
+      'VERIFIED: the error after each flight is multiplied by (1 - k a), so the loop converges when 0 < k a < 2 and oscillates while converging above k a = 1. With a = 0.8 and k = 1, a 10 m miss goes 2.0, 0.4, 0.08, 0.016 m; with k = 2.2 it goes -7.6, 5.8, -4.4, 3.3 m: flipping sides but shrinking, because k a = 1.76 is still under 2. With k = 3 (k a = 2.4) it goes -14, 19.6, -27.4 m and grows.',
     ),
     S(
       'Run a thousand flights',
