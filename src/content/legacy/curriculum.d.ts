@@ -6,17 +6,24 @@ export interface LegacyProject {
   tools: string[]; extensions: string[];
 }
 export interface LegacyStage { id: number; name: string; tagline: string; summary: string }
-/** A short learning chunk shown before a step's instructions. Each can be skipped by the learner. */
-export interface LearnChunk {
-  title: string; body: string[]; example?: string; check?: [string, string];
-  /** Worked maths, revealed one line at a time like a teacher writing on a board. */
+/** One screen of a lesson: one idea. */
+export interface LessonScreen {
+  kind: 'everyday' | 'picture' | 'word' | 'board' | 'play' | 'code' | 'turn';
+  title: string;
+  text?: string;
+  /** Worked maths, revealed one line at a time. */
   board?: string[];
-  /** A VIZ widget to play with after the board. */
-  figure?: string;
-  /** If the check question has a numeric answer, the learner types it and it is checked within tol. */
-  answer?: number; tol?: number;
+  /** A VIZ widget, with optional starting slider values. */
+  figure?: string; params?: Record<string, number>;
+  /** A small inline drawing (trusted, written in the content files). */
+  svg?: string;
+  code?: string;
+  /** Your-turn question; a numeric answer is checked within tol. */
+  ask?: string; answer?: number; tol?: number; reveal?: string;
 }
-export interface GuideStep { learn?: LearnChunk[]; t: string; why?: string | null; do: string[]; run: string | null; see: string | null; hint: string | null; code: string | null; top?: string; tree?: string }
+/** A short lesson taught before a build step. */
+export interface Lesson { title: string; subject: 'Maths' | 'Physics' | 'Programming'; screens: LessonScreen[] }
+export interface GuideStep { lessons?: Lesson[]; t: string; why?: string | null; do: string[]; run: string | null; see: string | null; hint: string | null; code: string | null; top?: string; tree?: string }
 export interface Guide { slug: string; pip: string[]; files: [string, string][]; words?: [string, string][]; steps: GuideStep[]; done?: string[]; stuck?: [string, string][] }
 export interface Capstone {
   primary: { title: string; domain: string; integrates: string[]; description: string; dataSource: string; deliverableType: string; validation: string };

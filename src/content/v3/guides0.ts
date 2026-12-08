@@ -4,7 +4,8 @@
  * Numbers marked VERIFIED were computed and checked while writing this guide.
  * Numbers marked UNVERIFIED still need a reference solution run against them.
  */
-import type { Guide, GuideStep, LearnChunk } from '../legacy/curriculum.js';
+import type { Guide, GuideStep } from '../legacy/curriculum.js';
+import { LAND_LESSONS } from './lessons0.js';
 
 const S = (
   t: string,
@@ -16,11 +17,6 @@ const S = (
   code: string | null = null,
 ): GuideStep => ({ t, why, do: d, run, see, hint, code });
 
-/** A learning chunk: a title, a few short paragraphs, an optional example and an optional check question with its answer. */
-const C = (title: string, body: string[], example: string | null = null, check: [string, string] | null = null): LearnChunk =>
-  ({ title, body, ...(example ? { example } : {}), ...(check ? { check } : {}) });
-/** A step with its learning chunks in front of it. */
-const W = (learn: LearnChunk[], step: GuideStep): GuideStep => ({ learn, ...step });
 
 /* ====================================================== n0p1 Nobody Is Flying It */
 const LAND_TA = `import numpy as np
@@ -97,28 +93,7 @@ export const LAND_GUIDE: Guide = {
     ['Fitness', 'the single number that decides which attempts get to have children'],
   ],
   steps: [
-    W([
-      C('How Python runs your project',
-        ['A Python **file** is a list of instructions read from top to bottom. A **folder** of files with an empty {{__init__.py}} inside is a **package**, which lets one file borrow from another with {{import}}.',
-         'You will run everything from the project folder with {{python -m src.main}}. The {{-m}} means "run the file {{main}} inside the package {{src}}", and it is what makes {{from src.scene import ...}} work. Running {{python src/main.py}} instead usually fails with ModuleNotFoundError.'],
-        null,
-        ['You run {{python src/main.py}} and get ModuleNotFoundError: No module named src. What do you type instead?', '{{python -m src.main}}, from the project folder (the one that contains {{src}}).']),
-      C('Variables, functions and {{return}}',
-        ['A **variable** is a name for a value: {{speed = 70}}. A **function** is a named recipe you can run many times. Whatever follows {{return}} is what the recipe hands back to whoever called it.',
-         'The name you use outside does not have to match the name inside. The function hands back a value; your {{=}} decides what to call it.'],
-        `def double(n):\n    result = n * 2\n    return result\n\nanswer = double(21)   # answer is 42\nprint(answer)`,
-        ['A function ends with {{return a, b}}. In what order must you write the names on the left of {{x, y = f()}}?', 'The same order: {{x}} gets {{a}} and {{y}} gets {{b}}. Python matches by position, not by name.']),
-      C('Dictionaries: values looked up by name',
-        ['A **dictionary** stores pairs of key → value: {{{\'runway\': runway, \'ground\': ground}}}. You get a value back by its key, in square brackets: {{scene[\'runway\']}}.',
-         'This is safer than returning a list of things in an order, because you can never mix two of them up. One trap: {{a, b = some_dict}} gives you the two **keys** (the strings), not the values. Always look up by key.'],
-        `fruit = {'apple': 3, 'pear': 5}\nprint(fruit['pear'])   # 5\nx, y = fruit           # x is 'apple', the KEY, not 3`,
-        ['{{parts = {\'wing\': w, \'tail\': t}}}. How do you get the tail?', '{{parts[\'tail\']}}.']),
-      C('Positions in 3D, and what one unit means',
-        ['Every object in the scene sits at three numbers, **(x, y, z)**. In Ursina **x** is to the right, **y** is up and **z** is forward, away from you. {{(0, 0, 0)}} is the centre of the world.',
-         'The numbers have no unit until you choose one. Choose now: **1 unit = 1 metre**. Then a 3,000 m runway is {{3000}} long and an aircraft 600 m up is at {{y = 600}}. Write that choice as a comment at the top of {{scene.py}}, because every number after this depends on it.'],
-        null,
-        ['An object is at (10, 600, -500). How high is it, and is it in front of or behind the centre?', '600 m up (y), and 500 m behind the centre, because z is negative.']),
-    ], S(
+    S(
       'Put a runway on the screen',
       'Before any physics, you should be able to run something and see it. Everything after this step goes into a world you can already look at.',
       [
@@ -130,32 +105,8 @@ export const LAND_GUIDE: Guide = {
       'python -m src.main',
       'A grey strip on a green field that you can orbit by right-dragging and zoom with the scroll wheel.',
       'If the runway flickers against the grass, raise it slightly (y = 0.1) and set {{camera.clip_plane_near = 5}}. The flicker is called z-fighting: two surfaces so close together that the graphics card cannot decide which is in front. It is an engine detail, not physics.',
-    )),
-    W([
-      C('Parents and children: building one object from parts',
-        ['An aircraft made of boxes and spheres must move as one thing. Make an empty **root** {{Entity}}, and create every part with {{parent=root}}.',
-         'A child\'s {{position}} is measured **from its parent**, not from the world. Move the root and every part follows. Later, the physics will only ever move the root.'],
-        `body = Entity(position=(0, 10, 0))\nhat = Entity(parent=body, model='cube', position=(0, 1, 0))\n# hat is 1 unit above body, so 11 units up in the world\nbody.y = 50   # the hat is now at 51`,
-        ['A root is at y = 600. A wing is its child at position (3, -0.2, 0). How high is the wing in the world?', '599.8 m: 600 plus the child\'s −0.2.']),
-      { ...C('Right triangles: sin, cos and tan',
-        ['A right triangle has one 90° corner. Pick one of the other angles and call it θ (theta). The side across from θ is the **opposite**, the side touching θ is the **adjacent**, and the longest side, across from the 90° corner, is the **hypotenuse**.',
-         'The three ratios have names. Remember them as **SOH CAH TOA**: **S**in = **O**pposite / **H**ypotenuse, **C**os = **A**djacent / **H**ypotenuse, **T**an = **O**pposite / **A**djacent.'],
-        `import math\n# Python wants radians, not degrees, so convert first\nopposite = 10 * math.sin(math.radians(30))\nprint(opposite)   # 4.999999999999999: computers round, it is 5`,
-        ['Finish example 2. Rearrange tan 3° = 600 / distance and work out the distance in metres. (tan 3° is about 0.0524.)', 'Multiply both sides by distance, then divide both by tan 3°: distance = 600 / tan 3° = 600 / 0.0524 ≈ **11,449 m**. That is where your aircraft goes.']),
-        board: [
-          '**Example 1.** Hypotenuse 10, angle 30°. How long is the opposite side?',
-          'Which ratio has opposite and hypotenuse in it?  **SOH**:  sin θ = opposite / hypotenuse',
-          'Put the numbers in:  sin 30° = opposite / 10',
-          'Multiply both sides by 10:  opposite = 10 × sin 30°',
-          'sin 30° = 0.5, so  opposite = 10 × 0.5 = **5**',
-          '**Example 2, the one your aircraft needs.** Height 600 m, slope 3°. How far out is it?',
-          'The height is **opposite** the 3° angle. The distance along the ground is **adjacent** to it.',
-          'Which ratio has opposite and adjacent?  **TOA**:  tan θ = opposite / adjacent',
-          'Put the numbers in:  tan 3° = 600 / distance',
-          'Your turn to finish it, below.',
-        ],
-        figure: 'trigtriangle', answer: 11449, tol: 15 },
-    ], S(
+    ),
+    S(
       'Hang your aircraft on the approach',
       'Now put the thing you will fly into the world, exactly where a real approach starts: 600 m up, on a 3° line down to the threshold.',
       [
@@ -167,19 +118,8 @@ export const LAND_GUIDE: Guide = {
       'python -m src.main',
       'Your aircraft hanging in the sky. Orbit round it and zoom out until you can see the runway far ahead and below. Nothing moves yet.',
       'VERIFIED: 600 / tan 3° = 11,448.7 m, so the root goes at about z = −11,449. Keep the aircraft shape crude; you will stare at it for weeks and the shape is the least important part.',
-    )),
-    W([
-      C('Speed, distance and time, with units',
-        ['**Velocity** is how many metres you move each second, in m/s. Distance = speed × time.',
-         'Check every formula with its **units**. (m/s) × s = m, a distance: right. (m/s) ÷ s = m/s², not a distance: wrong. If the units of an answer come out wrong, the formula is wrong, before you even look at the number.'],
-        null,
-        ['A car goes 20 m/s for 5 s. How far? Check the units.', '20 × 5 = **100 m**. Units: (m/s) × s = m. Dividing would give 4 m/s², which is not a distance.']),
-      C('How animation works: frames and {{update()}}',
-        ['A game engine redraws the screen many times a second. Each redraw is a **frame**. Ursina calls a function named {{update()}} once per frame, if you write one in {{main.py}}.',
-         '{{time.dt}} is how many seconds passed since the last frame, often about 0.016. To move at speed v, add v × dt to the position every frame. Over one second those small steps add up to v metres.'],
-        `def update():\n    ball.x += 2 * time.dt   # 2 m/s to the right, whatever the frame rate`,
-        ['Why multiply by {{time.dt}} instead of adding a fixed 2 every frame?', 'Frames are not all the same length. Adding a fixed amount would make the ball faster on a fast computer. Multiplying by dt makes the speed the same everywhere.']),
-    ], S(
+    ),
+    S(
       'Make it fly towards the runway',
       'The first time anything moves. No forces yet, just a constant speed, so you can see that the world and the numbers agree.',
       [
@@ -191,24 +131,8 @@ export const LAND_GUIDE: Guide = {
       'python -m src.main',
       'The aircraft flying level towards the runway, and z reaching 0 (the threshold) at about the time you predicted.',
       'VERIFIED: 11,449 m at 70 m/s is about 164 s. If yours is very different, you probably forgot the {{time.dt}}, or divided instead of multiplied.',
-    )),
-    W([
-      C('Acceleration changes velocity',
-        ['**Acceleration** is how fast the velocity changes, in m/s per second, written m/s². Gravity gives every falling object −9.81 m/s²: each second, it falls 9.81 m/s faster.',
-         'So every frame you do two small updates: first the velocity changes by a × dt, then the position changes by v × dt. This pair is the core of every simulation in this curriculum.'],
-        `vy = vy + (-9.81) * dt   # velocity changes by acceleration\ny  = y  + vy * dt        # position changes by velocity`,
-        ['A stone falls from rest. How fast is it falling after 3 seconds?', '3 × 9.81 = **29.4 m/s**. Each second adds 9.81 m/s.']),
-      C('Keeping numbers that change: attributes',
-        ['The vertical speed has to survive from one frame to the next, so it cannot be a variable that only exists inside {{update()}}. Store it **on the aircraft**: {{aircraft.vy = 0}} once at the start, then read and change {{aircraft.vy}} inside {{update()}}.',
-         'Any Ursina entity accepts new attributes like this. Velocity now has two parts, forward ({{vz}}) and vertical ({{vy}}). Two numbers with a direction between them is a **vector**, and its length is the speed, by Pythagoras.'],
-        null,
-        ['vz = 30 m/s and vy = −40 m/s. What is the speed?', '√(30² + 40²) = √2500 = **50 m/s**.']),
-      C('{{if}}: doing something only when it is true',
-        ['An {{if}} runs its indented lines only when its condition is true. Add {{else:}} for the other case.',
-         'You need one to stop the aircraft at the ground, or it will fall through the grass forever.'],
-        `if y <= 0:\n    y = 0\n    print('hit the ground')`,
-        null),
-    ], S(
+    ),
+    S(
       'Switch gravity on',
       'Turn on one force and watch what it does on its own. Everything later is this, with more forces added.',
       [
@@ -219,19 +143,8 @@ export const LAND_GUIDE: Guide = {
       'python -m src.main',
       'The aircraft drops in a curve, slowly at first, then faster, and hits the ground after about 11 seconds, falling at about 108 m/s.',
       'VERIFIED: from 600 m with no air, the fall takes √(2 × 600 / 9.81) = 11.06 s and ends at 108.5 m/s downward. Your times will be close but not exact, because your frames are not exactly even. That small difference matters later.',
-    )),
-    W([
-      C('The four forces on an aircraft',
-        ['**Weight** pulls down. **Lift** from the wings pushes up. **Thrust** from the engine pushes forward. **Drag** from the air pushes back.',
-         'When the four balance, the aircraft flies steady. When one wins, it accelerates that way. Everything this project does is managing those four arrows.'],
-        null,
-        ['The engine stops. Which force disappears, and which one starts winning on the forward axis?', 'Thrust disappears, so drag wins: the aircraft slows down unless it points its nose down and lets weight pull it along.']),
-      C('Newton\'s second law: force makes acceleration',
-        ['**F = m·a**, so **a = F / m**. Add up all the forces along one direction (the **net force**), divide by the mass, and you get that direction\'s acceleration.',
-         'Weight is mass times gravity: **W = m·g**. Mass is how much stuff there is (kg); weight is a force (newtons, N). Your 2,200 kg aircraft weighs 2,200 × 9.81 = 21,582 N.'],
-        null,
-        ['Weight is 21,582 N and lift is 21,582 N. What is the vertical acceleration?', '**Zero**. The net vertical force is 21,582 − 21,582 = 0, and 0 / m = 0. It does not fall or climb.']),
-    ], S(
+    ),
+    S(
       'Draw the four forces',
       'Change how the code works without changing what it does. After this step the aircraft moves because of forces, which is how every step after it is written.',
       [
@@ -243,19 +156,8 @@ export const LAND_GUIDE: Guide = {
       'python -m src.main',
       'A single long weight arrow pointing down, and the same fall as before.',
       'Restructuring code and checking the result has not changed is a real technique called refactoring. If the numbers changed, you introduced a bug, and now is the cheap time to find it.',
-    )),
-    W([
-      C('The lift formula, letter by letter',
-        ['**L = ½ · ρ · v² · S · C_L**. ρ (rho) is the density of air, 1.225 kg/m³ at sea level. v is airspeed. S is the wing area in m². C_L, the **lift coefficient**, says how hard the wing is working: tilting the nose up raises it.',
-         'Units check: kg/m³ × m²/s² × m² = kg·m/s² = N, a force. Good.'],
-        `def area_of_box(width, length):\n    return width * length\n# your lift function has the same shape: inputs in, one number out`,
-        null),
-      C('Why speed matters so much: v²',
-        ['Speed is **squared** in the formula. Twice the speed gives four times the lift, three times gives nine.',
-         'That is why an aircraft must be fast enough to fly. Too slow and even the highest C_L cannot hold up its weight.'],
-        null,
-        ['At some speed the lift is exactly the weight. You double the speed and keep C_L the same. How does lift compare with weight now?', '**Four times** the weight, so the aircraft climbs hard.']),
-    ], S(
+    ),
+    S(
       'Give the wing lift',
       'The first real piece of physics in your own code, and you will see straight away what too much and too little of it does.',
       [
@@ -266,24 +168,8 @@ export const LAND_GUIDE: Guide = {
       'python -m src.main',
       'At C_L = 1.6 the aircraft shoots upwards. Near C_L = 0.45 it flies level. The lift arrow is as long as the weight arrow when it does.',
       'VERIFIED: at 70 m/s and C_L = 1.6 the lift is 76,832 N, more than three times the weight. Level flight at 70 m/s needs C_L = 0.449. For now lift points straight up; in a later step it tilts with the flight path.',
-    )),
-    W([
-      C('Rearranging a formula',
-        ['To find the speed where lift equals weight, set them equal and solve for v. Do the same thing to both sides each time.',
-         '½ρv²SC_L = mg → v² = 2mg / (ρSC_L) → **v = √(2mg / (ρSC_L))**.'],
-        null,
-        ['Rearrange F = m·a for m.', 'm = F / a.']),
-      C('Stall: the wing has a limit',
-        ['C_L cannot rise forever. Past a certain angle the air stops following the top of the wing, and lift collapses. That is a **stall**. For this aircraft C_L tops out at 1.6.',
-         'Put the largest C_L into the formula above and you get the slowest speed the aircraft can fly at all: the **stall speed**.'],
-        null,
-        null),
-      C('Tests: code that checks your code',
-        ['A **test** is a small function that runs your code on a case where you already know the answer, and fails loudly if the answer is wrong. {{assert}} means "this must be true, or stop".',
-         'Computers round decimals, so 0.1 + 0.2 is 0.30000000000000004. Never test decimals with {{==}}; test that they are **close**: {{np.isclose(a, b, atol=0.02)}} means "within 0.02". {{pytest}} finds every function named {{test_...}} and runs it.'],
-        `import numpy as np\n\ndef test_double():\n    assert np.isclose(2.5 * 2, 5.0)`,
-        ['Why {{np.isclose}} instead of {{==}} for decimals?', 'Because decimals are stored rounded, two ways of computing the same value can differ in the last digit, and {{==}} would fail for no real reason.']),
-    ], S(
+    ),
+    S(
       'Find the stall speed, and write your first test',
       'You know the answer on paper, so you can make the computer prove it agrees with you. From now on, every formula gets a test before you trust it.',
       [
@@ -296,24 +182,8 @@ export const LAND_GUIDE: Guide = {
       '**2 passed**, and an aircraft flying level at 37.1 m/s with the lift arrow exactly as long as the weight arrow.',
       'VERIFIED: 37.10 m/s. If you got about 1,376 you forgot the square root; if about 11, you took the square root of the wrong thing.',
       LAND_TA,
-    )),
-    W([
-      C('Drag: the air pushing back',
-        ['**Drag** has the same shape as lift: **D = ½ · ρ · v² · S · C_D**, with its own drag coefficient C_D. It always points **backwards along the direction of motion**.'],
-        null,
-        null),
-      C('Forces that follow the flight path',
-        ['When the aircraft descends, its path tilts down by an angle **γ** (gamma). Drag points back along the path, and lift points at right angles to it, so both tilt too.',
-         'To use them in your two directions (forward z and up y) you split each one with sin and cos, exactly like the sides of a triangle. The angle comes from the velocity: {{gamma = math.atan2(vy, vz)}}.',
-         'Forward part: **−D·cos γ − L·sin γ**. Upward part: **−D·sin γ + L·cos γ**. Then subtract the weight from the upward part.'],
-        null,
-        ['The path is flat (γ = 0). What do the formulas give for forward and upward force?', 'cos 0 = 1 and sin 0 = 0, so forward = −D and upward = L. Drag straight back, lift straight up: what you had before.']),
-      C('Glide ratio: how far you get from a height',
-        ['With the engine off, the aircraft trades height for distance. **L/D**, lift divided by drag, is the **glide ratio**: metres forward for every metre down.',
-         'With L/D = 17, every 1,000 m of height buys 17,000 m forward. The glide angle is small: tan γ = 1/17, about 3.4°.'],
-        null,
-        ['From 600 m with L/D = 17, how far can the aircraft glide?', '600 × 17 = **10,200 m**.']),
-    ], S(
+    ),
+    S(
       'Add drag, and glide with the engine off',
       'Now the aircraft has to earn its speed. You will see it settle into a glide on its own, and find out whether it reaches the runway.',
       [
@@ -326,19 +196,8 @@ export const LAND_GUIDE: Guide = {
       '**3 passed**, and an aircraft that wobbles gently, then settles into a straight glide at about 3.4°, and touches down about 1.2 km **short** of the runway.',
       'VERIFIED: 600 × 17 = 10,200 m of glide against 11,449 m to go. The early wobble is real; it is called the phugoid, a slow swap between height and speed that real aircraft do too.',
       LAND_TB,
-    )),
-    W([
-      C('Splitting speed into parts',
-        ['The **sink rate** is how fast you are going down. On a path tilted down by θ at speed v, it is the opposite side of the velocity triangle: **v · sin θ**.',
-         'Sink rate is what breaks aircraft on landing, not forward speed. Under about 3 m/s is a normal landing.'],
-        null,
-        ['At 70 m/s on a 3° slope, what is the sink rate?', '70 × sin 3° = **3.664 m/s**.']),
-      C('Text on the screen',
-        ['A {{Text}} entity puts words on screen. Change its {{.text}} every frame to show live numbers.',
-         'An **f-string** builds text from values: {{f\'{speed:.1f} m/s\'}} shows the speed with one decimal.'],
-        `label = Text(text='', position=(-0.85, 0.45))\n\ndef update():\n    label.text = f'height {ball.y:.0f} m'`,
-        null),
-    ], S(
+    ),
+    S(
       'Put the instruments on screen',
       'Numbers you can watch while it flies are how you will catch mistakes from now on.',
       [
@@ -350,19 +209,8 @@ export const LAND_GUIDE: Guide = {
       '**4 passed**, and a live readout. In the steady glide the sink rate settles near 2.2 m/s.',
       'VERIFIED: 37.1 m/s at about 3.37° gives a sink rate of about 2.18 m/s.',
       LAND_TC,
-    )),
-    W([
-      C('Why {{time.dt}} is not good enough for physics',
-        ['Your frames are not all the same length, so the simulation runs slightly differently every time. Science needs the same inputs to give the same answer.',
-         'So physics gets its own **fixed** step {{dt}} (say 0.05 s), in a function {{step_aircraft(state, cl, cd, throttle, dt)}} that takes the state and returns the next state. The 3D view just shows the result.'],
-        null,
-        null),
-      C('Every step makes a small error',
-        ['Each update pretends the velocity stays the same for the whole step. It does not, so every step is slightly wrong. This is the **truncation error**.',
-         'With the method you are using, halving dt roughly **halves** the error. That is called first order. If halving dt barely changes the answer, your dt is small enough. If one huge step is used, the errors grow until the numbers become {{nan}}: not a number.'],
-        null,
-        ['Your answer changes by 0.06 m when you go from dt = 0.05 to 0.025. Roughly how much would it change from 0.025 to 0.0125?', 'About **half** as much, roughly 0.03 m.']),
-    ], S(
+    ),
+    S(
       'Prove your time step is small enough',
       'This is the lesson that follows you through every project in this curriculum. Right now your step size is a guess.',
       [
@@ -374,7 +222,7 @@ export const LAND_GUIDE: Guide = {
       '**6 passed**. The final heights differ by about 0.15, 0.06 and 0.03 m: each halving roughly halves the change. At dt = 2.0 the numbers blow up into {{nan}}.',
       'VERIFIED with a reference solution: 60 s of glide from 600 m ends near 469.6 m, at dt = 0.1, 0.05, 0.025, 0.0125 giving 469.458, 469.604, 469.668, 469.697.',
       LAND_T2,
-    )),
+    ),
     S(
       'Fly the glideslope and crash',
       'Now the aircraft can fly, so you can try to land it. You will fail, and the number that tells you how badly is the one the rest of the project optimises.',
@@ -500,6 +348,8 @@ export const LAND_GUIDE: Guide = {
     ['Evolution finds a controller that never lands', 'Your fitness rewards staying alive. Add a time or fuel penalty and describe what changed.'],
   ],
 };
+// The lessons taught before each of the first ten build steps.
+LAND_GUIDE.steps.forEach((st, i) => { if (LAND_LESSONS[i]) st.lessons = LAND_LESSONS[i]; });
 
 /* ====================================================== n0p2 The Edge of Grip */
 const DRIVE_T1 = `import numpy as np

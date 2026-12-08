@@ -4,7 +4,7 @@ import { usePage } from '../components/Layout';
 import { useApp } from '../state/AppState';
 import { GUIDES_2D, isUnlocked, milestonesFor, revisionsFor, type Project as P } from '../content/curriculum';
 import { FINDINGS, DECISIONS } from '../content/audit';
-import type { LearnChunk } from '../content/legacy/curriculum.js';
+import type { Lesson, LessonScreen } from '../content/legacy/curriculum.js';
 import { effectiveGuide, specText, validationText, type EffGuide, type EffStep } from '../content/guides';
 import { HERO_VIZ, guideMarkdown, comeBackCommands } from '../content/legacy/guideExtras.js';
 import { REDESIGNED_HERO } from '../content/redesigned';
@@ -31,73 +31,88 @@ const isTestCode = (code: string) => /def test_|import pytest|^\s*assert /m.test
 /** Ask the reader (if Listen is on) to read this element now. */
 const readNow = (el: HTMLElement | null) => { if (el) window.setTimeout(() => window.dispatchEvent(new CustomEvent('tts:read', { detail: el })), 60); };
 
-/** One lesson screen: explanation, worked maths written line by line, a picture to play with, then a check. */
-function LessonView({ chunk, i, n, onDone, onSkipAll }: { chunk: LearnChunk; i: number; n: number; onDone: () => void; onSkipAll: () => void }) {
-  const board = chunk.board ?? [];
-  const [shown, setShown] = useState(board.length ? 1 : 0);
+const KIND: Record<LessonScreen['kind'], string> = { everyday: 'Everyday meaning', picture: 'Picture', word: 'The word', board: 'On the board', play: 'Play with it', code: 'In code', turn: 'Your turn' };
+
+/** A lesson, one screen at a time: everyday meaning, picture, the word, the board, play, code, your turn. */
+function LessonView({ lesson, i, n, onDone, onSkipAll }: { lesson: Lesson; i: number; n: number; onDone: () => void; onSkipAll: () => void }) {
+  const [k, setK] = useState(0);
+  const scr = lesson.screens[k], m = lesson.screens.length, last = k === m - 1;
+  const lines = scr.board ?? [];
+  const [shown, setShown] = useState(1);
   const [guess, setGuess] = useState('');
   const [verdict, setVerdict] = useState<null | boolean>(null);
-  const boardDone = shown >= board.length;
-  const ref = useRef<HTMLElement>(null);
+  const boardDone = shown >= lines.length;
+  const ref = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { readNow(ref.current); }, []); // a new lesson screen is read from its title
-  useEffect(() => { if (shown > 1) { const ls = boardRef.current?.querySelectorAll<HTMLElement>('.board-line'); readNow(ls?.length ? ls[ls.length - 1] : null); }; }, [shown]);
-  const check = () => { const g = Number(guess.replace(',', '.')); setVerdict(Number.isFinite(g) && Math.abs(g - chunk.answer!) <= (chunk.tol ?? Math.abs(chunk.answer!) * 0.01 + 1e-9)); };
+  const go = (to: number) => { setK(to); setShown(1); setGuess(''); setVerdict(null); };
+  useEffect(() => { readNow(ref.current); ref.current?.closest('.step-card')?.scrollIntoView({ block: 'nearest' }); }, [k]); // each screen is read as it appears
+  useEffect(() => { if (shown > 1) { const ls = boardRef.current?.querySelectorAll<HTMLElement>('.board-line'); readNow(ls?.length ? ls[ls.length - 1] : null); } }, [shown]);
+  const check = () => {
+    const g = Number(guess.replace(/,/g, '').trim());
+    if (!guess.trim() || !Number.isFinite(g)) { setVerdict(null); return; }
+    setVerdict(Math.abs(g - scr.answer!) <= (scr.tol ?? 0) + 1e-9);
+  };
+  const next = () => { if (scr.kind === 'board' && !boardDone) setShown(x => x + 1); else if (!last) go(k + 1); else onDone(); };
+  const nextLabel = scr.kind === 'board' && !boardDone ? 'Next line' : !last ? 'Next' : i === n - 1 ? 'Done. Now build it' : 'Done. Next lesson';
   return (
-    <section ref={ref} className="lesson" aria-label={`Lesson ${i + 1} of ${n}`}>
-      <div className="row lesson-top">
-        <span className="kicker">Lesson {i + 1} of {n}</span>
-        <span className="lesson-dots" aria-hidden>{Array.from({ length: n }, (_, j) => <span key={j} className={j < i ? 'done' : j === i ? 'on' : ''} />)}</span>
+    <section className="lesson" aria-label={`Lesson ${i + 1} of ${n}: ${stripMarkup(lesson.title)}`}>
+      <div className="lesson-head">
+        <span className="lesson-mode">Lesson</span>
+        <span className={`subject s-${lesson.subject.toLowerCase()}`}>{lesson.subject}</span>
+        <span className="faint small">Lesson {i + 1} of {n}</span>
         <span className="spacer" />
         <button className="btn small ghost" onClick={onSkipAll}>Skip to the build</button>
       </div>
-      <h3 className="lesson-title"><Md text={chunk.title} /></h3>
-      {chunk.body.map((b, j) => <Md key={j} as="p" className="lesson-p" text={b} />)}
-      {board.length > 0 && <div ref={boardRef} className="board" aria-live="polite">
-        {board.slice(0, shown).map((ln, j) => <Md key={j} as="div" className="board-line" text={ln} />)}
-        {!boardDone && <div className="row" style={{ marginTop: 10 }}>
-          <button className="btn small primary" onClick={() => setShown(k => k + 1)}>Next line →</button>
-          <button className="btn small ghost" onClick={() => setShown(board.length)}>Show it all</button>
+      <h3 className="lesson-title"><Md text={lesson.title} /></h3>
+      <div className="screen-dots" aria-label={`Screen ${k + 1} of ${m}`}>{lesson.screens.map((_, j) => <button key={j} className={j < k ? 'done' : j === k ? 'on' : ''} onClick={() => go(j)} aria-label={`Go to screen ${j + 1}`} />)}</div>
+      <div ref={ref} key={k} className={`screen k-${scr.kind}`}>
+        <div className="screen-kind">{KIND[scr.kind]}</div>
+        <h4 className="screen-title"><Md text={scr.title} /></h4>
+        {scr.text && <Md as="p" className="lesson-p" text={scr.text} />}
+        {scr.svg && <div className="lesson-svg" dangerouslySetInnerHTML={{ __html: scr.svg }} />}
+        {lines.length > 0 && <div ref={boardRef} className="board" aria-live="polite">
+          {lines.slice(0, shown).map((ln, j) => <Md key={j} as="div" className="board-line" text={ln} />)}
+          {!boardDone && <div className="board-all"><button className="btn small ghost" onClick={() => setShown(lines.length)}>Show it all</button></div>}
         </div>}
-      </div>}
-      {boardDone && chunk.figure && <div className="block"><div className="lbl">Now play with it</div><VizWidget name={chunk.figure} /></div>}
-      {boardDone && chunk.example && <div className="block"><div className="lbl code">In code</div><CodeBlock code={chunk.example} /></div>}
-      {boardDone && chunk.check && <div className="block lesson-check">
-        <div className="lbl">Your turn</div>
-        <Md as="p" text={chunk.check[0]} />
-        {chunk.answer !== undefined && <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <input aria-label="Your answer" inputMode="decimal" value={guess} onChange={e => { setGuess(e.target.value); setVerdict(null); }} onKeyDown={e => { if (e.key === 'Enter') check(); }} style={{ width: 160 }} />
-          <button className="btn small" onClick={check} disabled={!guess.trim()}>Check</button>
-          {verdict === true && <span className="badge green">Correct</span>}
-          {verdict === false && <span className="badge">Not yet. Try again, or open the answer.</span>}
+        {scr.figure && <VizWidget name={scr.figure} preset={scr.params} caption={null} />}
+        {scr.code && <CodeBlock code={scr.code} />}
+        {scr.kind === 'turn' && <div className="lesson-check">
+          {scr.ask && <Md as="p" className="lesson-p" text={scr.ask} />}
+          {scr.answer !== undefined && <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <input aria-label="Your answer" inputMode="decimal" value={guess} onChange={e => { setGuess(e.target.value); setVerdict(null); }} onKeyDown={e => { if (e.key === 'Enter') check(); }} style={{ width: 160 }} />
+            <button className="btn small" onClick={check}>Check</button>
+            {verdict === true && <span className="badge green">Correct</span>}
+            {verdict === false && <span className="badge">Not yet. Try again, or open the answer.</span>}
+          </div>}
+          {scr.reveal && <Reveal label="Show the answer" prompt={scr.answer !== undefined ? 'Stuck?' : 'Answer it in your head first.'}><div className="hint"><Md text={scr.reveal} /></div></Reveal>}
         </div>}
-        <Reveal label="Show the answer" prompt={chunk.answer !== undefined ? 'Stuck?' : 'Answer it in your head first.'}><div className="hint"><Md text={chunk.check[1]} /></div></Reveal>
-      </div>}
+      </div>
       <div className="step-actions">
+        <button className="btn ghost" onClick={() => go(k - 1)} disabled={k === 0}>← Back</button>
         <button className="btn ghost" onClick={onDone}>Skip this lesson</button>
         <span className="spacer" />
-        {boardDone && <button className="btn primary" onClick={onDone}>{i === n - 1 ? 'Got it. Now build it →' : 'Got it. Next lesson →'}</button>}
+        <button className="btn lesson-next" onClick={next}>{nextLabel} →</button>
       </div>
     </section>
   );
 }
 
-/** The lessons that come before a step's build. Each lesson is marked understood or skipped by the learner; neither is tested. */
-function useLessons(chunks: LearnChunk[] | undefined, guideKey: string, stepKey: string) {
+/** The lessons that come before a step's build. Each lesson is marked done or skipped by the learner; neither is tested. */
+function useLessons(lessons: Lesson[] | undefined, guideKey: string, stepKey: string) {
   const { state, update } = useApp();
   const prog = state.guideProgress[guideKey] || {};
   const k = (i: number) => `learn:${stepKey}:${i}`;
   const set = (i: number, v: boolean) => update(s => ({ ...s, guideProgress: { ...s.guideProgress, [guideKey]: { ...(s.guideProgress[guideKey] || {}), [k(i)]: v } } }));
-  const list = chunks ?? [];
+  const list = lessons ?? [];
   const next = list.findIndex((_, i) => !prog[k(i)]);
-  return { list, next, isDone: (i: number) => !!prog[k(i)], set };
+  return { list, next, set };
 }
 
-function LessonsDone({ chunks, onOpen }: { chunks: LearnChunk[]; onOpen: (i: number) => void }) {
+function LessonsDone({ lessons, onOpen }: { lessons: Lesson[]; onOpen: (i: number) => void }) {
   return (
-    <div className="block learn">
+    <div className="lessons-done">
       <div className="lbl">Lessons for this step</div>
-      {chunks.map((c, i) => <div key={i} className="learn-chunk closed row"><span className="faint">✓ <Md text={c.title} /></span><span className="spacer" /><button className="btn small ghost" onClick={() => onOpen(i)}>Open again</button></div>)}
+      {lessons.map((c, i) => <div key={i} className="row lessons-done-row"><span className={`subject s-${c.subject.toLowerCase()}`}>{c.subject}</span><span>✓ <Md text={c.title} /></span><span className="spacer" /><button className="btn small ghost" onClick={() => onOpen(i)}>Open again</button></div>)}
     </div>
   );
 }
@@ -105,7 +120,7 @@ function LessonsDone({ chunks, onOpen }: { chunks: LearnChunk[]; onOpen: (i: num
 function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey }: { n: number; total: number; st: EffStep; done: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void; pid: string; guideKey: string }) {
   const { state } = useApp(); const a = state.settings.assistance;
   const [showOrig, setShowOrig] = useState(false);
-  const L = useLessons(st.learn, guideKey, st.key);
+  const L = useLessons(st.lessons, guideKey, st.key);
   const [toBuild, setToBuild] = useState(false);
   const inLesson = L.next >= 0 && !toBuild;
   const card = useRef<HTMLElement>(null);
@@ -117,8 +132,9 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
     : <div className="block"><div className="lbl code">Code for this step</div><Reveal label="Reveal the code" prompt="Write it from the instructions first. Reveal only to compare."><CodeBlock code={s.code} /></Reveal></div>) : null;
   const doList = s.do?.length ? <div className="block"><div className="lbl">Do this</div><ol className="do">{s.do.map((d, i) => <Md key={i} as="li" text={d} />)}</ol></div> : null;
   return (
-    <article ref={card} id={`step-${n}`} className="step-card" aria-labelledby={`st-${n}`}>
+    <article ref={card} id={`step-${n}`} className={`step-card ${inLesson ? 'is-lesson' : 'is-build'}`} aria-labelledby={`st-${n}`}>
       <div className="tag-row">
+        {n > 0 && <span className={`mode-chip ${inLesson ? 'm-lesson' : 'm-build'}`}>{inLesson ? 'Learn' : 'Build'}</span>}
         <span className="kicker">Step {n} of {total - 1}</span>
         {st.origin === 'added' && <span className="badge violet">new step · audit {st.item}</span>}
         {st.revised && <span className="badge violet">revised · audit {st.item}</span>}
@@ -126,12 +142,12 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
         {done && <span className="badge green">done</span>}
       </div>
       <h2 id={`st-${n}`}><Md text={s.t} /></h2>
-      {inLesson && <LessonView key={L.next} chunk={L.list[L.next]} i={L.next} n={L.list.length} onDone={() => L.set(L.next, true)} onSkipAll={() => setToBuild(true)} />}
+      {inLesson && <LessonView key={L.next} lesson={L.list[L.next]} i={L.next} n={L.list.length} onDone={() => L.set(L.next, true)} onSkipAll={() => setToBuild(true)} />}
       {!inLesson && <>
       {(() => { const ep = stepEpisode(pid, n); return ep ? <EpisodeCard ep={ep} /> : null; })()}
       {st.optional && <p className="notice violet" style={{ margin: '6px 0 10px' }}>{st.optional}</p>}
       {s.why && <p className="why"><Md text={s.why} /></p>}
-      {L.list.length > 0 && <LessonsDone chunks={L.list} onOpen={i => { L.set(i, false); setToBuild(false); }} />}
+      {L.list.length > 0 && <LessonsDone lessons={L.list} onOpen={i => { L.set(i, false); setToBuild(false); }} />}
       <StepVisuals visuals={st.visuals} />
       {a === 'independent' && doList ? <div className="block"><Reveal label="Show detailed instructions" prompt="Independent mode: plan this step from its goal and expected result.">{doList}</Reveal></div> : doList}
       {st.tree && <div className="block"><div className="lbl">Your folder should look like this</div><CodeBlock code={st.tree} kind="tree" /></div>}

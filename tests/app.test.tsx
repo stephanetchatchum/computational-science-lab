@@ -47,9 +47,12 @@ describe('progress is real and persistent', () => {
     go('#/');
     expect(await screen.findByText(/Step \d/)).toBeInTheDocument();
   });
-  it('a step opens on its lessons, remembers each one, and lets the learner skip to the build', async () => {
+  it('a step opens on its lessons, one screen at a time, remembers each lesson, and lets the learner skip to the build', async () => {
     go('#/project/n0p1?tab=build&step=1');
     expect(await screen.findByText('Lesson 1 of 4')).toBeInTheDocument();
+    expect(screen.getByText('Everyday meaning')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next →' }));
+    expect(await screen.findByText('Picture')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Skip this lesson' }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1['learn:s1:0']).toBe(true));
     cleanup();
@@ -60,16 +63,19 @@ describe('progress is real and persistent', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Open again' })[0]);
     expect(await screen.findByText('Lesson 1 of 4')).toBeInTheDocument();
   });
-  it('a numeric check says whether the typed answer is right', async () => {
-    go('#/project/n0p1?tab=build&step=2');
+  it('a board is written one line at a time, and a numeric answer is checked', async () => {
+    go('#/project/n0p1?tab=build&step=3');
     expect(await screen.findByText('Lesson 1 of 2')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Skip this lesson' }));
-    expect(await screen.findByText('Lesson 2 of 2')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Show it all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go to screen 3' }));
+    expect(await screen.findByText('On the board')).toBeInTheDocument();
+    expect(document.querySelectorAll('.board-line').length).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Next line →' }));
+    expect(document.querySelectorAll('.board-line').length).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Go to screen 6' }));
     const box = await screen.findByLabelText('Your answer');
-    fireEvent.change(box, { target: { value: '600' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    fireEvent.change(box, { target: { value: '20' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(await screen.findByText(/Not yet/)).toBeInTheDocument();
-    fireEvent.change(box, { target: { value: '11450' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    fireEvent.change(box, { target: { value: '164' } }); fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     expect(await screen.findByText('Correct')).toBeInTheDocument();
   });
   it('original-app progress already in this browser is picked up', async () => {

@@ -234,19 +234,47 @@ describe('v3 concept visuals', () => {
 });
 
 describe('Project 1 teaches before it builds', () => {
-  it('the first ten steps each open with learning chunks that have a title and a body', async () => {
+  it('the first ten steps each open with lessons, every lesson has screens, and every screen has a kind and a title', async () => {
     const { LAND_GUIDE } = await import('../src/content/v3/guides0');
+    const { VIZ } = await import('../src/content/legacy/viz.js');
+    await import('../src/lab/v3/lessons01'); await import('../src/lab/v3/concepts01');
     for (const st of LAND_GUIDE.steps.slice(0, 10)) {
-      expect(st.learn?.length).toBeGreaterThan(0);
-      for (const c of st.learn!) { expect(c.title.length).toBeGreaterThan(3); expect(c.body.length).toBeGreaterThan(0); }
+      expect(st.lessons?.length).toBeGreaterThan(0);
+      for (const l of st.lessons!) {
+        expect(l.screens.length).toBeGreaterThan(2);
+        for (const s of l.screens) {
+          expect(s.title.length).toBeGreaterThan(2);
+          if (s.figure) expect(VIZ[s.figure], s.figure).toBeTruthy();
+          if (s.kind === 'board') expect(s.board?.length).toBeGreaterThan(0);
+          if (s.answer !== undefined) expect(s.reveal).toBeTruthy();
+        }
+      }
     }
   });
-  it('the numbers the new steps quote are the physics', () => {
+  it('the numbers the lessons ask for are the physics', async () => {
+    const { fallExact, fallStepped, liftN, WEIGHT } = await import('../src/lab/v3/lessons01');
     expect(600 / Math.tan(3 * Math.PI / 180)).toBeCloseTo(11448.7, 1);
-    expect(Math.sqrt(2 * 600 / 9.81)).toBeCloseTo(11.06, 2);
-    expect(0.5 * 1.225 * 70 ** 2 * 16 * 1.6).toBeCloseTo(76832, 0);
-    expect(2200 * 9.81 / (0.5 * 1.225 * 70 ** 2 * 16)).toBeCloseTo(0.449, 3);
-    expect(37.1 * Math.sin(Math.atan(1 / 17))).toBeCloseTo(2.18, 2);
+    expect(11449 / 70).toBeCloseTo(163.6, 1);
+    expect(9.81 * 3).toBeCloseTo(29.43, 2);
+    expect(Math.hypot(60, -80)).toBe(100);
+    expect((25582 - 21582) / 2200).toBeCloseTo(1.818, 3);
+    expect(WEIGHT).toBeCloseTo(21582, 0);
+    expect(liftN(74.2, 1.6) / liftN(37.1, 1.6)).toBeCloseTo(4, 6);
+    expect(Math.sqrt(2 * WEIGHT / (1.225 * 16 * 1.6))).toBeCloseTo(37.1, 1);
+    expect(1000 * Math.sin(Math.PI / 3)).toBeCloseTo(866, 0);
+    expect(70 * Math.sin(3 * Math.PI / 180)).toBeCloseTo(3.664, 3);
+    expect(fallStepped(600, 10, 0.1) - fallExact(600, 10)).toBeCloseTo(4.905, 2);
+    expect(fallStepped(600, 10, 0.05) - fallExact(600, 10)).toBeCloseTo(2.45, 2);
+    expect(fallStepped(600, 10, 0.025) - fallExact(600, 10)).toBeCloseTo(1.23, 2);
+  });
+  it('every numeric answer in the lessons matches the worked answer it reveals', async () => {
+    const { LAND_LESSONS } = await import('../src/content/v3/lessons0');
+    const turns = LAND_LESSONS.flat().flatMap(l => l.screens).filter(s => s.answer !== undefined);
+    expect(turns.length).toBeGreaterThan(15);
+    for (const t of turns) {
+      const shown = (t.reveal!.match(/\*\*([\d.,]+)/) ?? [])[1];
+      if (shown) expect(Math.abs(Number(shown.replace(/,/g, '')) - t.answer!), t.ask).toBeLessThanOrEqual(Math.max(t.tol ?? 0, 0.5));
+    }
   });
 });
 
