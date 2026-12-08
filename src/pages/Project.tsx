@@ -31,7 +31,7 @@ const isTestCode = (code: string) => /def test_|import pytest|^\s*assert /m.test
 /** Ask the reader (if Listen is on) to read this element now. */
 const readNow = (el: HTMLElement | null) => { if (el) window.setTimeout(() => window.dispatchEvent(new CustomEvent('tts:read', { detail: el })), 60); };
 
-const KIND: Record<LessonScreen['kind'], string> = { everyday: 'Everyday meaning', picture: 'Picture', word: 'The word', board: 'On the board', play: 'Play with it', code: 'In code', turn: 'Your turn' };
+const KIND: Record<LessonScreen['kind'], string> = { recall: 'From earlier', everyday: 'Everyday meaning', picture: 'Picture', word: 'The word', board: 'On the board', play: 'Play with it', code: 'In code', turn: 'Your turn' };
 
 /** A lesson, one screen at a time: everyday meaning, picture, the word, the board, play, code, your turn. */
 function LessonView({ lesson, i, n, onDone, onSkipAll }: { lesson: Lesson; i: number; n: number; onDone: () => void; onSkipAll: () => void }) {

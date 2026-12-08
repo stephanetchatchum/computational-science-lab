@@ -414,3 +414,205 @@ VIZ.eulerdt = {
     return [['Exact height at 10 s', `${e.toFixed(1)} m`], ['Your code at 10 s', `${s.toFixed(1)} m`], ['Error', `${(s - e).toFixed(2)} m`]];
   },
 };
+
+/* ---------- Steps 11 to 19: control, learning, statistics ---------- */
+
+/** A small seeded random generator, so every picture is the same each time it opens. */
+export function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+/** One sample from a bell curve (normal distribution) with mean 0 and spread sigma. */
+export function gaussian(r: () => number, sigma = 1) { const u = Math.max(r(), 1e-12), v = r(); return sigma * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+/** Standard error of a survival rate p measured over n trials. */
+export function stdErr(p: number, n: number) { return Math.sqrt((p * (1 - p)) / n); }
+/** Crab angle, in degrees, to hold a track straight down the runway with a crosswind w at airspeed v. */
+export function crabDeg(v: number, w: number) { return (Math.asin(Math.min(1, w / v)) * 180) / Math.PI; }
+
+VIZ.errorslope = {
+  ...STEP,
+  title: 'Error: how far you are from where you want to be',
+  eq: 'height error = where you want to be − where you are',
+  note: 'The grey line is the 3° glideslope. Drag the aircraft up and down. The error is the gap between them: positive means too low, negative means too high. A controller only ever looks at this number.',
+  h: 300,
+  params: [{ k: 'h', label: 'Aircraft height', min: 200, max: 500, val: 300, step: 5, unit: ' m' }],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    const h = Number(P.h), x = -6000, want = -x * Math.tan(rad(3));
+    c.resize(); c.bg(); c.view(-11000, 1500, -60, 620, false);
+    ground(c, -11000, 1500); c.path([[0, 0], [1500, 0]], UP, 6);
+    c.path([[-11000, 11000 * Math.tan(rad(3))], [0, 0]], MUTED, 2);
+    c.dot(x, h, 8, LESSON);
+    const e = want - h;
+    if (Math.abs(e) > 2) arrow(c, x + 250, h, x + 250, want, e > 0 ? UP : '#f85149', `error ${e > 0 ? '+' : ''}${e.toFixed(0)} m`);
+  },
+  stats(_S: any, P: any) {
+    const want = 6000 * Math.tan(rad(3)), e = want - Number(P.h);
+    return [['Want', `${want.toFixed(0)} m`], ['Have', `${Number(P.h)} m`], ['Error', `${e > 0 ? '+' : ''}${e.toFixed(0)} m (${Math.abs(e) < 3 ? 'on the slope' : e > 0 ? 'too low' : 'too high'})`]];
+  },
+};
+
+VIZ.linearbrain = {
+  ...STEP,
+  title: 'A controller made of two numbers',
+  eq: 'C_L = w0 + w1 × error  ·  a straight line: w0 is where it starts, w1 is its slope',
+  note: 'This is y = mx + c with new names. w0 is the lift coefficient when the aircraft is exactly on the slope. w1 says how hard to pull up for each metre too low. Change them and read the answer at the dot.',
+  h: 320,
+  params: [
+    { k: 'w0', label: 'w0 (start)', min: 0, max: 1.2, val: 0.45, step: 0.05 },
+    { k: 'w1', label: 'w1 (slope)', min: -0.02, max: 0.04, val: 0.01, step: 0.002 },
+    { k: 'e', label: 'Error now', min: -50, max: 50, val: 20, step: 5, unit: ' m' },
+  ],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    const w0 = Number(P.w0), w1 = Number(P.w1), e = Number(P.e);
+    c.resize(); c.bg(); c.view(-60, 60, -0.3, 2.3, false);
+    c.path([[-55, 0], [55, 0]], MUTED, 1.2); c.path([[0, -0.2], [0, 2.2]], MUTED, 1.2);
+    for (const x of [-50, -25, 25, 50]) c.txt(c.X(x), c.Y(0) + 6, `${x}`, MUTED, 11, 'center');
+    c.txt(c.X(55), c.Y(0) + 20, 'error, m', MUTED, 11, 'right'); c.txt(c.X(0) + 6, c.Y(2.2), 'C_L', MUTED, 11, 'left');
+    c.path([[-55, 1.6], [55, 1.6]], 'rgba(248,81,73,.6)', 1.5); c.txt(c.X(-55), c.Y(1.6) - 16, 'stall at 1.6', '#f85149', 11, 'left');
+    c.path([[-55, w0 + w1 * -55], [55, w0 + w1 * 55]], LESSON, 2.5);
+    const y = w0 + w1 * e; c.dot(e, y, 7, FORCE); c.txt(c.X(e) + 10, c.Y(y) - 20, `C_L = ${y.toFixed(2)}`, FORCE, 13, 'left');
+  },
+  stats(_S: any, P: any) {
+    const w0 = Number(P.w0), w1 = Number(P.w1), e = Number(P.e), y = w0 + w1 * e;
+    return [['C_L = w0 + w1 × error', `${w0.toFixed(2)} + ${w1.toFixed(3)} × ${e} = ${y.toFixed(2)}`], ['', y > 1.6 ? 'past the stall' : y < 0 ? 'pushing down' : 'flyable']];
+  },
+};
+
+VIZ.fitnessscore = {
+  ...STEP,
+  title: 'One number that scores a landing',
+  eq: 'example:  score = − 10 × sink − |touchdown − 500 m| ÷ 100 − (stalled ? 100 : 0)',
+  note: 'This is one example of a fitness function, not the only one. Higher is better. Notice what it cares about most: a stall costs 100 points, each m/s of sink costs 10, and each 100 m away from the ideal touchdown point costs 1. Whatever you put in here is what the learning will chase.',
+  h: 220,
+  params: [
+    { k: 'sink', label: 'Sink at touchdown', min: 0, max: 12, val: 9, step: 0.5, unit: ' m/s' },
+    { k: 'td', label: 'Touchdown point', min: 0, max: 3000, val: 500, step: 50, unit: ' m' },
+    { k: 'st', label: 'Stalled? (0 no, 1 yes)', min: 0, max: 1, val: 0, step: 1 },
+  ],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    const sink = Number(P.sink), td = Number(P.td), st = Number(P.st) > 0;
+    const parts = [-10 * sink, -Math.abs(td - 500) / 100, st ? -100 : 0], score = parts.reduce((a, b) => a + b, 0);
+    c.resize(); c.bg(); c.view(-165, 75, 0, 4, false);
+    const names = ['sink', 'touchdown', 'stall'], cols = [UP, BACK, '#f85149'];
+    parts.forEach((p, i) => { box(c, p, 2.8 - i * 0.8, -p, 0.5, cols[i]); c.txt(c.X(0) + 6, c.Y(3.05 - i * 0.8) - 7, `${names[i]} ${p.toFixed(1)}`, cols[i], 12, 'left'); });
+    c.txt(c.X(-80), c.Y(0.45), `score = ${score.toFixed(1)}`, '#e6edf3', 16, 'center');
+  },
+  stats(_S: any, P: any) {
+    const sink = Number(P.sink), td = Number(P.td), st = Number(P.st) > 0;
+    return [['Score', (-10 * sink - Math.abs(td - 500) / 100 - (st ? 100 : 0)).toFixed(1)]];
+  },
+};
+
+VIZ.dampresp = {
+  ...STEP,
+  title: 'Overshoot and damping',
+  eq: 'overshoot = exp(−π ζ ÷ √(1 − ζ²))  ·  ζ (zeta) = damping',
+  note: 'The line is the height error after a sudden jump, settling back to zero. Low damping overshoots and rings; high damping creeps in slowly. The overshoot is the biggest swing past zero, and the formula predicts it exactly from ζ.',
+  h: 300,
+  params: [{ k: 'z', label: 'Damping ζ', min: 0.1, max: 0.95, val: 0.5, step: 0.01 }],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    const z = Number(P.z), w = 1, wd = w * Math.sqrt(1 - z * z);
+    c.resize(); c.bg(); c.view(-0.5, 14, -1.25, 0.6, false);
+    c.path([[0, 0], [14, 0]], MUTED, 1.2);
+    // Error starts at −1 (one unit too low) and returns to 0: the standard second-order step response, shifted down by 1.
+    const curve: [number, number][] = []; for (let t = 0; t <= 14; t += 0.02) curve.push([t, -Math.exp(-z * t) * (Math.cos(wd * t) + (z / Math.sqrt(1 - z * z)) * Math.sin(wd * t))]);
+    c.path(curve, LESSON, 2.5);
+    const os = Math.exp((-Math.PI * z) / Math.sqrt(1 - z * z)), tp = Math.PI / wd;
+    c.path([[tp - 1.2, os], [tp + 1.2, os]], FORCE, 1.5); c.txt(c.X(tp) + 8, c.Y(os) - 18, `overshoot ${(os * 100).toFixed(1)}%`, FORCE, 13, 'left');
+    c.txt(c.X(0) + 4, c.Y(-1) + 4, 'start: error of −1', MUTED, 11, 'left');
+  },
+  stats(_S: any, P: any) { const z = Number(P.z); return [['Overshoot from the formula', `${(Math.exp((-Math.PI * z) / Math.sqrt(1 - z * z)) * 100).toFixed(2)}%`]]; },
+};
+
+VIZ.gaussnoise = {
+  ...STEP,
+  title: 'The bell curve',
+  eq: 'about 68% of samples land within ±σ of the middle, about 95% within ±2σ',
+  note: 'Each bar counts how many of 4,000 random samples landed there. Most land near the middle and a few land far out. σ (sigma) sets how wide the bell is. This is the "small random nudge" evolution adds to each copy.',
+  h: 300,
+  params: [{ k: 's', label: 'Spread σ', min: 0.2, max: 2, val: 1, step: 0.1 }],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    const sig = Number(P.s), r = rng(7), bins = new Array(60).fill(0); let in1 = 0;
+    for (let i = 0; i < 4000; i++) { const x = gaussian(r, sig); if (Math.abs(x) <= sig) in1++; const b = Math.floor((x + 6) / 0.2); if (b >= 0 && b < 60) bins[b]++; }
+    c.resize(); c.bg(); c.view(-6.2, 6.2, -40, 360, false);
+    bins.forEach((n, i) => box(c, -6 + i * 0.2, 0, 0.18, n, Math.abs(-6 + i * 0.2 + 0.1) <= sig ? LESSON : 'rgba(157,140,255,.35)', 'rgba(0,0,0,0)'));
+    c.path([[-6, 0], [6, 0]], MUTED, 1.2);
+    for (const k of [-2, -1, 1, 2]) { c.path([[k * sig, 0], [k * sig, 330]], 'rgba(227,179,65,.5)', 1); c.txt(c.X(k * sig), c.Y(0) + 6, `${k > 0 ? '+' : '−'}${Math.abs(k)}σ`, '#e3b341', 11, 'center'); }
+    c.txt(c.X(0), c.Y(345), `${((in1 / 4000) * 100).toFixed(1)}% within ±σ`, '#e6edf3', 13, 'center');
+  },
+  stats(_S: any, P: any) { return [['σ', Number(P.s).toFixed(1)], ['Within ±σ', 'about 68%'], ['Within ±2σ', 'about 95%']]; },
+};
+
+VIZ.survivalerr = {
+  ...STEP,
+  title: 'How sure is a survival rate?',
+  eq: 'standard error = √(p × (1 − p) ÷ n)',
+  note: 'Each dot is one full experiment: n approaches flown, and the fraction that survived. Run the same experiment again and you get a slightly different answer. The band shows ± one standard error. Make n four times bigger and the band halves.',
+  h: 300,
+  params: [
+    { k: 'p', label: 'True survival rate', min: 0.5, max: 0.99, val: 0.9, step: 0.01 },
+    { k: 'n', label: 'Approaches per experiment n', min: 50, max: 4000, val: 1000, step: 50 },
+  ],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    const p = Number(P.p), n = Number(P.n), se = stdErr(p, n), r = rng(11);
+    c.resize(); c.bg(); c.view(-1, 41, p - 0.12, p + 0.12, false);
+    const ctx = c.ctx; ctx.save(); ctx.fillStyle = 'rgba(157,140,255,.18)'; ctx.fillRect(c.X(0), c.Y(p + se), c.X(40) - c.X(0), c.Y(p - se) - c.Y(p + se)); ctx.restore();
+    c.path([[0, p], [40, p]], '#e6edf3', 1.5);
+    for (let k = 0; k < 40; k++) { let s = 0; for (let i = 0; i < n; i++) if (r() < p) s++; c.dot(k + 0.5, s / n, 4, FORCE); }
+    c.txt(c.X(40), c.Y(p + se) - 18, `±${(se * 100).toFixed(2)} points`, LESSON, 12, 'right');
+  },
+  stats(_S: any, P: any) { const p = Number(P.p), n = Number(P.n); return [['Standard error', `√(${p} × ${(1 - p).toFixed(2)} ÷ ${n}) = ${(stdErr(p, n) * 100).toFixed(2)} points`]]; },
+};
+
+VIZ.crabwind = {
+  ...STEP,
+  title: 'Pointing one way, travelling another',
+  eq: 'crab angle = sin⁻¹(wind ÷ airspeed)',
+  note: 'Seen from above, runway running up the screen. The wind blows across it from the right. To travel straight down the runway, the aircraft points slightly into the wind. Purple is where the nose points, blue is the wind, white is where it actually goes. They make a right triangle. Arrows are drawn to scale.',
+  h: 420,
+  params: [
+    { k: 'v', label: 'Airspeed', min: 30, max: 80, val: 40, step: 1, unit: ' m/s' },
+    { k: 'w', label: 'Crosswind (from the right)', min: 0, max: 20, val: 8, step: 1, unit: ' m/s' },
+  ],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    const v = Number(P.v), w = Number(P.w), a = rad(crabDeg(v, w)), k = 40 / v;
+    const hx = v * Math.sin(a) * k, hy = v * Math.cos(a) * k, wx = -w * k;
+    c.resize(); c.bg(); c.view(-34, 34, -4, 46, true);
+    box(c, -3, -4, 6, 50, 'rgba(120,130,145,.22)', 'rgba(0,0,0,0)');
+    c.path([[0, -4], [0, 46]], 'rgba(230,237,243,.25)', 1);
+    arrow(c, 0, 0, 0, hy, '#e6edf3', `track ${Math.sqrt(v * v - w * w).toFixed(1)} m/s`, 2, 1);
+    arrow(c, 0, 0, hx, hy, LESSON, `nose ${v} m/s`, 4, -1);
+    if (w > 0) arrow(c, hx, hy, hx + wx, hy, BACK, `wind ${w} m/s`, 2.5, -1);
+    const arc: [number, number][] = []; for (let i = 0; i <= 12; i++) { const t = a * i / 12; arc.push([8 * Math.sin(t), 8 * Math.cos(t)]); }
+    if (w > 0) { c.path(arc, '#e3b341', 2); c.txt(c.X(8 * Math.sin(a / 2)) + 6, c.Y(8 * Math.cos(a / 2)) - 6, `${crabDeg(v, w).toFixed(1)}°`, '#e3b341', 13, 'left'); }
+  },
+  stats(_S: any, P: any) { const v = Number(P.v), w = Number(P.w); return [['Crab angle', `sin⁻¹(${w} ÷ ${v}) = ${crabDeg(v, w).toFixed(1)}°`], ['Speed down the runway', `${Math.sqrt(v * v - w * w).toFixed(1)} m/s`]]; },
+};
+
+VIZ.engineyaw = {
+  ...STEP,
+  title: 'One engine turns the aircraft',
+  eq: 'turning effect (moment) = force × distance from the centre',
+  note: 'Seen from above. With both engines running their turning effects cancel. Cut one and the other pushes one wing forward: the nose swings away from the good engine. The rudder at the tail has to push back with the same turning effect.',
+  h: 340,
+  params: [
+    { k: 'T', label: 'Thrust of the working engine', min: 0, max: 4000, val: 3000, step: 100, unit: ' N' },
+    { k: 'd', label: 'Engine distance from centre', min: 1, max: 4, val: 2.2, step: 0.1, unit: ' m' },
+  ],
+  init() { return {}; },
+  draw(c: VizCtx, _S: any, P: any) {
+    const T = Number(P.T), d = Number(P.d), M = T * d, rud = M / 6;
+    c.resize(); c.bg(); c.view(-9, 9, -8, 6, true);
+    box(c, -0.5, -6.5, 1, 11, '#d0d7e2'); box(c, -6, -0.6, 12, 1.1, '#8b949e'); box(c, -2, -6.4, 4, 0.6, '#8b949e');
+    c.dot(0, 0, 4, LESSON);
+    c.dot(-d, 0.2, 6, '#f85149'); c.txt(c.X(-d), c.Y(-0.6) + 6, 'failed', '#f85149', 11, 'center');
+    arrow(c, d, 0.6, d, 0.6 + T / 1000, FORCE, `${T} N`, 3, -1);
+    if (M > 0) arrow(c, 0.7, -6, 0.7 + rud / 600, -6, BACK, `rudder ${rud.toFixed(0)} N`, 3, -1);
+    c.txt(c.X(0), c.Y(5.6), `moment = ${T} × ${d} = ${M.toFixed(0)} N·m`, '#e6edf3', 13, 'center');
+  },
+  stats(_S: any, P: any) { const M = Number(P.T) * Number(P.d); return [['Engine moment', `${M.toFixed(0)} N·m`], ['Rudder force 6 m back', `${(M / 6).toFixed(0)} N`]]; },
+};

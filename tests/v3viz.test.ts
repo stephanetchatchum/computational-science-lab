@@ -234,11 +234,11 @@ describe('v3 concept visuals', () => {
 });
 
 describe('Project 1 teaches before it builds', () => {
-  it('the first ten steps each open with lessons, every lesson has screens, and every screen has a kind and a title', async () => {
+  it('all nineteen build steps open with lessons, every lesson has screens, and every screen has a kind and a title', async () => {
     const { LAND_GUIDE } = await import('../src/content/v3/guides0');
     const { VIZ } = await import('../src/content/legacy/viz.js');
     await import('../src/lab/v3/lessons01'); await import('../src/lab/v3/concepts01');
-    for (const st of LAND_GUIDE.steps.slice(0, 10)) {
+    for (const st of LAND_GUIDE.steps.slice(0, 19)) {
       expect(st.lessons?.length).toBeGreaterThan(0);
       for (const l of st.lessons!) {
         expect(l.screens.length).toBeGreaterThan(2);
@@ -272,8 +272,9 @@ describe('Project 1 teaches before it builds', () => {
     const turns = LAND_LESSONS.flat().flatMap(l => l.screens).filter(s => s.answer !== undefined);
     expect(turns.length).toBeGreaterThan(15);
     for (const t of turns) {
-      const shown = (t.reveal!.match(/\*\*([\d.,]+)/) ?? [])[1];
-      if (shown) expect(Math.abs(Number(shown.replace(/,/g, '')) - t.answer!), t.ask).toBeLessThanOrEqual(Math.max(t.tol ?? 0, 0.5));
+      const shown = (t.reveal!.match(/\*\*([−+-]?\d[\d.,]*)/) ?? [])[1];
+      expect(shown, t.ask).toBeTruthy();
+      expect(Math.abs(Number(shown!.replace(/,/g, '').replace('−', '-').replace(/\.$/, '')) - t.answer!), t.ask).toBeLessThanOrEqual(Math.max(t.tol ?? 0, 0.5));
     }
   });
 });

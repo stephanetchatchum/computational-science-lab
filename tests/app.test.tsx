@@ -39,10 +39,10 @@ describe('every project workspace opens', () => {
 
 describe('progress is real and persistent', () => {
   it('ticking a build step saves it in the new and the original storage keys', async () => {
-    go('#/project/n0p1?tab=build&step=11');
+    go('#/project/n0p1?tab=build&step=0');
     fireEvent.click(await screen.findByRole('button', { name: /Done — next step/ }));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1.s11).toBe(true));
-    expect(JSON.parse(localStorage.getItem('cs_guide_progress_v1')!).n0p1.s11).toBe(true);
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1.s0).toBe(true));
+    expect(JSON.parse(localStorage.getItem('cs_guide_progress_v1')!).n0p1.s0).toBe(true);
     cleanup();
     go('#/');
     expect(await screen.findByText(/Step \d/)).toBeInTheDocument();

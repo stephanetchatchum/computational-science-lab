@@ -431,6 +431,11 @@ details > summary{cursor:pointer;}
 .subject{font-size:.75rem; padding:2px 10px; border-radius:999px; border:1px solid;}
 .subject.s-maths{color:#ffd479; border-color:#8a6d1f; background:rgba(227,179,65,.1);}
 .subject.s-physics{color:#ffb38a; border-color:#9a4e24; background:rgba(240,136,62,.1);}
+.subject.s-control{color:#9ff0d0; border-color:#1f8a6a; background:rgba(43,179,138,.1);}
+.subject.s-ai{color:#ffa6d2; border-color:#93306a; background:rgba(219,97,162,.1);}
+.subject.s-statistics{color:#c9e38f; border-color:#5f7a22; background:rgba(150,190,60,.1);}
+.subject.s-science{color:#d6dbe3; border-color:#59616d; background:rgba(200,210,225,.08);}
+.screen.k-recall .screen-kind{color:#9ff0d0;}
 .subject.s-programming{color:#9fd0ff; border-color:#2a5f93; background:rgba(88,166,255,.1);}
 .lesson-title{font-size:1.3rem; margin:10px 0 6px; color:#efeaff;}
 .screen-dots{display:flex; gap:6px; margin:4px 0 12px;}
