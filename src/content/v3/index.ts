@@ -15,6 +15,7 @@ import { GUIDES_V3_STAGE3 } from './guides3';
 import { GUIDES_V3_STAGE4 } from './guides4';
 import { GUIDES_V3_STAGE5 } from './guides5';
 import { GUIDES_V3_STAGE6 } from './guides6';
+import { LESSONS_BY_PROJECT } from './lessons/index.js';
 
 export const PROJECTS_V3: LegacyProject[] = [...PROJECTS_V3_03, ...PROJECTS_V3_47];
 
@@ -27,6 +28,12 @@ export const GUIDES_V3: Record<string, Guide> = {
   ...GUIDES_V3_STAGE5,
   ...GUIDES_V3_STAGE6,
 };
+
+// Attach each project's lessons to its build steps: lessons[i] is taught before step i.
+for (const [id, lessons] of Object.entries(LESSONS_BY_PROJECT)) {
+  const g = GUIDES_V3[id];
+  if (g) g.steps.forEach((st, i) => { if (lessons[i]?.length) st.lessons = lessons[i]; });
+}
 
 /** The 16 projects that together cover every concept; the rest add depth. */
 export const CORE_PATH_V3 = [

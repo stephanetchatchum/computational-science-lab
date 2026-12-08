@@ -4,25 +4,9 @@
  * everyday meaning → picture → the word → on the board → play with it → in code → your turn.
  * Numbers asked for are checked in tests/v3viz.test.ts.
  */
-import type { Lesson, LessonScreen } from '../legacy/curriculum.js';
+import type { Lesson } from '../legacy/curriculum.js';
 
-const ev = (title: string, text: string, svg?: string): LessonScreen => ({ kind: 'everyday', title, text, ...(svg ? { svg } : {}) });
-const pic = (title: string, text: string, figure: string, params?: Record<string, number>): LessonScreen => ({ kind: 'picture', title, text, figure, ...(params ? { params } : {}) });
-const svgPic = (title: string, text: string, svg: string): LessonScreen => ({ kind: 'picture', title, text, svg });
-const word = (title: string, text: string): LessonScreen => ({ kind: 'word', title, text });
-const board = (title: string, lines: string[], text?: string): LessonScreen => ({ kind: 'board', title, board: lines, ...(text ? { text } : {}) });
-const play = (title: string, text: string, figure: string, params?: Record<string, number>): LessonScreen => ({ kind: 'play', title, text, figure, ...(params ? { params } : {}) });
-const code = (title: string, text: string, snippet: string): LessonScreen => ({ kind: 'code', title, text, code: snippet });
-const turnN = (ask: string, answer: number, tol: number, reveal: string): LessonScreen => ({ kind: 'turn', title: 'Your turn', ask, answer, tol, reveal });
-const turnR = (ask: string, reveal: string): LessonScreen => ({ kind: 'turn', title: 'Your turn', ask, reveal });
-const recall = (title: string, text: string): LessonScreen => ({ kind: 'recall', title, text });
-
-/* Small drawings for the programming lessons. Colours read on the site's dark background. */
-const S = (w: number, h: number, body: string) => `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px" role="img" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace,Menlo,monospace" font-size="14">${body}</svg>`;
-const T = (x: number, y: number, t: string, fill = '#e6edf3', anchor = 'start', size = 14) => `<text x="${x}" y="${y}" fill="${fill}" text-anchor="${anchor}" font-size="${size}">${t}</text>`;
-const R = (x: number, y: number, w: number, h: number, stroke = '#9d8cff', fill = 'rgba(157,140,255,.12)') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
-const A = (x1: number, y1: number, x2: number, y2: number, col = '#f0883e') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.5" marker-end="url(#ah)"/>`;
-const DEFS = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f0883e"/></marker></defs>`;
+import { ev, pic, svgPic, word, board, play, code, turnN, turnR, recall, S, T, R, A, DEFS } from './lessonKit.js';
 
 const SVG_FILES = S(560, 200, DEFS +
   T(20, 30, 'nobody-is-flying-it/', '#9d8cff') + T(40, 60, 'src/', '#9d8cff') +
@@ -186,6 +170,7 @@ export const LAND_LESSONS: Lesson[][] = [
       board('The lift formula, letter by letter', ['L = ½ × ρ × v² × S × C_L', 'ρ (rho): how heavy the air is, 1.225 kg/m³', 'v: the speed through the air', 'S: the wing area, 16 m² for your aircraft', 'C_L: how hard the wing is working']),
       board('Units check', ['kg/m³ × (m/s)² × m²', '= kg/m³ × m²/s² × m²', '= kg·m/s²', '= N, a force. Good.']),
       play('Play with it', 'The purple curve is the lift at every speed. The red line is the weight. Find where they cross.', 'liftcurve'),
+      turnN('With C_L at **1.6**, at what speed in m/s does lift first equal the weight? Read it off the picture.', 37.1, 0.6, 'The curve crosses the red line at about **37.1 m/s**.'),
     ] },
     { title: 'Why speed counts twice: v²', subject: 'Maths', screens: [
       ev('Crashing at double speed', 'A car crash at twice the speed is not twice as bad; it is about four times as bad. Some things grow with the square of speed.'),

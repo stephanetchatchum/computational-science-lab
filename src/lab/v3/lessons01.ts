@@ -4,9 +4,9 @@
  */
 import { VIZ, type VizCtx } from '../../content/legacy/viz.js';
 
-const STEP = { kind: 'step' } as const;
-const rad = (d: number) => (d * Math.PI) / 180;
-const LESSON = '#9d8cff', FORCE = '#f0883e', UP = '#3fb950', BACK = '#58a6ff', MUTED = 'rgba(200,210,225,.55)';
+export const STEP = { kind: 'step' } as const;
+export const rad = (d: number) => (d * Math.PI) / 180;
+export const LESSON = '#9d8cff', FORCE = '#f0883e', UP = '#3fb950', BACK = '#58a6ff', MUTED = 'rgba(200,210,225,.55)';
 
 export const G = 9.81, MASS = 2200, WEIGHT = MASS * G, RHO = 1.225, AREA = 16;
 /** Sides of a right triangle from its hypotenuse and one angle. */
@@ -24,7 +24,7 @@ export function fallStepped(h0: number, t: number, dt: number) {
 }
 
 /** An arrow from (x0,y0) to (x1,y1) in world units, with a label beside its middle. */
-function arrow(c: VizCtx, x0: number, y0: number, x1: number, y1: number, col: string, label?: string, w = 3, side = 1) {
+export function arrow(c: VizCtx, x0: number, y0: number, x1: number, y1: number, col: string, label?: string, w = 3, side = 1) {
   const X0 = c.X(x0), Y0 = c.Y(y0), X1 = c.X(x1), Y1 = c.Y(y1), L = Math.hypot(X1 - X0, Y1 - Y0);
   if (L < 3) return;
   const ctx = c.ctx, ux = (X1 - X0) / L, uy = (Y1 - Y0) / L, h = Math.min(12, L * 0.45);
@@ -36,12 +36,12 @@ function arrow(c: VizCtx, x0: number, y0: number, x1: number, y1: number, col: s
   const align = nx > 0.35 ? 'left' : nx < -0.35 ? 'right' : 'center';
   c.txt(mx, ny < -0.35 ? my - 14 : ny > 0.35 ? my : my - 7, label, col, 13, align);
 }
-function box(c: VizCtx, x: number, y: number, w: number, h: number, fill: string, stroke = 'rgba(255,255,255,.35)') {
+export function box(c: VizCtx, x: number, y: number, w: number, h: number, fill: string, stroke = 'rgba(255,255,255,.35)') {
   const ctx = c.ctx, sx = c.X(x), sy = c.Y(y + h), sw = c.X(x + w) - sx, shh = c.Y(y) - sy;
   ctx.save(); ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.fillRect(sx, sy, sw, shh); ctx.strokeRect(sx, sy, sw, shh); ctx.restore();
 }
-function ground(c: VizCtx, x0: number, x1: number, y = 0) { c.path([[x0, y], [x1, y]], MUTED, 2); }
-const n0 = (x: number) => Math.round(x).toLocaleString('en-US');
+export function ground(c: VizCtx, x0: number, x1: number, y = 0) { c.path([[x0, y], [x1, y]], MUTED, 2); }
+export const n0 = (x: number) => Math.round(x).toLocaleString('en-US');
 
 VIZ.trigtriangle = {
   ...STEP,

@@ -10,6 +10,7 @@ import '../lab/stepWidgets6';
 import '../lab/stepWidgetsAI';
 import '../lab/v3/concepts01';
 import '../lab/v3/lessons01';
+import '../lab/v3/lessons/index';
 import '../lab/v3/concepts2';
 import '../lab/v3/concepts3';
 import '../lab/v3/concepts45';
