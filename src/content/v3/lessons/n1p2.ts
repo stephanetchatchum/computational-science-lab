@@ -272,7 +272,7 @@ export const LESSONS: Lesson[][] = [
   [
     { title: 'What your checks prove, and what they do not', subject: 'Science', screens: [
       recall('From Project 1, step 19', '**Verification**: does the code do the maths right? **Validation**: is the maths a good enough picture of the real world? They are different questions.'),
-      board('Sort your evidence', ['loop and array versions agree  →  verification', 'centre moves at the wind speed  →  verification', '   (the guide says validation; it checks', '    code against an exact answer)', 'beats wind drift on held-back runs', '   →  skill, but against your own model', 'match real swarm tracks  →  validation: not done']),
+      board('Sort your evidence', ['loop and array versions agree  →  verification', 'centre moves at the wind speed  →  verification', '   (it checks code against an exact answer)', 'beats wind drift on held-back runs', '   →  skill, but against your own model', 'match real swarm tracks  →  validation: not done']),
       word('Synthetic truth', 'Your truth runs came from your own model. Beating the baseline on them shows the forecasting machinery works. It does **not** show that real locusts flock with your weights. Say this plainly in the Limits section.'),
       turnR('Your model beats pure wind drift on 20 held-back runs. Does that prove it would forecast real swarms better?', 'No. The truth was **synthetic**, made by the same model. It shows the forecast method works on its own world; real swarms might follow different rules, so that is a limit to state.'),
     ] },

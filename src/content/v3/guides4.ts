@@ -405,12 +405,12 @@ export const AIR_GUIDE: Guide = {
       [
         'Write semi-Lagrangian advection: for each cell, trace backwards along the velocity and interpolate.',
         'Write diffusion as an implicit solve or a few Jacobi sweeps.',
-        'Write the projection: solve the pressure Poisson equation, then subtract the pressure gradient.',
+        'Write the projection on a **staggered grid** (velocities on cell faces, pressure in cell centres), as the lessons show: solve the pressure Poisson equation, then subtract the pressure gradient. With velocities in cell centres the divergence cannot reach 1e-6.',
         'Run the divergence test.',
       ],
       'make test',
       'Divergence below 1e-6 after projection.',
-      'Jacobi iterations are fine to start. Twenty sweeps is usually enough for a visually correct field; measure the divergence to decide.',
+      'Jacobi iterations are fine to start. About twenty sweeps already looks right, but reaching 1e-6 on a 32 × 32 grid takes around a thousand; iterate until the divergence is below the target rather than a fixed count.',
     ),
     S(
       'Validate against two exact cases',
@@ -442,7 +442,7 @@ export const AIR_GUIDE: Guide = {
       [
         'Add a buoyancy force proportional to temperature difference, with occupants as heat sources.',
         'Open **src/scalar.cpp**. Add a passive scalar advected and diffused by the flow, released by a coughing occupant.',
-        'Check scalar conservation: with no outflow, the total amount released must be conserved to 1e-6.',
+        'Check scalar conservation: with no outflow, the total amount released must be conserved to 1e-6. Plain look-back advection leaks a little every step, so after each step rescale the field so its total matches the amount released (and say so in the README).',
       ],
       'make test',
       'A rising plume above each occupant, and scalar conservation to 1e-6.',
@@ -670,6 +670,7 @@ export const FIRE_GUIDE: Guide = {
     ['src/actions.py', 'firebreaks, water drops and early detection'],
     ['src/viewer.py', '3D terrain fire animation'],
     ['tests/test_fire.py', 'the checks'],
+    ['src/main.py', 'runs the 3D view'],
   ],
   words: [
     ['Cellular automaton', 'a grid where each cell changes state based on its neighbours and a rule'],
@@ -804,6 +805,7 @@ export const GW_GUIDE: Guide = {
     ['src/ensemble.py', 'permeability uncertainty'],
     ['src/viewer.py', '3D aquifer with the plume'],
     ['tests/test_gw.py', 'the checks'],
+    ['src/main.py', 'runs the 3D view'],
   ],
   words: [
     ["Darcy's law", 'flow through porous media is proportional to the pressure gradient'],

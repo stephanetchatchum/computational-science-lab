@@ -32,22 +32,22 @@ VIZ.shoaling = {
   init(_P: any, c: VizCtx) { return { ...start3d(c, { dist: fit(5.5), pitch: 0.3, yaw: 0.6, target: [0, 0, 0.2] }), x: -4.5 }; },
   pointer(S: any, _P: any, _c: VizCtx, sx: number, sy: number, phase: string) { orbit(S, sx, sy, phase); },
   step(S: any, dt: number, P: any) {
-    const depthAt = (x: number) => P.shelf + (P.deep - P.shelf) * clamp((2.5 - x) / 5, 0, 1);
+    const depthAt = (x: number) => Number(P.shelf) + (Number(P.deep) - Number(P.shelf)) * clamp((2.5 - x) / 5, 0, 1);
     S.x += waveSpeed(depthAt(S.x)) * dt * 0.006;
     if (S.x > 4.6) S.x = -4.5;
   },
   draw(c: VizCtx, S: any, P: any) {
     const s = begin(c, S);
-    const depthAt = (x: number) => P.shelf + (P.deep - P.shelf) * clamp((2.5 - x) / 5, 0, 1);
+    const depthAt = (x: number) => Number(P.shelf) + (Number(P.deep) - Number(P.shelf)) * clamp((2.5 - x) / 5, 0, 1);
     // Sea floor.
     for (let i = -24; i < 24; i++) {
       const x0 = i / 5, x1 = (i + 1) / 5;
-      const z0 = -depthAt(x0) / P.deep, z1 = -depthAt(x1) / P.deep;
+      const z0 = -depthAt(x0) / Number(P.deep), z1 = -depthAt(x1) / Number(P.deep);
       s.tri([x0, -1.6, z0], [x1, -1.6, z1], [x1, 1.6, z1], 'rgba(90,110,130,.45)');
       s.tri([x0, -1.6, z0], [x1, 1.6, z1], [x0, 1.6, z0], 'rgba(90,110,130,.45)');
     }
     // The wave: amplitude from Green's law, depth to the power −1/4.
-    const amp0 = 0.06, d0 = P.deep;
+    const amp0 = 0.06, d0 = Number(P.deep);
     const prof: V3[] = [];
     for (let i = -24; i <= 24; i++) {
       const x = i / 5;
@@ -62,11 +62,11 @@ VIZ.shoaling = {
     s.render();
   },
   stats(_S: any, P: any) {
-    const c0 = waveSpeed(P.deep), cs = waveSpeed(P.shelf);
+    const c0 = waveSpeed(Number(P.deep)), cs = waveSpeed(Number(P.shelf));
     return [
       ['Deep-water speed', (c0 * 3.6).toFixed(0), ' km/h'],
       ['Shelf speed', (cs * 3.6).toFixed(0), ' km/h'],
-      ['Height gain', (Math.pow(P.deep / P.shelf, 0.25)).toFixed(2), '×'],
+      ['Height gain', (Math.pow(Number(P.deep) / Number(P.shelf), 0.25)).toFixed(2), '×'],
       ['1700 km takes', (1700e3 / c0 / 3600).toFixed(2), ' hours'],
     ] as [string, string | number, string?][];
   },
@@ -182,7 +182,7 @@ VIZ.quakewave = {
 
 /* ==================================================================== n4p3 · clinic airflow */
 
-VIZ.plume = {
+VIZ.roomplume = {
   ...STEP,
   title: 'Where the cough actually goes',
   eq: 'warm air rises; the draught decides the rest',
@@ -1006,6 +1006,6 @@ VIZ.rootlocus = {
 };
 
 export const CONCEPTS_45 = [
-  'shoaling', 'cfl', 'quakewave', 'plume', 'octree', 'merger', 'gradcheck', 'extrapolate',
+  'shoaling', 'cfl', 'quakewave', 'roomplume', 'octree', 'merger', 'gradcheck', 'extrapolate',
   'crowdflow', 'walklearn', 'dronescan', 'grassgraze', 'rootlocus',
 ] as const;

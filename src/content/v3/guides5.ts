@@ -401,13 +401,13 @@ export const WALK_GUIDE: Guide = {
       'Prove the physics before you trust it',
       'A simulator that is quietly wrong produces a creature that learns to exploit the bug.',
       [
-        'Write **src/rigid.py** and hang one segment from a pin joint, making a pendulum.',
-        'Measure its period and compare with the small-angle formula, two pi root L over g.',
-        'Run ten thousand steps with no damping and report the energy drift as a fraction of the initial energy.',
+        'Write **src/rigid.py** and hang one segment from a pin joint, making a pendulum. For the test, put all of its mass in a small weight at the end of a 0.5 m light rod, so the simple formula applies.',
+        'Measure its period and compare with the small-angle formula, two pi root L over g. A solid stick of the same length swings faster (1.158 s), because its mass is spread along it: the lessons show the formula for that case.',
+        'Run ten thousand steps with no damping and report the energy drift as a fraction of the initial energy. Use leapfrog: plain Euler gains about 21% here, far past the 0.1% target.',
       ],
       'pytest tests/test_physics.py',
       'A pendulum swinging in your viewer at the period the formula predicts, with the measured and expected numbers printed.',
-      'VERIFIED: a half-metre pendulum has a period of 1.4185 seconds at g = 9.81. If yours is off by more than a few milliseconds, your integrator or your moment of inertia is wrong, not the formula.',
+      'VERIFIED: a half-metre pendulum with its mass at the end has a period of 1.4185 seconds at g = 9.81. If yours is off by more than a few milliseconds, your integrator or your moment of inertia is wrong, not the formula.',
       WALK_T1,
     ),
     S(

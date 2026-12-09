@@ -132,7 +132,7 @@ VIZ.attenuation = {
 
 /* ==================================================================== n2p3 - Build a Bridge */
 
-VIZ.resonance = {
+VIZ.bridgeresonance = {
   ...STEP,
   title: 'A small push at the right rhythm beats a big push at the wrong one',
   eq: 'amplitude peaks where the driving frequency meets a natural frequency',
@@ -231,4 +231,4 @@ VIZ.coverage = {
   },
 };
 
-export const CONCEPTS_2 = ['sonargeom', 'attenuation', 'resonance', 'coverage'] as const;
+export const CONCEPTS_2 = ['sonargeom', 'attenuation', 'bridgeresonance', 'coverage'] as const;

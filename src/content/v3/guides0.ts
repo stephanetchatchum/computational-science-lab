@@ -678,7 +678,7 @@ export const DRONE_GUIDE: Guide = {
       [
         'Open **src/drop.py**. Write {{fall_time(h, drag)}} and {{release_point(h, v, drag)}} by stepping the motion forward.',
         'The acceleration is gravity minus a drag term proportional to speed squared, pointing against the velocity, in both the vertical and horizontal directions.',
-        'Check the drag = 0 case against the analytic answer, which the test already does for you.',
+        'When drag is 0, return the exact formula: the test checks it to 1e-9, which no stepper can reach. Then add your own test that the stepper with drag = 0 agrees with the formula within 0.05 m, as the lessons show.',
         'Then find the release point for a target by solving: step, see where it lands, adjust. A bisection on the release distance is enough.',
       ],
       'python -m pytest -q tests/test_drone.py',

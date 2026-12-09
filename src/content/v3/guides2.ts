@@ -94,6 +94,7 @@ export const SUB_GUIDE: Guide = {
     ['src/linalg.py', 'Gaussian elimination and LU, written by hand'],
     ['src/sonar.py', 'arrival times, locating, and the conditioning of a layout'],
     ['src/svd.py', 'the singular value decomposition and what it says about the layout'],
+    ['src/geometry.py', 'the design matrix of a layout, used by the SVD tests'],
     ['src/noise.py', 'timing error, and what it does to the fix'],
     ['src/track.py', 'following a moving target over time'],
     ['src/main.py', 'watch the hunt'],
@@ -164,7 +165,7 @@ export const SUB_GUIDE: Guide = {
       'Invert it, with perfect data first',
       'With no noise the answer should be exact. If it is not, the bug is in your algebra, and finding it now is far cheaper than finding it later.',
       [
-        'Write {{locate(times, hydrophones, c)}}: subtract one equation from the others to remove the quadratic terms, build A x = b, and solve it with your own LU.',
+        'Write {{locate(times, hydrophones, c)}}: subtract one equation from the others to remove the quadratic terms, build A x = b, and solve it with your own LU. With every hydrophone on the same flat floor the depth column of A is all zeros, so solve the 2 × 2 system for x and y, then get the depth from one sphere and take the root below the hydrophones, as the lessons show.',
         'Run the perfect-data test: with no noise it must recover the true position to machine precision.',
         'Draw the fix in the 3D view next to the true position.',
       ],

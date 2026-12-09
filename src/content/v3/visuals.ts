@@ -63,9 +63,9 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     6: { widget: 'attenuation', caption: 'This is the knee your optimiser is looking for. Read it off here before you trust the one your code finds.' },
   },
   n2p3: {
-    5: { widget: 'resonance', caption: 'The frequencies you just computed are where this curve peaks. That is what a natural frequency means in practice.', lead: true },
-    6: { widget: 'resonance', caption: 'Drag the damping down toward 0.002 and watch the peak go through the roof. Tacoma had almost none, and that is the whole story.', lead: true },
-    7: { widget: 'resonance', caption: 'This curve is what your FFT has to rediscover from a thirty-second record of the bridge moving, with no matrix in sight.', lead: true },
+    5: { widget: 'bridgeresonance', caption: 'The frequencies you just computed are where this curve peaks. That is what a natural frequency means in practice.', lead: true },
+    6: { widget: 'bridgeresonance', caption: 'Drag the damping down toward 0.002 and watch the peak go through the roof. Tacoma had almost none, and that is the whole story.', lead: true },
+    7: { widget: 'bridgeresonance', caption: 'This curve is what your FFT has to rediscover from a thirty-second record of the bridge moving, with no matrix in sight.', lead: true },
   },
   n2p4: {
     2: { widget: 'coverage', caption: 'The map your Dijkstra will produce: the area each station can actually reach in eight minutes, and the dark gaps between them.', lead: true },
@@ -111,9 +111,9 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     7: { widget: 'quakewave', caption: 'Move the speed ratio and watch the warning time change. Near the epicentre it goes to zero: that is the blind zone.' },
   },
   n4p3: {
-    5: { widget: 'plume', caption: 'Buoyancy and a draught, fighting over where the aerosol goes. Open the window and the plume leaves the room instead of filling it.', lead: true },
-    6: { widget: 'plume', caption: 'The exposure numbers are sums over each person, which is exactly what your Wells-Riley step needs as its input.' },
-    7: { widget: 'plume', caption: 'Compare layouts by changing one thing at a time, with the same source. That discipline is what makes the ranking defensible.' },
+    5: { widget: 'roomplume', caption: 'Buoyancy and a draught, fighting over where the aerosol goes. Open the window and the plume leaves the room instead of filling it.', lead: true },
+    6: { widget: 'roomplume', caption: 'The exposure numbers are sums over each person, which is exactly what your Wells-Riley step needs as its input.' },
+    7: { widget: 'roomplume', caption: 'Compare layouts by changing one thing at a time, with the same source. That discipline is what makes the ranking defensible.' },
   },
 
   /* ---------------------------------------------------------------- stage 5 */

@@ -71,6 +71,7 @@ export const ODE_GUIDE: Guide = {
     ['src/viewer.py', '3D solar system with trails'],
     ['tests/test_ode.py', 'the checks'],
     ['figures/', 'convergence and energy drift plots'],
+    ['src/main.py', 'runs the 3D view'],
   ],
   words: [
     ['State vector', 'all the numbers describing the system at one moment, stacked into one array'],
@@ -452,6 +453,7 @@ export const SIWR_GUIDE: Guide = {
     ['src/viewer.py', '3D town with wells, pipes and cases'],
     ['tests/test_siwr.py', 'the checks'],
     ['data/outbreak.csv', 'the published outbreak time series'],
+    ['src/main.py', 'the 3D viewer'],
   ],
   words: [
     ['Compartment model', 'a model that divides a population into groups and tracks flows between them'],
@@ -504,7 +506,8 @@ export const SIWR_GUIDE: Guide = {
       'Find the threshold numerically',
       'You derived R0 algebraically. Now confirm it is really the boundary, by simulation.',
       [
-        'Open **src/phase.py**. Scan beta_W across a range and record whether the outbreak grows.',
+        'Open **src/phase.py**. Set beta_I = 0.1 (with the other rates as in step 2), so the person route alone is below 1 and the water route decides. With beta_I = 0.25 the person route is already exactly 1 and the threshold would sit at beta_W = 0.',
+        'Scan beta_W across a range and record whether the outbreak grows: start I tiny, and compare a late day with a later one, because the first days always dip while the water is still clean.',
         'Find the value where growth starts, and compare it with the beta_W that makes your R0 formula equal 1.',
         'Report the agreement as a percentage.',
       ],
@@ -658,6 +661,7 @@ export const BUG_GUIDE: Guide = {
     ['src/viewer.py', '3D colony with strains coloured by resistance'],
     ['tests/test_bug.py', 'the checks'],
     ['figures/', 'stability, schedule and sensitivity plots'],
+    ['src/main.py', 'the 3D viewer'],
   ],
   words: [
     ['Carrying capacity', 'the population the environment can support; growth stops there'],
@@ -700,9 +704,10 @@ export const BUG_GUIDE: Guide = {
         'Open **src/growth.py**. Write {{logistic_exact}} and {{simulate_strains}}.',
         'All strains compete for the same capacity: each strain\'s growth is scaled by (1 - total / K).',
         'Mutation moves a small fraction from one strain to another each step, in both directions.',
+        'Step with RK4, which you built in Voyager: the logistic check wants agreement to 1e-6, and plain Euler is about 50 times too far off at this step size.',
         'Run the first two checks.',
       ],
-      'python -m pytest -q tests/test_bug.py -k logistic or costs',
+      'python -m pytest -q tests/test_bug.py -k "logistic or costs"',
       'The logistic check matching to 1e-6 and the fitness cost check passing.',
       'Use the total population, not the strain population, in the capacity term. Getting that wrong lets strains grow past K together.',
     ),

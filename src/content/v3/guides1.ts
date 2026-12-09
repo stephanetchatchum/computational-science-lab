@@ -153,7 +153,7 @@ export const DEBRIS_GUIDE: Guide = {
       [
         'Add the orbit checks below to the tests. Open **src/orbit.py**.',
         'Write {{circular_speed(r)}} = sqrt(mu / r), with {{MU = 3.986004418e14}}.',
-        'Write a {{Debris}} class holding position and velocity, with a {{step(dt)}} method that applies gravity toward the origin.',
+        'Write a {{Debris}} class holding position and velocity, with a {{step(dt)}} method that applies gravity toward the origin. Use a **leapfrog** step (half kick, drift, half kick), as the lessons show: the test allows 1 km of drift over 5,400 s, and plain Euler drifts about 95 km.',
         'Write {{propagate(r0, v0, t_end, dt)}} that returns the path, using the class.',
       ],
       'python -m pytest -q tests/test_debris.py',
@@ -469,7 +469,7 @@ export const LOCUST_GUIDE: Guide = {
       'Write it up',
       'The agreement test, the speedup and the forecast scorecard are the content.',
       [
-        'README: the two-implementation agreement, the measured speedups, the pure-advection validation, and the forecast scorecard with its baseline.',
+        'README: the two-implementation agreement, the measured speedups, the pure-advection check (verification: the code does what the equations say), and the forecast scorecard with its baseline.',
         '**Limits**: flocking parameters are not fitted to real swarms, the vegetation lag is assumed, and the truth runs are synthetic.',
         'Add the speedup plot and a screenshot.',
       ],
