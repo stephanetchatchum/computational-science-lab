@@ -132,7 +132,7 @@ export const SUB_GUIDE: Guide = {
         'Note that the test matrices have a large diagonal added. They are well conditioned on purpose; the nasty ones come later and deliberately.',
       ],
       'python -m pytest -q tests/test_sub.py',
-      'A red **ModuleNotFoundError** for src.linalg.',
+      'A red **ImportError** (cannot import name from src.linalg): the file exists from step 1 but is still empty.',
       'Pivoting is not an optimisation. Without it a zero in the wrong place destroys the solve, and you will meet exactly that situation in step 6.',
       SUB_T1,
     ),
@@ -182,7 +182,7 @@ export const SUB_GUIDE: Guide = {
         'Run the locate with a line layout and a millisecond of timing noise, and look at the answer it gives you.',
       ],
       'python -m pytest -q tests/test_sub.py',
-      'VERIFIED: **7 passed**. The spread layout has a condition number near 1.44; the straight line is singular, and the fix comes back hundreds of kilometres away with no complaint from the solver.',
+      'VERIFIED: **7 passed**. The spread layout has a condition number near 1.44; the exact straight line is singular, so the solver divides by zero and returns nan and inf. A nearly straight line (condition number about 1,000) is worse in a quieter way: the fix comes back about 700 m off, with no warning at all.',
       'This is why sonar arrays, GPS constellations and seismic networks are laid out the way they are. Geometry beats clock quality, every time.',
     ),
     S(
@@ -219,7 +219,7 @@ export const SUB_GUIDE: Guide = {
         'Plot error against lambda for both the good and the bad layout, and report what regularisation costs you when the geometry was fine all along.',
       ],
       'python -m src.noise',
-      'An L-shaped curve with a clear minimum for the bad layout, and a curve that only gets worse for the good one.',
+      'An L-shaped curve for the bad layout (the error drops sharply as λ grows, then flattens), and a curve that only gets worse for the good one.',
       'That is the trade in one picture: regularisation buys stability with accuracy. Use it when you need it and not before.',
     ),
     S(
