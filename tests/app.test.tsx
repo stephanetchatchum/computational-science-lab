@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from '../src/App';
 import { CURRICULUM_IDS } from '../src/content/curriculum';
 
@@ -59,9 +59,22 @@ describe('progress is real and persistent', () => {
     go('#/project/n0p1?tab=build&step=1');
     expect(await screen.findByText('Lesson 2 of 4')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Skip to the build' }));
-    expect(await screen.findByText('Do this')).toBeInTheDocument();
+    expect(await screen.findByText(/Build it, one small task at a time/)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Open again' })[0]);
     expect(await screen.findByText('Lesson 1 of 4')).toBeInTheDocument();
+  });
+  it('a build task reveals its hints one at a time and remembers when it is ticked', async () => {
+    go('#/project/n0p1?tab=build&step=3');
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip to the build' }));
+    await screen.findByText(/Build it, one small task at a time/);
+    const card = document.querySelectorAll<HTMLElement>('.task-card')[2];
+    expect(card.querySelectorAll('.hint').length).toBe(0);
+    fireEvent.click(within(card).getByRole('button', { name: /Stuck\? Show a hint/ }));
+    expect(card.querySelectorAll('.hint').length).toBe(1);
+    fireEvent.click(within(card).getByRole('button', { name: /Show the answer/ }));
+    expect(card.querySelectorAll('.hint').length).toBe(2);
+    fireEvent.click(within(card).getByRole('checkbox'));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('cslab_state_v1')!).guideProgress.n0p1['task:s3:2']).toBe(true));
   });
   it('a board is written one line at a time, and a numeric answer is checked', async () => {
     go('#/project/n0p1?tab=build&step=3');

@@ -286,3 +286,23 @@ describe('lesson pictures', () => {
     expect(triangleSides(10, 30).adj).toBeCloseTo(8.660, 3);
   });
 });
+
+describe('Project 1 build tasks', () => {
+  it('steps 1 to 5 are split into small tasks, each with a check or a pattern', async () => {
+    const { LAND_GUIDE } = await import('../src/content/v3/guides0');
+    for (const st of LAND_GUIDE.steps.slice(0, 5)) {
+      expect(st.tasks?.length).toBeGreaterThan(2);
+      for (const t of st.tasks!) expect(t.check || t.pattern || t.hints?.length, t.task).toBeTruthy();
+    }
+  });
+  it('the numbers the tasks quote are right', () => {
+    expect(600 / Math.tan(3)).toBeCloseTo(-4209.15, 1);           // the degrees-as-radians mistake
+    expect(600 / Math.tan(3 * Math.PI / 180)).toBeCloseTo(11448.68, 1);
+    expect(11449 / 70).toBeCloseTo(163.6, 1);
+    expect(70 * 60).toBe(4200);                                     // forgetting dt at 60 frames a second
+    expect(Math.sqrt(2 * 600 / 9.81)).toBeCloseTo(11.06, 2);
+    expect(Math.sqrt(2 * 9.81 * 600)).toBeCloseTo(108.5, 1);
+    expect(2200 * 9.81).toBeCloseTo(21582, 0);
+    expect(21582 / 7000).toBeCloseTo(3.08, 2);
+  });
+});

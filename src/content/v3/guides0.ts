@@ -6,6 +6,7 @@
  */
 import type { Guide, GuideStep } from '../legacy/curriculum.js';
 import { LAND_LESSONS } from './lessons0.js';
+import { LAND_TASKS } from './tasks0.js';
 
 const S = (
   t: string,
@@ -349,7 +350,7 @@ export const LAND_GUIDE: Guide = {
   ],
 };
 // The lessons taught before each of the first ten build steps.
-LAND_GUIDE.steps.forEach((st, i) => { if (LAND_LESSONS[i]) st.lessons = LAND_LESSONS[i]; });
+LAND_GUIDE.steps.forEach((st, i) => { if (LAND_LESSONS[i]) st.lessons = LAND_LESSONS[i]; if (LAND_TASKS[i]) st.tasks = LAND_TASKS[i]; });
 
 /* ====================================================== n0p2 The Edge of Grip */
 const DRIVE_T1 = `import numpy as np

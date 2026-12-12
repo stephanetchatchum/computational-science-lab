@@ -4,7 +4,7 @@ import { usePage } from '../components/Layout';
 import { useApp } from '../state/AppState';
 import { GUIDES_2D, isUnlocked, milestonesFor, revisionsFor, type Project as P } from '../content/curriculum';
 import { FINDINGS, DECISIONS } from '../content/audit';
-import type { Lesson, LessonScreen } from '../content/legacy/curriculum.js';
+import type { Lesson, LessonScreen, BuildTask } from '../content/legacy/curriculum.js';
 import { effectiveGuide, specText, validationText, type EffGuide, type EffStep } from '../content/guides';
 import { HERO_VIZ, guideMarkdown, comeBackCommands } from '../content/legacy/guideExtras.js';
 import { REDESIGNED_HERO } from '../content/redesigned';
@@ -117,6 +117,44 @@ function LessonsDone({ lessons, onOpen }: { lessons: Lesson[]; onOpen: (i: numbe
   );
 }
 
+/** One small build task as a card: task, where, pattern, check, hints revealed one by one, and the usual mistakes. */
+function TaskCard({ t, i, n, done, onToggle }: { t: BuildTask; i: number; n: number; done: boolean; onToggle: () => void }) {
+  const [hints, setHints] = useState(0);
+  const total = t.hints?.length ?? 0;
+  return (
+    <section className={`task-card${done ? ' done' : ''}`} aria-label={`Task ${i + 1} of ${n}`}>
+      <div className="task-head">
+        <label className="task-tick"><input type="checkbox" checked={done} onChange={onToggle} aria-label={`Task ${i + 1} done`} /><span className="task-num">Task {i + 1} of {n}</span></label>
+      </div>
+      <Md as="p" className="task-text" text={t.task} />
+      {t.where && <div className="task-where"><span className="task-lbl">Where</span> <Md text={t.where} /></div>}
+      {t.pattern && <div className="task-pattern"><div className="task-lbl">Pattern{t.patternNote ? '' : ' to copy from'}</div>{t.patternNote && <Md as="p" className="faint small" text={t.patternNote} />}<CodeBlock code={t.pattern} /></div>}
+      {t.check && <div className="task-check"><span className="task-lbl">Check</span> <Md text={t.check} /></div>}
+      {total > 0 && <div className="task-hints">
+        {t.hints!.slice(0, hints).map((h, j) => <div key={j} className="hint"><span className="task-lbl">Hint {j + 1}</span> <Md text={h} /></div>)}
+        {hints < total && <button className="btn small ghost" onClick={() => setHints(h => h + 1)}>{hints === 0 ? 'Stuck? Show a hint' : hints === total - 1 ? 'Still stuck? Show the answer' : 'Show the next hint'} ({hints + 1} of {total})</button>}
+      </div>}
+      {t.mistakes?.length ? <details className="task-mistakes"><summary>If it went wrong</summary>
+        <ul>{t.mistakes.map(([see, why], j) => <li key={j}><strong><Md text={see} /></strong> <Md text={why} /></li>)}</ul>
+      </details> : null}
+    </section>
+  );
+}
+
+function TaskList({ tasks, guideKey, stepKey }: { tasks: BuildTask[]; guideKey: string; stepKey: string }) {
+  const { state, update } = useApp();
+  const prog = state.guideProgress[guideKey] || {};
+  const k = (i: number) => `task:${stepKey}:${i}`;
+  const toggle = (i: number) => update(s => ({ ...s, guideProgress: { ...s.guideProgress, [guideKey]: { ...(s.guideProgress[guideKey] || {}), [k(i)]: !(s.guideProgress[guideKey] || {})[k(i)] } } }));
+  const left = tasks.filter((_, i) => !prog[k(i)]).length;
+  return (
+    <div className="block tasks">
+      <div className="lbl">Build it, one small task at a time{left ? ` · ${left} to go` : ' · all done'}</div>
+      {tasks.map((t, i) => <TaskCard key={i} t={t} i={i} n={tasks.length} done={!!prog[k(i)]} onToggle={() => toggle(i)} />)}
+    </div>
+  );
+}
+
 function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey }: { n: number; total: number; st: EffStep; done: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void; pid: string; guideKey: string }) {
   const { state } = useApp(); const a = state.settings.assistance;
   const [showOrig, setShowOrig] = useState(false);
@@ -130,7 +168,7 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
   const code = s.code ? (isTestCode(s.code) || a === 'full'
     ? <div className="block"><div className="lbl code">Write this in the file</div><CodeBlock code={s.code} /></div>
     : <div className="block"><div className="lbl code">Code for this step</div><Reveal label="Reveal the code" prompt="Write it from the instructions first. Reveal only to compare."><CodeBlock code={s.code} /></Reveal></div>) : null;
-  const doList = s.do?.length ? <div className="block"><div className="lbl">Do this</div><ol className="do">{s.do.map((d, i) => <Md key={i} as="li" text={d} />)}</ol></div> : null;
+  const doList = s.tasks?.length ? <TaskList tasks={s.tasks} guideKey={guideKey} stepKey={st.key} /> : s.do?.length ? <div className="block"><div className="lbl">Do this</div><ol className="do">{s.do.map((d, i) => <Md key={i} as="li" text={d} />)}</ol></div> : null;
   return (
     <article ref={card} id={`step-${n}`} className={`step-card ${inLesson ? 'is-lesson' : 'is-build'}`} aria-labelledby={`st-${n}`}>
       <div className="tag-row">

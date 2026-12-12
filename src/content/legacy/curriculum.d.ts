@@ -23,7 +23,20 @@ export interface LessonScreen {
 }
 /** A short lesson taught before a build step. */
 export interface Lesson { title: string; subject: 'Maths' | 'Physics' | 'Programming' | 'Control' | 'AI' | 'Statistics' | 'Science'; screens: LessonScreen[] }
-export interface GuideStep { lessons?: Lesson[]; t: string; why?: string | null; do: string[]; run: string | null; see: string | null; hint: string | null; code: string | null; top?: string; tree?: string }
+/** One small build task inside a step: what to change, where, a pattern to copy from, how to check it, hints and the usual mistakes. */
+export interface BuildTask {
+  task: string;
+  where?: string;
+  /** A similar example (never the learner's exact solution unless it is pure setup). */
+  pattern?: string; patternNote?: string;
+  /** What you should see or get when it works. */
+  check?: string;
+  /** Revealed one at a time; the last may show the line. */
+  hints?: string[];
+  /** [what you see, why it happens and what to do]. */
+  mistakes?: [string, string][];
+}
+export interface GuideStep { lessons?: Lesson[]; tasks?: BuildTask[]; t: string; why?: string | null; do: string[]; run: string | null; see: string | null; hint: string | null; code: string | null; top?: string; tree?: string }
 export interface Guide { slug: string; pip: string[]; files: [string, string][]; words?: [string, string][]; steps: GuideStep[]; done?: string[]; stuck?: [string, string][] }
 export interface Capstone {
   primary: { title: string; domain: string; integrates: string[]; description: string; dataSource: string; deliverableType: string; validation: string };
