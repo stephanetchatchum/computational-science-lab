@@ -165,7 +165,7 @@ export const LESSONS: Lesson[][] = [
       recall('From Project 1, step 17', 'With a crosswind, the aircraft\'s velocity through the air plus the wind gave its velocity over the ground. A locust is the same: its own flight plus the wind.'),
       word('The word', 'Being carried along by a flow is **advection**. In code: each step, add the wind at the locust\'s position to its movement. The small random part on top is the diffusion from step 1.'),
       play('Wind and wobble together', 'Rules switched off. Turn the wobble up: the cloud spreads, but its centre still rides the wind.', 'n1p2_advect'),
-      recall('From Project 1, step 16', 'Averages settle down: with many random wobbles, the ups and downs cancel. That is why the centre of the cloud moves at exactly the wind speed, even with diffusion on.'),
+      recall('From Project 1, step 16', 'Averages settle down: with many random wobbles, the ups and downs cancel. That is why, with diffusion on, the centre of a big cloud moves at almost exactly the wind speed. The test switches diffusion off, so it can demand exactly.'),
       board('The pure-advection test', ['rules off, every locust starts still at x = 0', 'wind (3, 0, 0) m/s, one step of dt = 1 s', 'every locust moves 3 × 1 = 3 m', 'so the centre moves 3 m: exactly wind × time', 'anything else: wrong sign or wrong scale']),
       turnN('Rules off, no wobble. Wind **3 m/s**, **10** steps of **dt = 1 s**. Where is the swarm centre, in metres from the start?', 30, 0, '3 × 1 × 10 = **30 m**.'),
     ] },

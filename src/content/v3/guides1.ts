@@ -119,7 +119,7 @@ export const DEBRIS_GUIDE: Guide = {
         'Before coding: on paper, do two steps of bisection on x squared minus two, between 0 and 2. Write down both intervals.',
       ],
       'python -m pytest -q tests/test_debris.py',
-      'A red **ModuleNotFoundError** for src.roots.',
+      'A red **ImportError: cannot import name \'bisect\' from \'src.roots\'** (the file exists from step 1 but is still empty).',
       'Your two intervals should be [1, 2] then [1, 1.5]. Each step halves the interval, which is why bisection is slow but never fails on a valid bracket.',
       DEBRIS_T1,
     ),
@@ -185,7 +185,7 @@ export const DEBRIS_GUIDE: Guide = {
         'Run the checks, which demand that all three return exactly the same set.',
       ],
       'python -m pytest -q tests/test_debris.py',
-      '**7 passed**. All three methods agree exactly on a 2,000-point catalogue.',
+      '**8 passed** (with the test you added in step 6). All three methods agree exactly on a 2,000-point catalogue.',
       'The grid version is where the off-by-one bugs live. If you miss pairs, you are probably not checking all 27 neighbouring cells, including the diagonals.',
       DEBRIS_T3,
     ),
@@ -317,7 +317,7 @@ def test_pure_wind_moves_the_centre_at_wind_speed():
 
 export const LOCUST_GUIDE: Guide = {
   slug: 'locust-swarm-forecaster',
-  pip: ['numpy', 'scipy', 'xarray', 'pytest', 'matplotlib', 'vispy'],
+  pip: ['numpy', 'scipy', 'xarray', 'pytest', 'matplotlib', 'vispy', 'pyqt6'],
   files: [
     ['src/__init__.py', 'empty file'],
     ['src/rules.py', 'the three flocking rules, one function each'],

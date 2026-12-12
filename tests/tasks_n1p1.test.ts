@@ -1,0 +1,191 @@
+/**
+ * Numbers in the n1p1 (Dodge the Debris) build task cards, src/content/v3/tasks/n1p1.ts.
+ * Deterministic physics and numerics are recomputed here. Numbers that depend on NumPy's random generator
+ * (catalogue pair counts, the warning table) or on a timing run come from the Python reference run and are
+ * pinned in REF; the tests check the cards quote them and that the derived numbers are consistent.
+ */
+import { describe, it, expect } from 'vitest';
+import { TASKS } from '../src/content/v3/tasks/n1p1';
+import { GUIDES_V3 } from '../src/content/v3/index';
+
+const near = (a: number, b: number, tol: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
+const stepText = (i: number) => JSON.stringify(TASKS[i]);
+const has = (i: number, s: string) => expect(stepText(i), `step ${i + 1} should quote ${s}`).toContain(s);
+
+type V = [number, number, number];
+const add = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k];
+const norm = (a: V) => Math.hypot(a[0], a[1], a[2]);
+
+const MU = 3.986004418e14, R_EARTH = 6.371e6, R_ST = 6.771e6;
+const vc = (r: number) => Math.sqrt(MU / r);
+const grav = (r: V): V => mul(r, -MU / norm(r) ** 3);
+
+function run(kind: 'leapfrog' | 'euler' | 'kickdrift', dt: number, n: number) {
+  let p: V = [R_ST, 0, 0], v: V = [0, vc(R_ST), 0], worst = 0;
+  const first: V[] = [];
+  for (let k = 0; k < n; k++) {
+    if (kind === 'leapfrog') { v = add(v, mul(grav(p), 0.5 * dt)); p = add(p, mul(v, dt)); v = add(v, mul(grav(p), 0.5 * dt)); }
+    else if (kind === 'euler') { const a = grav(p); p = add(p, mul(v, dt)); v = add(v, mul(a, dt)); }
+    else { v = add(v, mul(grav(p), dt)); p = add(p, mul(v, dt)); }
+    if (k === 0) first.push(p);
+    worst = Math.max(worst, Math.abs(norm(p) - R_ST));
+  }
+  return { worst, last: p, first: first[0] };
+}
+
+function circPos(r0: V, v0: V, t: number): V {
+  const r = norm(r0), v = norm(v0), ang = (v / r) * t;
+  return add(mul(r0, Math.cos(ang)), mul(v0, Math.sin(ang) * r / v));
+}
+
+// The hand case of step 9.
+const RA = 6.771e6, RB = 6.791e6, TH = 0.01;
+const VA = vc(RA), VB = vc(RB);
+const A0: [V, V] = [[RA, 0, 0], [0, VA, 0]];
+const B0: [V, V] = [mul([Math.cos(TH), Math.sin(TH), 0], RB), mul([-Math.sin(TH), Math.cos(TH), 0], VB)];
+const H = 0.01;
+const sep = (t: number) => sub(circPos(B0[0], B0[1], t), circPos(A0[0], A0[1], t));
+const D = (t: number) => norm(sep(t)) ** 2;
+const g = (t: number) => (D(t + H) - D(t - H)) / (2 * H);
+
+const BOLT_KG = 7.8 * (4 / 3) * Math.PI * 0.5 ** 3 / 1000, TNT = 4184;
+
+/** From the Python reference run (numpy 2.5, scipy 1.18): make_catalogue as in the step 6 hint, seed 1. */
+const REF = {
+  testPairs: 25, ownBoxOnly: 5, faceBoxesOnly: 14, noOrder: 2050, boxes: 1995,
+  catPairs: [1, 6, 129, 795], candidates: 174, warnings: 10,
+  top: { obj: 5560, missM: 1210.55, tS: 18496.45, vrel: 13831.94, repeats: 5 },
+  flashesPerFrame: 0.0927, flashesFirst100: 8,
+  speedups: [71, 147, 173], slopes: [1.86, 1.04, 1.07], brute20k: 4.2528, grid20k: 0.1154, tree20k: 0.0105,
+  stationScreen: [-0.5675, 0.0802, 0.895],
+};
+
+describe('n1p1 tasks: structure', () => {
+  it('one list per guide step, 12 steps', () => { expect(TASKS.length).toBe(GUIDES_V3.n1p1.steps.length); expect(TASKS.length).toBe(12); });
+  it('every step ends with the Git save task', () => TASKS.forEach(t => expect(t[t.length - 1].task).toBe('Save your work to Git.')));
+  it('names stay consistent across steps', () => {
+    const all = JSON.stringify(TASKS);
+    for (const n of ['shell_positions', 'build_viewer', 'make_catalogue', 'step_all', 'step_loop', 'best_time', 'brute_force_pairs', 'grid_pairs', 'kdtree_pairs', 'closest_approaches', 'circular_position', 'warning_table', 'timing_study']) expect(all).toContain(n);
+    expect(all).not.toMatch(/scene\s*=\s*build/);
+  });
+});
+
+describe('step 1: units and placing', () => {
+  it('screen radii', () => {
+    near((R_EARTH + 300e3) / R_EARTH, 1.047, 5e-4); near((R_EARTH + 1500e3) / R_EARTH, 1.235, 5e-4); near(R_ST / R_EARTH, 1.063, 5e-4);
+    has(0, '1.047'); has(0, '1.235'); has(0, '1.063'); has(0, '6771000.0');
+    near(Math.hypot(...REF.stationScreen), R_ST / R_EARTH, 1e-3);
+  });
+});
+
+describe('steps 2 and 3: roots', () => {
+  const f = (x: number) => x * x - 2, df = (x: number) => 2 * x;
+  const newton = (x0: number, tol: number) => { let x = x0; for (let it = 1; it <= 50; it++) { const xn = x - f(x) / df(x); if (!isFinite(xn)) return { x: xn, it: -1 }; if (Math.abs(xn - x) < tol) return { x: xn, it }; x = xn; } return { x, it: 99 }; };
+  it('paper values', () => { expect([f(0), f(2), f(1), f(1.5)]).toEqual([-2, 2, -1, 0.25]); expect([0 * 0 + 1, 2 * 2 + 1]).toEqual([1, 5]); });
+  it('41 halvings', () => { let a = 0, b = 2, n = 0; while (b - a > 1e-12) { const m = (a + b) / 2; n++; if (f(a) * f(m) <= 0) b = m; else a = m; } expect(n).toBe(41); has(2, '**41**'); });
+  it('Newton: 6 steps from 1, 11 from 100, divides by zero from 0', () => {
+    const r = newton(1, 1e-12); expect(r.it).toBe(6); near(r.x, Math.SQRT2, 1e-15); has(2, '(1.414213562373095, 6)');
+    expect(newton(100, 1e-12).it).toBe(11); has(2, '**11**');
+    expect(df(0)).toBe(0);
+  });
+});
+
+describe('step 4: step size', () => {
+  const fd = (h: number) => (Math.sin(1 + h) - Math.sin(1)) / h, cd = (h: number) => (Math.sin(1 + h) - Math.sin(1 - h)) / (2 * h);
+  const hs = Array.from({ length: 16 }, (_, k) => 10 ** -(k + 1));
+  const ef = hs.map(h => Math.abs(fd(h) - Math.cos(1))), ec = hs.map(h => Math.abs(cd(h) - Math.cos(1)));
+  it('h = 0.1 values', () => { near(fd(0.1), 0.4973637, 1e-7); near(cd(0.1), 0.5394022, 1e-7); near(ef[0], 0.0429, 5e-5); near(ec[0], 0.0009, 5e-6); has(3, '0.4973637'); has(3, '0.5394022'); });
+  it('best h and its error', () => {
+    const i = ef.indexOf(Math.min(...ef)), j = ec.indexOf(Math.min(...ec));
+    expect(hs[i]).toBe(1e-8); expect(hs[j]).toBeCloseTo(1e-5, 20);
+    near(ef[i], 2.97e-9, 0.01e-9); near(ec[j], 1.11e-11, 0.01e-11);
+    has(3, '2.97e-09'); has(3, '1.11e-11');
+  });
+  it('h = 1e-16 loses everything', () => { expect(fd(1e-16)).toBe(0); near(ef[15], 0.540, 1e-3); has(3, '5.40e-01'); });
+  it('theory', () => { const e = 2 ** -52; near(Math.sqrt(e), 1.49e-8, 0.005e-8); near(Math.cbrt(e), 6.06e-6, 0.005e-6); has(3, '1.49e-08'); has(3, '6.06e-06'); });
+});
+
+describe('step 5: one object', () => {
+  it('circular speed, period, gravity', () => {
+    near(vc(R_ST), 7672.598, 1e-3); const T = 2 * Math.PI * R_ST / vc(R_ST); near(T, 5544.9, 0.05); near(T / 60, 92.4, 0.05);
+    near(MU / R_ST ** 2, 8.694, 5e-4); has(4, '7672.598'); has(4, '5544.9'); has(4, '8.694');
+  });
+  it('one leapfrog step, and the drifts', () => {
+    const lf = run('leapfrog', 1, 5400);
+    near(lf.first[0], 6770995.65, 0.01); near(lf.first[1], 7672.60, 0.01); near(R_ST - lf.first[0], 4.35, 0.005);
+    near(lf.worst, 4.35, 0.01); expect(lf.worst).toBeLessThan(1000);
+    near(run('euler', 1, 5400).worst, 95271, 5); near(run('kickdrift', 1, 5400).worst, 3840, 5);
+    has(4, '6770995.65'); has(4, '4.35'); has(4, '95271'); has(4, '3,800'); has(4, '(5401, 3)');
+  });
+});
+
+describe('step 6: arrays', () => {
+  it('gravity of two rows', () => { near(MU / 7.171e6 ** 2, 7.751, 5e-4); has(5, '-7.751'); has(5, '-8.694'); });
+  it('timings quoted from the reference run', () => { for (const s of REF.speedups) has(5, `**${s}**`); has(5, '**6 passed**'); });
+});
+
+describe('step 7: pairs', () => {
+  it('pair counts from the reference run', () => {
+    has(6, `**${REF.testPairs}**`); has(6, `**${REF.ownBoxOnly} pairs`); has(6, `**${REF.faceBoxesOnly} pairs`); has(6, `**${REF.noOrder} pairs`); has(6, `**${REF.boxes}**`);
+    expect(REF.noOrder).toBe(2000 + 2 * REF.testPairs);
+    has(6, '**8 passed**');
+  });
+});
+
+describe('step 8: timing', () => {
+  it('catalogue pair counts and slopes', () => { for (const n of REF.catPairs) has(7, `**${n}**`); for (const s of REF.slopes) has(7, `**${s}**`); has(7, '4.3 s'); });
+});
+
+describe('step 9: closest approach', () => {
+  it('hand case on paper', () => {
+    const tHand = TH / (VA / RA - VB / RB);
+    near(tHand, 1999.1, 0.05); near(VA - VB, 11.31, 0.005); near(RB - RA, 20000, 1e-6);
+    has(8, '1999.1'); has(8, '20,000 m'); has(8, '11.31');
+  });
+  it('quarter lap and agreement with leapfrog', () => {
+    const quarter = Math.PI / 2 / (VA / RA); near(quarter, 1386.2, 0.05);
+    const q = circPos(A0[0], A0[1], quarter); near(q[0], 0, 1e-6); near(q[1], RA, 1e-6);
+    near(norm(sub(circPos(A0[0], A0[1], 5400), run('leapfrog', 1, 5400).last)), 18.4, 0.05);
+    has(8, '1386.2'); has(8, '18.4 m');
+  });
+  it('start distance and rate', () => { near(Math.sqrt(D(0)), 70697.6, 0.05); near(g(0), -4600091, 2); has(8, '70697.6'); has(8, '−4600091'); });
+  it('the recipe finds the hand answer', () => {
+    let lo = 0;
+    while (!(g(lo) < 0 && g(lo + 60) >= 0)) lo += 60;
+    let a = lo, b = lo + 60; while (b - a > 1) { const m = (a + b) / 2; if (g(a) * g(m) <= 0) b = m; else a = m; }
+    let t = (a + b) / 2;
+    for (let i = 0; i < 50; i++) { const dg = (g(t + H) - g(t - H)) / (2 * H); const tn = t - g(t) / dg; if (Math.abs(tn - t) < 1e-3) { t = tn; break; } t = tn; }
+    near(t, TH / (VA / RA - VB / RB), 0.01); near(Math.sqrt(D(t)), 20000, 1);
+    near(norm(mul(sub(sep(t + H), sep(t - H)), 1 / (2 * H))), 11.31, 0.005);
+    has(8, '(20000.0, 1999.14, 11.31)'); has(8, '**10 passed**');
+  });
+});
+
+describe('step 10: warnings', () => {
+  it('bolt anchor', () => {
+    near(BOLT_KG * 1000, 4.08, 0.005); near(0.5 * BOLT_KG * 1e8, 204203.5, 0.1); near(0.5 * BOLT_KG * 1e8 / TNT, 48.8, 0.05);
+    expect(7 * 24 * 3600).toBe(604800); has(9, '4.08'); has(9, '204203.5'); has(9, '48.8');
+  });
+  it('top row of the table is consistent', () => {
+    const e = 0.5 * BOLT_KG * REF.top.vrel ** 2;
+    near(e / 1e3, 390.7, 0.05); near(e / TNT, 93.4, 0.05); near(REF.top.tS / 3600, 5.14, 0.005); near(REF.top.missM / 1e3, 1.211, 0.0005);
+    for (const s of ['5560', '1.211 km', '5.14 h', '13.83 km/s', '390.7 kJ', '93.4 g', `**${REF.candidates}**`, `**${REF.warnings}**`, '**175 candidates**']) has(9, s);
+  });
+});
+
+describe('step 11: viewer', () => {
+  it('lap time on screen and flash rate', () => {
+    const lap = 2 * Math.PI * R_ST / vc(R_ST);
+    near(lap / (60 * 30), 3.08, 0.005); near(lap / (60 * 60), 1.54, 0.01); has(10, '3.08 s');
+    near(1 / REF.flashesPerFrame, 11, 0.5); has(10, '**11**'); has(10, `(${REF.flashesFirst100} in the first 100`);
+  });
+});
+
+describe('step 12: write-up', () => {
+  it('speedups from the timing run', () => {
+    near(REF.brute20k / REF.grid20k, 37, 0.5); near(REF.brute20k / REF.tree20k, 405, 1);
+    has(11, '**37**'); has(11, '**405**'); has(11, '1.49e-8'); has(11, '6.06e-6'); has(11, '**10 passed**');
+  });
+});

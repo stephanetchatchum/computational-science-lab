@@ -1,8 +1,8 @@
 /**
- * Build tasks for Project 1 (Nobody Is Flying It), steps 1 to 5.
+ * Build tasks for Project 1 (Nobody Is Flying It), steps 1 to 19.
  * Each step's goal is split into small tasks: one change each, where to make it, a pattern to copy from,
  * a check, hints revealed one at a time, and the mistakes a real learner made on this exact step.
- * Numbers are checked in tests/v3viz.test.ts.
+ * Numbers are checked in tests/v3viz.test.ts (steps 1 to 5) and tests/tasks_n0p1.test.ts (steps 6 to 19).
  */
 import type { BuildTask } from '../legacy/curriculum.js';
 
@@ -58,6 +58,12 @@ export const LAND_TASKS: BuildTask[][] = [
       check: 'Right-drag to orbit, scroll to zoom. The runway does not flicker.',
       hints: ['If it still flickers, raise {{clip_plane_near}} to 20. The bigger the near distance, the more precisely the screen can tell what is in front.'],
     },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/\ngit commit -m "Step 1: runway and ground on screen"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**. **.venv** must never be added.',
+    },
   ],
   // Step 2: hang your aircraft on the approach
   [
@@ -93,6 +99,7 @@ export const LAND_TASKS: BuildTask[][] = [
     {
       task: 'End {{build_aircraft}} with {{return root}}. In {{build_scene()}}, call it and add the result to the dictionary as {{\'aircraft\'}}.',
       where: 'End of {{build_aircraft}}, and inside {{build_scene()}}.',
+      check: 'Nothing new to see until the next task points the camera at it.',
       hints: ["{{aircraft = build_aircraft()}}, then {{'aircraft': aircraft}} in the dictionary."],
     },
     {
@@ -101,6 +108,12 @@ export const LAND_TASKS: BuildTask[][] = [
       pattern: "ec.position = scene['aircraft'].position\nec.rotation_x = 30",
       check: 'Run it. The aircraft hangs in the sky. Zoom out and look forward and down: the runway is a thin grey strip far away. Look straight down: grass, not empty background.',
       mistakes: [['**Empty background under the aircraft**', 'The ground is not long enough. It must reach past z = −11,449: scale z of 30,000 covers −15,000 to +15,000.']],
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/\ngit commit -m "Step 2: aircraft on the 3 degree approach"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**. **.venv** must never be added.',
     },
   ],
   // Step 3: make it fly towards the runway
@@ -138,6 +151,12 @@ export const LAND_TASKS: BuildTask[][] = [
       hints: ['The threshold is z = 0. The plane starts at negative z and climbs towards it, so it has arrived when z is **0 or more**.', '{{if plane.z >= 0:}}'],
       mistakes: [['**It prints about 0 s straight away**', 'You wrote {{<= 0}}. The plane starts at −11,449, which is already ≤ 0. Flip it to {{>= 0}}.'], ['**It prints hundreds of lines**', 'You forgot {{application.pause()}}, so it prints on every frame after arriving.'], ['**About 1 s faster than paper**', 'Normal. Ursina\'s clock starts before your {{start}} line, so the first {{time.dt}} is a big jump. Step 10 fixes this properly.']],
     },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/\ngit commit -m "Step 3: plane flies to the runway at 70 m/s"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**. **.venv** must never be added.',
+    },
   ],
   // Step 4: switch gravity on
   [
@@ -171,6 +190,12 @@ export const LAND_TASKS: BuildTask[][] = [
       check: 'Paper says **11.06 s** and about **−108.5 m/s** (negative because it is going down). Expect about 10 s on your stopwatch (the 1 s head start again) and about **−107 to −108 m/s**.',
       hints: ['The ground is y = 0. Here it has hit when y is **0 or less**: {{<=}} is right this time.', "{{if plane.y <= 0:}} then set {{plane.y = 0}}, print the time and {{plane.vy}}, and pause."],
       mistakes: [['**The speed is right but the time is 1 s short**', 'Check: speed ÷ 9.81 gives the plane\'s own time, about 10.97 s. The gap to your stopwatch is the head start from the first {{time.dt}}.']],
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/\ngit commit -m "Step 4: gravity on, plane falls to the ground"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**. **.venv** must never be added.',
     },
   ],
   // Step 5: draw the four forces
@@ -210,6 +235,670 @@ export const LAND_TASKS: BuildTask[][] = [
       where: 'Git Bash, in the project folder.',
       pattern: 'git add src/\ngit commit -m "Step 5: motion from forces, weight arrow"\ngit push',
       check: '{{git status}} afterwards says **nothing to commit**. **.venv** must never be added.',
+    },
+  ],
+  // Step 6: give the wing lift
+  [
+    {
+      task: 'Make a new file **src/flight.py** with the four numbers of your aircraft as named constants, and a function {{lift(v, cl, rho, area)}} that returns the lift in newtons.',
+      where: '**src/flight.py** (new). No Ursina in this file: it is pure physics, so tests can use it later without opening a window.',
+      pattern: 'import math\n\ndef kinetic_energy(m, v):\n    return 0.5 * m * v**2     # ** means "to the power of"',
+      patternNote: 'Same shape: one formula, inputs in, one number out. Yours is the lift formula from the lesson. Above it put {{RHO = 1.225}}, {{AREA = 16.0}}, {{MASS = 2200.0}} and {{G = 9.81}}.',
+      check: 'From the project folder: {{python -c "from src.flight import lift; print(lift(70, 1.6, 1.225, 16))"}} prints **76832.0**.',
+      hints: ['L = ½ × ρ × v² × S × C_L. In Python, ½ is {{0.5}} and v² is {{v**2}}.', '{{return 0.5 * rho * v**2 * area * cl}}'],
+      mistakes: [
+        ['**It prints 1066.24**', 'You wrote {{v^2}}. In Python {{^}} is not a power (70 ^ 2 is 68). Use {{v**2}}.'],
+        ['**ModuleNotFoundError: No module named \'src\'**', 'Run it from the project folder, the one with **src** inside it, not from inside **src**.'],
+      ],
+    },
+    {
+      task: 'Import {{lift}} into **main.py**, and replace your {{lift = 0}} with the real lift at the plane\'s speed.',
+      where: '**src/main.py**: the import at the top under the other imports; the lift line inside {{update()}}, where {{lift = 0}} was.',
+      pattern: 'import math\nfrom src.flight import lift, RHO, AREA\n\n# inside update():\nspeed = math.sqrt(ball.vx**2 + ball.vy**2)   # Pythagoras, from the step 4 lesson',
+      patternNote: 'Your speed comes from {{plane.vz}} and {{plane.vy}}. Then the force is {{lift(speed, CL, RHO, AREA)}}. Put {{CL = 1.6}} above {{def update():}}, next to {{g}}.',
+      check: 'Add {{print(lift_force)}} for one run: the first line is about **76832**. Then delete the print.',
+      hints: ['Give the force a different name from the function, such as {{lift_force}}. Then use {{lift_force}} in your net-force line.', '{{lift_force = lift(speed, CL, RHO, AREA)}} and {{net_up_force = lift_force - weight}}'],
+      mistakes: [
+        ['**UnboundLocalError: cannot access local variable \'lift\'**', 'You wrote {{lift = lift(...)}} inside {{update()}}. The variable {{lift}} hides the function {{lift}}. Call the force {{lift_force}}.'],
+        ['**NameError: name \'math\' is not defined**', 'Add {{import math}} at the top of **main.py**.'],
+      ],
+    },
+    {
+      task: 'Run it with C_L = 1.6 and watch what too much lift does.',
+      check: 'The plane shoots upwards: lift is 76,832 N against a weight of 21,582 N, so it starts accelerating up at about **25 m/s²**. It passes 1,000 m after about **4 s**. The lift arrow is about **11** units long, more than three times the weight arrow (3.1).',
+      mistakes: [['**It climbs faster and faster, never levelling off**', 'Correct for now. Climbing adds vy to the speed, more speed means more lift, so it runs away. Nothing limits it yet.']],
+    },
+    {
+      task: 'Work out in code the C_L that makes lift exactly equal to weight at 70 m/s, and fly with it.',
+      where: '**src/main.py**: replace {{CL = 1.6}} with a calculation.',
+      pattern: '# lift = weight, so  0.5 * RHO * v**2 * AREA * CL = MASS * G\n# divide both sides by (0.5 * RHO * v**2 * AREA)',
+      check: '{{print(CL)}} gives **0.4494**. The plane now holds 600 m all the way: it reaches the threshold still at **600.0 m**. Both arrows are about **3.1** long.',
+      hints: ['It is the rearranging from the lesson: get C_L on its own.', '{{CL = plane.mass * g / (0.5 * RHO * 70**2 * AREA)}}'],
+      mistakes: [
+        ['**Typed 0.45 and it drifts up to about 786 m by the threshold**', 'Normal: 0.45 is a little too much. With 0.449 it sinks to about 482 m. Level flight is very sensitive; that is why you compute the number instead of typing it.'],
+      ],
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/\ngit commit -m "Step 6: lift from the lift formula"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**. **.venv** must never be added.',
+    },
+  ],
+  // Step 7: find the stall speed, and write your first test
+  [
+    {
+      task: 'On paper: the stall speed for 2,200 kg, 16 m², ρ = 1.225 and C_L = 1.6.',
+      check: 'About **37.10 m/s** (the lesson\'s v = √(2mg / (ρ S C_L))). Keep it: your code must agree.',
+    },
+    {
+      task: 'Write {{trim_speed(mass, area, cl, rho)}} in **flight.py**. The four inputs must be in exactly that order and have exactly those names.',
+      where: '**src/flight.py**, under {{lift}}.',
+      pattern: 'def hypotenuse(a, b):\n    return math.sqrt(a**2 + b**2)',
+      patternNote: 'A square root of a formula. Yours is the stall formula; {{G}} is the constant at the top of the file.',
+      check: '{{python -c "from src.flight import trim_speed; print(trim_speed(2200, 16, 1.6, 1.225))"}} prints **37.0999...**',
+      hints: ['Everything under the square root: 2 × mass × G on top, rho × area × cl underneath. Brackets round the bottom.', '{{return math.sqrt(2 * mass * G / (rho * area * cl))}}'],
+      mistakes: [
+        ['**It prints about 1376**', 'You forgot the square root.'],
+        ['**It prints about 11.85**', 'You forgot G: √(2 × 2200 / 31.36) = 11.85.'],
+        ['**It prints a much bigger number**', 'Missing brackets: {{2 * mass * G / rho * area * cl}} divides by rho, then **multiplies** by area and cl.'],
+      ],
+    },
+    {
+      task: 'Make the test file and paste the two tests from the guide. Run them.',
+      where: 'A new folder **tests** next to **src**, with a new file **tests/test_land.py**.',
+      pattern: 'python -m pytest -q tests/test_land.py',
+      patternNote: 'Setup: copy the guide\'s code as it is, and use this exact command.',
+      check: '**2 passed**. (If you ran it before writing {{trim_speed}}: **1 error**, "cannot import name \'trim_speed\'". That is the test working.)',
+      mistakes: [
+        ['**ModuleNotFoundError: No module named \'src\'** when you type just {{pytest}}', 'Plain {{pytest}} does not look in the project folder. Always use {{python -m pytest}}.'],
+        ['**TypeError: trim_speed() got an unexpected keyword argument \'mass\'**', 'The first test calls it by name ({{mass=}}, {{area=}}, ...). Your inputs must be called exactly {{mass, area, cl, rho}}.'],
+        ['**The second test fails, the first passes**', 'Your inputs are in a different order. The test passes them as (mass, area, cl, rho).'],
+      ],
+    },
+    {
+      task: 'Fly the plane at the stall speed with C_L = 1.6, and watch it hold its height.',
+      where: '**src/main.py**: set {{CL = 1.6}}, and under {{plane = scene[\'aircraft\']}} set {{plane.vz}} from {{trim_speed}} (import it too).',
+      check: 'It flies level at 600 m, much more slowly. The lift arrow is exactly as long as the weight arrow. It reaches the threshold after about **309 s** (11,449 ÷ 37.1).',
+      hints: ['{{plane.vz = trim_speed(plane.mass, AREA, CL, RHO)}}'],
+      mistakes: [['**It slowly sinks or climbs**', 'You typed 37.1 instead of calling {{trim_speed}}, or set vz in **scene.py** before CL changed. Tiny differences add up over 300 s.']],
+    },
+    {
+      task: 'Save your work to Git, tests included.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ tests/\ngit commit -m "Step 7: trim speed and first tests"\ngit push',
+      check: '{{git status}} says **nothing to commit**. Do not add **__pycache__** or **.pytest_cache** (put them in **.gitignore**).',
+    },
+  ],
+  // Step 8: add drag, and glide with the engine off
+  [
+    {
+      task: 'Write {{drag(v, cd, rho, area)}} and {{glide_distance(height, ld)}} in **flight.py**. Paste the glide test at the bottom of **tests/test_land.py** and run the tests.',
+      where: '**src/flight.py**, under {{trim_speed}}.',
+      pattern: 'def area_of_rectangle(width, length):\n    return width * length',
+      patternNote: '{{drag}} is {{lift}} with C_D instead of C_L. {{glide_distance}} is one multiplication (lesson: height × L/D).',
+      check: '{{python -m pytest -q tests/test_land.py}} gives **3 passed**.',
+      mistakes: [['**NameError: name \'np\' is not defined** in the new test', 'The guide\'s new test uses {{np}}: keep it in the same file, under the first two, where {{import numpy as np}} already is.']],
+    },
+    {
+      task: 'Set up the glide: C_L = 1.6, C_D = 1.6 / 17, start speed 37.1 m/s, engine off.',
+      where: '**src/main.py**, above {{def update():}}, next to {{CL}}. Import {{drag}} too.',
+      check: 'Nothing to see yet. {{print(CD)}} once gives **0.0941**.',
+      hints: ['{{CD = 1.6 / 17}}. Keep {{plane.vz = trim_speed(...)}} from step 7 and {{plane.vy = 0}}.'],
+    },
+    {
+      task: 'Every frame, work out the path angle γ from the velocity.',
+      where: 'Inside {{update()}}, right after the speed line.',
+      pattern: 'angle = math.atan2(up_part, forward_part)   # in radians; negative when going down',
+      check: 'For one run, {{print(math.degrees(gamma))}}: it starts at **0.0** and later sits near **−3.37** (negative: going down).',
+      hints: ['{{gamma = math.atan2(plane.vy, plane.vz)}}'],
+      mistakes: [['**It prints 180 or −180**', 'You swapped the two: atan2 takes the **up** part first.']],
+    },
+    {
+      task: 'Split lift and drag into a forward part and an up part, then move the plane with both. Forward speed now changes too.',
+      where: 'Inside {{update()}}: replace your net-force and {{vy}} lines. Also replace {{plane.z += plane.vz * time.dt}}.',
+      pattern: 'push_fwd = -F * math.cos(a)        # the lesson\'s two formulas, for a force F at angle a\nnet_fwd = push_fwd + other_fwd\nball.vx = ball.vx + net_fwd / mass * dt\nball.x += ball.vx * dt',
+      patternNote: 'Use the lesson\'s formulas exactly: forward = −D cos γ − L sin γ, up = −D sin γ + L cos γ − weight. Then do for z what you already do for y.',
+      check: 'In the first frame the forward force is about **−1270 N** (just drag), so the plane slows at about **0.58 m/s²**. Up force is about **0**: lift equals weight.',
+      hints: ['Two forces each, four terms: {{forward = -drag_force * math.cos(gamma) - lift_force * math.sin(gamma)}}.', '{{up = -drag_force * math.sin(gamma) + lift_force * math.cos(gamma) - weight}}, then {{plane.vz += forward / plane.mass * time.dt}} and {{plane.vy += up / plane.mass * time.dt}}, then move z and y.'],
+      mistakes: [
+        ['**The plane speeds up without an engine and climbs away**', 'A sign. Check with γ = 0: forward must be just −D, up just L − weight.'],
+        ['**The plane stops dead and falls**', 'You used degrees: {{math.cos}} wants radians, and {{atan2}} already gives radians. Do not convert γ.'],
+      ],
+    },
+    {
+      task: 'Leave a dot behind the plane every half second, so you can see its path.',
+      where: '**src/main.py**: {{plane.dot_timer = 0}} above {{update()}}; the rest inside {{update()}}.',
+      pattern: "ball.timer += time.dt\nif ball.timer > 0.5:\n    Entity(model='sphere', color=color.yellow, scale=3, position=ball.position)\n    ball.timer = 0",
+      check: 'A dotted yellow line grows behind the plane: a gentle wave at first, then a straight slope.',
+      mistakes: [['**Thousands of dots, the program slows down**', 'You forgot to set the timer back to 0, so it makes a dot every frame.']],
+    },
+    {
+      task: 'Before you run: will it reach the runway? Then run it and print where it touches down.',
+      where: 'Your {{if plane.y <= 0:}} check: print {{plane.z}} as well.',
+      check: 'Paper: 600 × 17 = 10,200 m against 11,449 m: **about 1,249 m short**. The program touches down at about **z = −1,241** after about **276 s**. The early wave (about 3.7° down at 10 s, 2.5° at 20 s) is the phugoid; by 3 minutes it is steady at **3.37°**.',
+      mistakes: [['**It never touches down; it prints the threshold time**', 'Your threshold check ({{z >= 0}}) is still there and never fires now, which is right. If it does fire, the glide is too flat: check C_D.']],
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ tests/\ngit commit -m "Step 8: drag and an engine-off glide"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 9: put the instruments on screen
+  [
+    {
+      task: 'Write {{sink_rate(speed, slope_deg)}} in **flight.py**, paste the sink-rate test, and run the tests.',
+      where: '**src/flight.py**, under {{glide_distance}}.',
+      check: '**4 passed**. By hand: {{sink_rate(70, 3)}} is **3.664**.',
+      hints: ['The lesson\'s formula: speed × sin(angle). The angle comes in degrees.', '{{return speed * math.sin(math.radians(slope_deg))}}'],
+      mistakes: [['**It gives 9.88**', 'You forgot {{math.radians}}: sin(3 radians) is 0.141.']],
+    },
+    {
+      task: 'Put an empty text label on the screen, once.',
+      where: '**src/main.py**, after {{app = Ursina()}} and before {{def update():}}. Not inside {{update()}}.',
+      pattern: "speedo = Text(text='', position=(-0.85, 0.45))",
+      check: 'Nothing visible yet: the text is empty.',
+      mistakes: [['**Hundreds of labels on top of each other**', 'You made the {{Text}} inside {{update()}}: a new one every frame. Make it once, outside; change only its {{.text}} inside.']],
+    },
+    {
+      task: 'Every frame, write four numbers into the label: height, speed, sink rate and distance to the threshold.',
+      where: 'Inside {{update()}}, at the end.',
+      pattern: "speedo.text = f'speed {car.v:.1f} m/s\\nfuel {car.fuel:.0f} l'   # \\n starts a new line",
+      patternNote: 'Height is {{plane.y}}. Distance to go is {{-plane.z}} (z is negative before the threshold). Sink is {{sink_rate(speed, -math.degrees(gamma))}}, which is the same as {{-plane.vy}}.',
+      check: 'At the start: **600 m**, **37.1 m/s**, sink **0.0**, to go **11449 m**. About 10 s in the sink peaks near **3.7 m/s**; in the steady glide it settles at **2.2 m/s** (2.18).',
+      mistakes: [
+        ['**It shows {speed:.1f} literally**', 'You forgot the {{f}} before the quote.'],
+        ['**The sink rate is negative**', 'Going down, γ is negative. Use {{-math.degrees(gamma)}} (or {{-plane.vy}}), so sinking shows as a positive number.'],
+      ],
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ tests/\ngit commit -m "Step 9: sink rate and a live readout"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 10: prove your time step is small enough
+  [
+    {
+      task: 'Add one more constant to **flight.py**: the full thrust, 6,000 N.',
+      where: '**src/flight.py**, with the other constants at the top.',
+      pattern: 'THRUST_MAX = 6000.0   # N, throttle 1.0 means all of it',
+      patternNote: 'Pure setup, copy it. Thrust will be {{throttle * THRUST_MAX}}, pointing along the path.',
+    },
+    {
+      task: 'Write {{step_aircraft(state, cl, cd, throttle, dt)}}: it takes the state dictionary now and **returns a new one**, one dt later. Move your physics from {{update()}} into it.',
+      where: '**src/flight.py**, at the bottom. Inside, {{plane.vz}} becomes {{state[\'vz\']}}, {{time.dt}} becomes {{dt}}, and {{plane.mass}} becomes {{MASS}}.',
+      pattern: "def step_ball(state, dt):\n    v = state['v'] - 9.81 * dt\n    return {'x': state['x'] + v * dt, 'v': v}",
+      patternNote: 'Same order as your update(): speed, γ, forces, net forces, new speeds, new positions. Thrust adds {{+ T * math.cos(gamma)}} forward and {{+ T * math.sin(gamma)}} up.',
+      check: "{{step_aircraft({'z': 0.0, 'y': 600.0, 'vz': 37.1, 'vy': 0.0}, 1.6, 1.6/17, 0.0, 0.05)}} gives z **1.8536**, y **600.0000**, vz **37.0711**, vy about **0.0000025**.",
+      hints: ['Copy your update() lines in and rename. The last line builds a new dictionary with all four keys.', "{{return {'z': state['z'] + vz * dt, 'y': state['y'] + vy * dt, 'vz': vz, 'vy': vy} }}"],
+      mistakes: [
+        ['**TypeError: \'NoneType\' object is not subscriptable**', 'You forgot the {{return}}, so the function gave back nothing.'],
+        ['**KeyError: \'vz\'**', 'Your dictionary is missing a key, or it is spelt differently (\'Vz\', \'v_z\'). The tests use exactly z, y, vz, vy.'],
+      ],
+    },
+    {
+      task: 'Paste the two step-size tests and run all the tests.',
+      where: 'Bottom of **tests/test_land.py**.',
+      pattern: 'python -m pytest -q tests/test_land.py',
+      check: '**6 passed**. Before {{step_aircraft}} existed you would see **1 error** (the import fails, so no test runs at all).',
+      mistakes: [['**test_level_flight_stays_level fails by a lot**', 'Lift is not along the right direction, or weight is missing. At γ = 0 with no drag, up = L − weight must be exactly 0.']],
+    },
+    {
+      task: 'Make **flight.py** runnable: fly a 60 s glide at dt = 0.1, 0.05, 0.025 and 0.0125 and print the final height for each.',
+      where: 'Bottom of **src/flight.py**, under {{if __name__ == \'__main__\':}} (that block runs only when you run this file, never on import). Run {{python -m src.flight}}.',
+      pattern: "for dt in [0.1, 0.05]:\n    s = {'x': 0.0, 'v': 0.0}\n    for _ in range(int(round(10 / dt))):   # 10 s in steps of dt\n        s = step_ball(s, dt)\n    print(dt, s['x'])",
+      patternNote: 'Start each run from {{z=0, y=600, vz=37.1, vy=0}}, with C_L 1.6, C_D 1.6/17, throttle 0. Start a fresh dictionary inside the dt loop.',
+      check: 'If you update the speed first and then move with the new speed (as you did since step 4): **469.164, 469.464, 469.599, 469.663**. The changes are 0.30, 0.135, 0.064: each halving roughly halves the change. (The guide\'s 469.458, 469.604, 469.668, 469.697 come from moving with the **old** speed; both are fine.)',
+      mistakes: [['**All four heights are identical**', 'You made the dictionary once, before the dt loop, so later runs continue from the end of the first.'], ['**Only 600 steps whatever dt is**', 'The number of steps must be 60 ÷ dt.']],
+    },
+    {
+      task: 'Now try dt = 2.0 and watch the method break.',
+      where: 'Add {{2.0}} to your list of dt, and print y every step for that run.',
+      check: 'It swings wider and wider: 544 m at 14 s, 614 m at 22 s, 465 m at 30 s, then **through the ground** (−2,094 m) at 42 s, then 10²⁰-sized numbers, and finally **OverflowError: (34, \'Numerical result out of range\')** at about 58 s. (With numpy numbers you would see {{inf}} and {{nan}} instead; the guide says nan.)',
+      mistakes: [['**You think your code is broken**', 'It is not. This is the lesson: a step that is too big gives nonsense. Take 2.0 back out of the list.']],
+    },
+    {
+      task: 'Make **main.py** use {{step_aircraft}} with a fixed step of 0.05 s. The 3D view only shows the result.',
+      where: '**src/main.py**: remove the physics lines from {{update()}}. Keep the state on the plane as {{plane.state}}, so {{update()}} can change it.',
+      pattern: "DT = 0.05\nball.behind = 0.0                  # seconds of physics still to do\n\ndef update():\n    ball.behind += min(time.dt, 0.1)  # ignore the long first frame\n    while ball.behind >= DT:\n        ball.state = step_ball(ball.state, DT)\n        ball.t += DT                   # the simulation's own clock\n        ball.behind -= DT\n    ball.x = ball.state['x']",
+      patternNote: "Start with {{plane.state = {'z': plane.z, 'y': plane.y, 'vz': 37.1, 'vy': 0.0} }} and {{plane.t = 0}}. Set plane.z and plane.y from the state. Print {{plane.t}}, not the wall clock: this fixes the 1 s head start from step 3.",
+      check: 'Same glide as step 8, now identical every run: touchdown at **z = −1,242** after **276.0 s** of simulated time.',
+      mistakes: [['**UnboundLocalError: local variable \'state\' referenced before assignment**', 'You kept the state in a plain variable and wrote {{state = ...}} inside {{update()}}. Store it on the plane: {{plane.state = ...}}.']],
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ tests/\ngit commit -m "Step 10: fixed-step physics and a convergence check"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 11: fly the glideslope and crash
+  [
+    {
+      task: 'Make **src/approach.py** with the approach numbers and a function {{glideslope_height(z)}}: how high you should be at a given z.',
+      where: '**src/approach.py** (new). No Ursina here either: later files fly thousands of approaches without a window.',
+      pattern: "import math\nfrom src.flight import step_aircraft, trim_speed, MASS, AREA, RHO\n\nSLOPE_DEG = 3\nSTART_HEIGHT = 600.0\nSTART_Z = -START_HEIGHT / math.tan(math.radians(SLOPE_DEG))\nAPPROACH_SPEED = 70.0\nRUNWAY_LENGTH = 3000.0\nDT = 0.05\nT_MAX = 400.0     # give up after this many seconds\nSTALL_SPEED = trim_speed(MASS, AREA, 1.6, RHO)",
+      patternNote: 'Setup, copy it. {{glideslope_height}} is the step 2 triangle backwards: the height is distance × tan 3°, and the distance is {{-z}}.',
+      check: '{{glideslope_height(START_Z)}} is **600.0**, {{glideslope_height(-6000)}} is **314.4** (the lesson\'s 314 m), and {{glideslope_height(0)}} is 0.',
+      hints: ['{{return -z * math.tan(math.radians(SLOPE_DEG))}}'],
+    },
+    {
+      task: 'Add {{drag_coeff(cl)}}: from now on C_D is not fixed. A wing working harder makes more drag: C_D = 0.017 + 0.03 × C_L².',
+      where: '**src/approach.py**, under {{glideslope_height}}.',
+      check: '{{drag_coeff(1.6)}} is **0.0938**, almost exactly the 1.6/17 = 0.0941 you used in step 8. {{drag_coeff(0.45)}} is **0.0231**.',
+      hints: ['{{return 0.017 + 0.03 * cl**2}}'],
+      mistakes: [['**Why not keep C_D = C_L / 17?**', 'Then the glide angle would depend only on the throttle, and pulling the nose up could never bring you back onto the slope. Next step\'s controller needs this.']],
+    },
+    {
+      task: 'Write {{start_state()}}: the dictionary for the start of the approach, 600 m up on the 3° line, flying **down the slope** at 70 m/s.',
+      where: '**src/approach.py**.',
+      check: 'It gives z **−11448.68**, y **600**, vz **69.904**, vy **−3.664**. That vy is your step 9 sink rate.',
+      hints: ['The 70 m/s is the hypotenuse; split it with cos and sin of 3°, like a force. Down means vy is negative.', "{{a = math.radians(SLOPE_DEG)}} then {{return {'z': START_Z, 'y': START_HEIGHT, 'vz': APPROACH_SPEED * math.cos(a), 'vy': -APPROACH_SPEED * math.sin(a)} }}"],
+    },
+    {
+      task: 'Write {{touchdown(state, stalled, t)}}, which returns the landing as a dictionary, and {{survived(result)}}, which says True or False.',
+      where: '**src/approach.py**.',
+      pattern: "def report(runner):\n    return {'time': runner['t'], 'place': runner['pos']}\n\ndef qualified(r):\n    return r['time'] < 12.0 and r['place'] <= 3",
+      patternNote: "Keys: {{'sink'}} (= −vy), {{'speed'}}, {{'x'}} (= the plane's z: metres past the threshold, as in the lesson), {{'stalled'}}, {{'landed'}} ({{state['y'] <= 0}}), {{'t'}}, {{'side'}} (0.0 for now) and {{'runway'}} (RUNWAY_LENGTH). Survivable: landed, sink under 3, x from 0 to the runway length, not stalled.",
+      check: "{{survived({'sink': 2.1, 'x': 420, 'stalled': False, 'landed': True, 'side': 0.0, 'runway': 3000})}} is **True**; with sink 3.5 it is **False**.",
+      mistakes: [['**KeyError later on**', 'Every key you read later must be in this dictionary. Add {{side}} and {{runway}} now, even though they are fixed for a few steps.']],
+    },
+    {
+      task: 'Write {{fly_open(cl, throttle, log=None)}}: fly from {{start_state()}} with fixed controls until the wheels touch, and return {{touchdown(...)}}.',
+      where: '**src/approach.py**, at the bottom.',
+      pattern: "def drop(height, log=None):\n    s = {'y': height, 'v': 0.0}\n    t = 0.0\n    while s['y'] > 0 and t < 100:\n        s = step_ball(s, 0.05)\n        t += 0.05\n        if log is not None:\n            log.append((t, s['y']))\n    return s",
+      patternNote: "Inside the loop: {{step_aircraft(s, cl, drag_coeff(cl), throttle, DT)}}, add DT to t, set {{stalled = True}} if the speed drops below {{STALL_SPEED}}, and if there is a log, append {{(t, s['z'], s['y'], 0.0, 0.0)}} (the two zeros are side and heading, used in step 17).",
+      check: '{{print(fly_open(0.45, 0.0))}} with the engine at idle: it lands **264 m** past the threshold after **167.8 s**, at **3.55 m/s** of sink and 69.9 m/s. Right place, too hard: {{survived}} says **False**.',
+      mistakes: [['**It never returns**', 'Your loop has no time limit and the plane is climbing. Keep {{t < T_MAX}} in the while.']],
+    },
+    {
+      task: 'Change the fixed controls a little and see how far off it goes.',
+      where: 'A few {{print(fly_open(...))}} lines under {{if __name__ == \'__main__\':}} in **approach.py**. Run {{python -m src.approach}}.',
+      check: 'C_L 0.40, idle: **975 m short**, at 5.4 m/s. C_L 0.45, throttle 0.1: lands **14 km** down, far past the 3 km runway. A small change in a fixed setting makes a huge change at the end: open loop cannot work.',
+      mistakes: [['**The guide says you hit at about 9 m/s**', 'Not with this aircraft: a steady 3° line at 70 m/s always arrives at about 3.6 m/s. That is still over the 3 m/s limit, so it still counts as a crash.']],
+    },
+    {
+      task: 'Watch it in 3D: make **main.py** replay the recorded flight instead of computing it.',
+      where: '**src/main.py**: replace the step 10 physics in {{update()}}. The flight is computed once, before {{app.run()}}.',
+      pattern: "path = []\nresult = fly_open(0.45, 0.0, log=path)\nprint(result)\nball.clock = 0.0\n\ndef update():\n    ball.clock += min(time.dt, 0.1)\n    i = min(int(ball.clock / DT), len(path) - 1)\n    t, z, y, side, heading = path[i]",
+      patternNote: 'Then set {{plane.z}}, {{plane.y}} and the camera from that row. Import {{fly_open}} and {{DT}} from {{src.approach}}. Your readout can show {{y}} and {{-z}}.',
+      check: '{{python -m src.main}}: the plane flies down the slope and touches just past the start of the runway. The printed result matches the last task.',
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ tests/\ngit commit -m "Step 11: approach, touchdown and an open-loop crash"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 12: write the controller as numbers
+  [
+    {
+      task: 'Make **src/brain.py** with {{controls(height_err, speed, sink, weights)}}: six weights in, C_L and throttle out.',
+      where: '**src/brain.py** (new). The guide calls the first input {{height}}; call it {{height_err}} so you never forget it is the **error** (glideslope height minus your height), not the height.',
+      pattern: 'def heater(temp_err, weights):\n    w = weights\n    power = w[0] + w[1] * temp_err / 5\n    return min(max(power, 0.0), 1.0)    # clip into 0 to 1',
+      patternNote: 'Yours: C_L = w0 + w1 × height_err / 10 + w2 × (sink − 3), clipped to 0 to 1.6; throttle = w3 + w4 × height_err / 10 + w5 × (speed − 70) / 10, clipped to 0 to 1. The / 10 and − 3 make every input about 1 in size, so one size of random nudge suits all six weights.',
+      check: '{{controls(20, 70, 3, [0.45, 0.1, 0, 0, 0, 0])}} gives **(0.65, 0.0)**: 0.45 + 0.1 × 2.',
+      mistakes: [['**C_L of 5 or −2**', 'You forgot to clip. C_L cannot go past the stall (1.6) or below 0.']],
+    },
+    {
+      task: 'Write {{fitness(result)}} in **brain.py**: the lesson\'s example, plus 100 points off for landing off the runway, and −1000 if it never landed.',
+      where: '**src/brain.py**, under {{controls}}.',
+      check: "The lesson's example, {{fitness({'sink': 2, 'x': 700, 'stalled': False, 'landed': True, 'side': 0.0, 'runway': 3000})}}, is **−22.0**. The step 11 landing ({{fitness(fly_open(0.45, 0.0))}}) is **−37.89**.",
+      hints: ["{{score = -10 * r['sink'] - abs(r['x'] - 500) / 100}}, then subtract 100 if stalled, and 100 if x is not between 0 and {{r['runway']}}.", 'Put {{if not r[\'landed\']: return -1000.0}} first.'],
+      mistakes: [['**Later, evolution lands gently in the field before the runway**', 'You left out the off-runway penalty. 1 km short only costs 15 points by distance; a soft landing there beats a firm one on the runway.']],
+    },
+    {
+      task: 'Write {{fly(weights, log=None)}} in **approach.py**: a copy of {{fly_open}}, but every step asks {{controls}} for C_L and throttle.',
+      where: '**src/approach.py**: import {{controls}} from {{src.brain}}. Add {{NOSE_LAG = 0.5}} to the constants.',
+      pattern: "# the nose takes time to move: C_L follows the command, it does not jump\ncl += (cl_cmd - cl) * DT / NOSE_LAG",
+      patternNote: "Start {{cl = 0.45}} before the loop. At the top of the loop work out speed, sink (= −vy) and {{height_err = glideslope_height(s['z']) - s['y']}}, then call {{controls}}, then the lag line, then {{step_aircraft}} with the lagged cl. Log the same five-item rows as {{fly_open}}.",
+      check: 'A controller with only w0 and nothing else must fly the step 11 flight exactly: {{fly([0.45, 0, 0, 0, 0, 0])}} gives sink **3.553**, x **263.8**, t **167.75**, the same as {{fly_open(0.45, 0.0)}}.',
+      mistakes: [['**The numbers differ from fly_open**', 'Either cl does not start at 0.45, or you used cl_cmd in step_aircraft instead of the lagged cl. With w0 = 0.45 they must match to every digit.']],
+    },
+    {
+      task: 'Fly one random controller and score it.',
+      where: '**src/approach.py**, in the {{__main__}} block. {{import numpy as np}} at the top.',
+      pattern: 'rng = np.random.default_rng(42)\nw = rng.normal(0, 1, size=6)',
+      check: 'With seed 42 the weights start **0.305, −1.040, 0.750**. That controller never lands within 400 s: fitness **−1000.0**. Try other seeds: most are just as bad. Terrible is the expected result.',
+    },
+    {
+      task: 'Watch a controller fly in 3D. Make **main.py** fly {{fly(weights, log=path)}} with weights read from a file.',
+      where: '**src/main.py**, where {{fly_open(...)}} was. Create a folder **data** with a file **data/try.json** containing {{[0.45, 0.1, 0.5, 0.1, 0.2, -0.3]}}.',
+      pattern: "import json, sys\nweights = json.load(open(sys.argv[1]))   # the file name typed after the command",
+      check: '{{python -m src.main data/try.json}}: a path that is visibly being steered, and badly.',
+      mistakes: [['**IndexError: list index out of range** on sys.argv', 'You forgot the file name: {{python -m src.main data/try.json}}.']],
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ tests/ data/\ngit commit -m "Step 12: a controller made of six numbers"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 13: write a PID
+  [
+    {
+      task: 'Make **src/pid.py** with {{fly_pid(kp, ki, kd)}}: a copy of your {{fly}} loop where C_L = trim C_L + Kp × error, throttle fixed at 0, starting **30 m below** the slope. It returns the times, the errors and the touchdown.',
+      where: '**src/pid.py** (new). Import what you need from {{src.approach}} and {{src.flight}}. Constants: {{TRIM_CL = 0.45}}, {{THROTTLE = 0.0}}.',
+      pattern: "times, errors = [], []\n# inside the loop, every step:\ntimes.append(t)\nerrors.append(error)\n# after the loop:\nreturn times, errors, touchdown(s, stalled, t)",
+      patternNote: "After {{s = start_state()}}, write {{s['y'] -= 30}}. Keep the {{NOSE_LAG}} line: C_L follows the command.",
+      check: "With P only, {{fly_pid(0.005, 0, 0)}}: the error swings and **grows**: about −14.6 m at 10 s, +20.7 m at 20 s, −41 m at 60 s, until it hits the ground **2 km short** at 45 m/s. P alone cannot settle here: nothing slows the swings. (The guide says P sits below the slope; with a nose lag the swings win.)",
+      mistakes: [['**The error starts at 0, not 30**', "You lowered y before {{start_state()}}, or never. The first error must be **30.0**."]],
+    },
+    {
+      task: 'Add the D term. Keep the first error as the starting {{last_error}} so the first rate is 0.',
+      where: 'Inside {{fly_pid}}: {{last_error = ...}} before the loop; the rate line and the new term inside.',
+      pattern: 'rate = (error - last_error) / DT\nlast_error = error\nheat = base + kp * error + kd * rate',
+      check: '{{fly_pid(0.005, 0, 0.015)}}: no swing past the slope at all (overshoot **0%**), but it **stays below**: about 5.3 m low at 60 s and still 1.8 m low at 150 s. Touchdown 24 m short at 3.61 m/s.',
+      mistakes: [['**A huge spike in C_L in the very first step**', '{{last_error}} started at 0, so the first rate was 30 / 0.05 = 600. Start it at the first error.']],
+    },
+    {
+      task: 'Add the I term.',
+      where: 'Inside {{fly_pid}}: {{I = 0.0}} before the loop; {{I = I + error * DT}} and {{+ ki * I}} inside.',
+      check: '{{fly_pid(0.005, 0.0005, 0.015)}}: it swings once past the slope (overshoot about **24%**, 7.1 m above), then sits on it, within 1.5 m after **28 s**. Touchdown 10 m past the threshold at **3.64 m/s**.',
+    },
+    {
+      task: 'Write {{overshoot(errors)}} and {{settling_time(times, errors)}}, so the computer measures what you see.',
+      where: '**src/pid.py**, above {{fly_pid}}.',
+      patternNote: 'Overshoot: the biggest swing past zero (the most negative error) ÷ the starting error × 100. Settling time: walk backwards from the end and return the time of the last error bigger than 1.5 m (5% of 30).',
+      check: 'P **365%**, PD **0%**, PID **23.8%**. Settling: PID **28.4 s**; PD about 161 s (it never really gets there); P never.',
+      hints: ['{{return max(0.0, -min(errors)) / errors[0] * 100}}', '{{for i in range(len(errors) - 1, -1, -1):}} and {{if abs(errors[i]) > 1.5: return times[i]}}'],
+    },
+    {
+      task: 'Plot the error against time for P, PD and PID on one chart, with the overshoot and settling time in the legend.',
+      where: '**src/pid.py**, in {{if __name__ == \'__main__\':}}. Run {{python -m src.pid}}.',
+      pattern: "import matplotlib.pyplot as plt\nfor name, k in [('slow', (1, 0)), ('fast', (2, 1))]:\n    t, e, r = run(*k)\n    plt.plot(t, e, label=f'{name}: {peak(e):.0f}%')\nplt.axhline(0, color='grey')\nplt.ylim(-40, 40)\nplt.legend(); plt.show()",
+      check: 'Three lines: P growing off the chart, PD creeping in from below, PID crossing once and settling on zero.',
+      mistakes: [['**PD and PID are flat lines near zero**', 'P\'s swings reach ±135 m and squash the others. Add {{plt.ylim(-40, 40)}}.']],
+    },
+    {
+      task: 'Measure your own damping from the PID\'s overshoot.',
+      where: 'One line in the {{__main__}} block.',
+      pattern: 'os = 0.238\nzeta = -math.log(os) / math.sqrt(math.pi**2 + math.log(os)**2)',
+      patternNote: 'The lesson\'s formula turned round. Put in your measured overshoot as a fraction, not a percent.',
+      check: 'For 23.8% you get ζ ≈ **0.42**: between the lesson\'s 0.5 (16%) and lighter damping.',
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/\ngit commit -m "Step 13: P, PD and PID on the glideslope"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 14: turn the gain up until it breaks
+  [
+    {
+      task: 'Make {{python -m src.pid --sweep}} run a sweep instead of the chart.',
+      where: '**src/pid.py**: {{import sys}} at the top; in the {{__main__}} block, an {{if}} / {{else}}.',
+      pattern: "if '--sweep' in sys.argv:\n    print('sweeping')\nelse:\n    print('normal chart')",
+      check: '{{python -m src.pid --sweep}} takes the first branch; {{python -m src.pid}} still draws the step 13 chart.',
+    },
+    {
+      task: 'In the sweep, fly the PID for Kp = 0.0025, 0.005, 0.01, 0.02, 0.03, 0.04, 0.05, keeping **Kd = 0.015 and Ki = 0.0005**. Print Kp, overshoot, settling time and the touchdown sink.',
+      where: 'Inside the {{--sweep}} branch.',
+      pattern: "results = []\nfor kp in [0.5, 1, 2]:\n    t, e, r = run(kp, 0.1, 0.2)\n    results.append((kp, peak(e), settle(t, e)))\n    print(kp, round(peak(e), 1), round(settle(t, e), 1), round(r['sink'], 2))",
+      check: 'Overshoot climbs: **26.8, 23.8, 37.7, 62.8, 91.8, 164, 250 %**. Settling: 40.9, 28.4, 28.4, 49.0 s, then **177 s** at Kp = 0.03 (it hits the ground still swinging, at 5.5 m/s), and from 0.035 on it crashes short of the runway.',
+      mistakes: [['**Every line is the same**', 'You passed the same kp every time, or changed Kd instead.']],
+    },
+    {
+      task: 'Find the gain where it breaks and the period of the swing there, and compare with the prediction.',
+      where: 'A short function {{period(times, errors)}} in **pid.py**: the times where the error crosses from negative to positive, and the average gap between them (ignore the first 20 s).',
+      check: 'It breaks at about **Kp = 0.03**, with a swing of about **8 s** (8.07). Prediction: with a nose lag of 0.5 s the limit is Kd ÷ lag = 0.015 ÷ 0.5 = **0.03**, and the period 2π ÷ √(21.8 × 0.03) = **7.8 s** (21.8 is ½ρv²S ÷ m at 70 m/s).',
+      hints: ['{{ups = [times[i] for i in range(1, len(errors)) if times[i] > 20 and errors[i-1] < 0 <= errors[i]]}}', 'Then the average of {{ups[i+1] - ups[i]}}.'],
+    },
+    {
+      task: 'Plot overshoot against Kp from your results.',
+      where: 'End of the {{--sweep}} branch.',
+      pattern: "plt.plot([r[0] for r in results], [r[1] for r in results], 'o-')\nplt.xlabel('Kp'); plt.ylabel('overshoot, %'); plt.show()",
+      check: 'A curve that bends sharply upward past Kp = 0.03.',
+    },
+    {
+      task: 'Hand-tune the PID as well as you can, and record its touchdown sink rate. That is the baseline to beat.',
+      where: 'Try a few gains with {{fly_pid}}. Write the best gains and the sink in a comment at the top of **pid.py**.',
+      check: 'However well tuned, the touchdown sink stays near **3.64 m/s**: the PID follows the 3° line into the ground, and 70 m/s down a 3° line is 3.66 m/s. It has no flare. Beat that.',
+    },
+    {
+      task: 'Watch the porpoising in 3D.',
+      where: '**src/main.py**: add a branch that replays {{fly_pid(0.04, 0.0005, 0.015)}} when you type {{python -m src.main pid}}. Give {{fly_pid}} a {{log=None}} input that records the path like {{fly}} does.',
+      check: 'The aircraft swoops up and down the slope every 8 to 12 s, wider each time.',
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/\ngit commit -m "Step 14: gain sweep and the breaking point"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 15: let it learn
+  [
+    {
+      task: 'Make **src/evolve.py** with the four settings and a {{score(weights)}} function: fly it, return its fitness.',
+      where: '**src/evolve.py** (new).',
+      pattern: "import json\nimport numpy as np\nfrom src.approach import fly\nfrom src.brain import fitness\n\nPOP = 60\nELITE = 10\nGENERATIONS = 60\nSIGMA = 0.1",
+      patternNote: 'Setup, copy it. {{score}} is one line: {{return fitness(fly(weights))}}.',
+      check: '{{score([0.45, 0, 0, 0, 0, 0])}} is **−37.89**, the step 11 landing again.',
+    },
+    {
+      task: 'Start {{evolve(score, n_weights, seed=1)}}: make 60 random controllers.',
+      where: '**src/evolve.py**, a new function. Taking {{score}} as an input lets step 17 hand it a different one.',
+      pattern: 'rng = np.random.default_rng(seed)\nteam = [rng.normal(0, 1, n_weights) for _ in range(POP)]',
+      check: 'Call the list {{population}}. {{len(population)}} is **60**, each with 6 numbers.',
+    },
+    {
+      task: 'Inside a loop over generations: rank the population by score, keep the best 10, fill up with 50 nudged copies of the best.',
+      where: 'Inside {{evolve}}, under the population line: {{for gen in range(1, GENERATIONS + 1):}}.',
+      pattern: "ranked = sorted(team, key=speed, reverse=True)   # the lesson's line\ntop = ranked[:3]\nkids = [top[0] + rng.normal(0, 0.5, 4) for _ in range(7)]\nteam = top + kids",
+      patternNote: 'For you: sort by {{score}}, keep {{ELITE}}, make {{POP - ELITE}} copies with {{SIGMA}}.',
+      check: 'Each generation the population is still **60** long (10 + 50).',
+      mistakes: [['**Each generation is slow (over 2 s)**', 'Normal-ish: 60 flights of about 3,400 steps in plain Python. The whole run takes one to two minutes.'], ['**ValueError: The truth value of an array ... is ambiguous**', 'You sorted pairs like (score, weights): when two scores tie, Python compares the arrays. Use {{key=score}} as in the lesson.']],
+    },
+    {
+      task: 'Print the generation number and the best fitness each time, and return the best weights and the history at the end.',
+      where: 'Inside the loop, right after ranking. Before the loop: {{history = []}}.',
+      check: 'With seed 1 and exactly this order of random draws: about **−41** at generation 1, −36 at 10, −33 at 20, **−19** at 30, **−16.7** from 40 on. That best lands at about **0.43 m/s** sink, 1,737 m down the runway. Other seeds: 7 of 8 tried got under 2 m/s, mostly between generations 10 and 30.',
+      mistakes: [['**It sits at about −36 for all 60 generations**', 'One seed in eight did that (seed 2): every controller just follows the slope at 3.6 m/s. Print {{np.std}} of the scores: if it is tiny, the population has stopped exploring; try a bigger SIGMA or another seed.']],
+    },
+    {
+      task: 'Every tenth generation, save the best weights to a file, then watch them fly.',
+      where: 'Inside the loop: {{if gen % 10 == 0:}}.',
+      pattern: "with open(f'data/gen_{gen}.json', 'w') as f:\n    json.dump(list(best), f)",
+      patternNote: '{{list(...)}} turns the numpy array into a plain list that JSON can save. At the end, also save **data/best.json**.',
+      check: 'Run {{python -m src.evolve}}, then {{python -m src.main data/gen_10.json}} and {{data/gen_60.json}}: the early one slams in, the late one floats down and touches gently.',
+      mistakes: [['**TypeError: Object of type ndarray is not JSON serializable**', 'Wrap it: {{list(best)}}.'], ['**FileNotFoundError: data/gen_10.json**', 'Make the **data** folder first, and run from the project folder.']],
+    },
+    {
+      task: 'Save the fitness-against-generation plot, for the write-up.',
+      where: 'In the {{__main__}} block of **evolve.py**, after {{evolve}} returns.',
+      pattern: "plt.plot(gens, scores)\nplt.xlabel('generation'); plt.ylabel('best fitness')\nplt.savefig('data/fitness.png')",
+      check: '**data/fitness.png** shows a staircase climbing from about −41 to about −17.',
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ data/\ngit commit -m "Step 15: evolution learns to land"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 16: make the world honest
+  [
+    {
+      task: 'Give {{fly}} a {{world}} dictionary: everything that can change from one approach to the next. Add {{calm_world()}} for the old, perfect world.',
+      where: '**src/approach.py**: a new function, and {{fly(weights, world=None, log=None)}} with {{if world is None: world = calm_world()}} at the top.',
+      pattern: "def calm_world():\n    return {'mass': MASS, 'alt_err': 0.0, 'gust': 0.0, 'engine_lag': DT,\n            'wind': 0.0, 'fail_t': 1e9, 'runway': RUNWAY_LENGTH}",
+      patternNote: 'Setup, copy it. Wind and fail_t are for step 17, runway for step 18. An engine lag of one step is no lag.',
+      check: '{{fly(best)}} with no world still gives exactly the same landing as in step 15.',
+    },
+    {
+      task: 'Let the mass vary: give {{step_aircraft}} a {{mass=MASS}} input and use it instead of {{MASS}} inside.',
+      where: '**src/flight.py**: {{def step_aircraft(state, cl, cd, throttle, dt, mass=MASS):}}. In {{fly}}: pass {{mass=world[\'mass\']}}.',
+      check: '{{python -m pytest -q tests/test_land.py}} still **6 passed**: the default keeps the old answers.',
+    },
+    {
+      task: 'Use the other three noises in {{fly}}: an altimeter error, a gust on short final, and a lagging engine.',
+      where: 'Inside the loop in {{fly}}. Add {{GUST_AT = -1500.0}} to the constants; {{throttle = 0.0}} and {{gusted = False}} before the loop.',
+      pattern: "seen_y = s['y'] + world['alt_err']                         # the altimeter is a bit wrong\nthrottle += (thr_cmd - throttle) * min(1.0, DT / world['engine_lag'])\nif not gusted and s['z'] > GUST_AT:\n    s['vy'] += world['gust']                              # one kick, 1.5 km out\n    gusted = True",
+      patternNote: 'Use {{seen_y}} in {{height_err}}. Give {{step_aircraft}} the lagged {{throttle}}, not the command.',
+      check: 'With {{calm_world()}} the landing is still identical to step 15. Only a noisy world changes it.',
+    },
+    {
+      task: 'Make **src/trials.py** with {{random_world(rng)}}: a world with each noise drawn at random.',
+      where: '**src/trials.py** (new).',
+      pattern: "return {'mass': rng.normal(MASS, 100), 'alt_err': rng.normal(0, 1.5), 'gust': rng.normal(0, 1.5),\n        'engine_lag': rng.uniform(1.0, 3.0), 'wind': 0.0, 'fail_t': 1e9, 'runway': 3000.0}",
+      patternNote: 'The numbers are the setup: 100 kg of spread, 1.5 m of altimeter error, 1.5 m/s gusts, and an engine taking 1 to 3 s to respond.',
+      check: 'With {{rng = np.random.default_rng(1)}}, two calls of {{random_world(rng)}} give two different worlds; run the program again and you get the same two again.',
+    },
+    {
+      task: 'Write {{trial(weights, n, make_world=random_world, seed=1)}}: fly n approaches, return the survival rate p and its standard error.',
+      where: '**src/trials.py**. Load the weights from **data/best.json** in the {{__main__}} block and run {{python -m src.trials}}.',
+      pattern: "rng = np.random.default_rng(seed)\nalive = 0\nfor _ in range(n):\n    if survived(fly(weights, make_world(rng))):\n        alive += 1",
+      patternNote: 'Then p = alive / n and the lesson\'s standard error √(p(1 − p) / n). Make the rng **once**, before the loop.',
+      check: 'With the seed-1 controller from step 15, 1,000 approaches: **7.3% ± 0.8 points**. It learned a perfect world: with a lagging engine it floats on to land about 4 km down, past the end. Your number will differ; what matters is that it is reported with its error.',
+      mistakes: [['**Every approach gives the same result**', 'You made a new {{default_rng(1)}} inside the loop, so every world is the same world.'], ['**p is 0.0 and the error is 0.0**', 'The formula is right; nothing survived. Check one flight by hand with {{print(fly(w, random_world(rng)))}}.']],
+    },
+    {
+      task: 'Run 4,000 approaches and check the error roughly halves.',
+      where: 'Same call, n = 4000. It takes a minute or two.',
+      check: 'Seed-1 controller: **6.6% ± 0.4 points**, against ± 0.8 for 1,000. Four times the trials, half the error.',
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ tests/\ngit commit -m "Step 16: noisy trials and the survival rate"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 17: one engine out, and a crosswind
+  [
+    {
+      task: 'Add {{windy_world(rng)}} in **trials.py**: a random world plus a crosswind of 0 to 8 m/s and an engine failure at a random time.',
+      where: '**src/trials.py**, under {{random_world}}.',
+      pattern: "def rainy_day(rng):\n    day = normal_day(rng)\n    day['rain'] = rng.uniform(0, 20)\n    return day",
+      check: 'Each windy world has {{wind}} between 0 and 8 and {{fail_t}} between 0 and 150 s.',
+      hints: ["{{world = random_world(rng)}}, then {{world['wind'] = rng.uniform(0, 8)}} and {{world['fail_t'] = rng.uniform(0, 150)}}."],
+    },
+    {
+      task: 'Track the sideways position and the heading in {{fly}}. The wind pushes you sideways; your heading can push back.',
+      where: 'Inside {{fly}}: {{side = 0.0}} and {{heading = 0.0}} before the loop; after {{step_aircraft}}, these lines. Put {{side}} into {{touchdown}} and the log.',
+      pattern: "side_speed = s['vz'] * math.sin(heading) + world['wind']   # m/s to the right\nside += side_speed * DT",
+      patternNote: 'Heading 0 is straight down the runway. Positive heading points the nose to +x.',
+      check: 'The calm-air controller in a windy world drifts off by about wind × time: 8 m/s for 170 s is over **1 km** sideways.',
+    },
+    {
+      task: 'Add {{steer(side, side_speed, weights)}} to **brain.py**: the turn rate from weights 7 and 8. A controller with only 6 weights does not steer.',
+      where: '**src/brain.py**, under {{controls}}. In {{fly}}: {{heading += steer(side, side_speed, weights) * DT}}.',
+      pattern: "def steer(side, side_speed, weights):\n    if len(weights) < 8:\n        return 0.0\n    turn = weights[6] * side / 10 + weights[7] * side_speed / 5\n    return min(max(turn, -0.05), 0.05)     # at most about 3 degrees a second",
+      patternNote: 'Setup, copy it. {{survived}} and {{fitness}} must now also check {{abs(r[\'side\']) <= 22.5}}: on the runway, half of 45 m.',
+    },
+    {
+      task: 'The engine failure: after {{fail_t}}, half the thrust, and the dead engine yaws the nose at 0.01 rad/s.',
+      where: 'Inside the loop in {{fly}}, before {{step_aircraft}} and in the heading line.',
+      pattern: "failed = t >= world['fail_t']\nthrust = throttle * 0.5 if failed else throttle\n# heading line:\nheading += (steer(...) + (0.01 if failed else 0.0)) * DT",
+      check: '{{fly(best, calm_world())}} still gives the step 15 landing: in calm air fail_t is never reached.',
+    },
+    {
+      task: 'Before retraining: fly the calm-air controller in 1,000 windy worlds.',
+      where: '**src/trials.py** {{__main__}}: {{trial(weights, 1000, windy_world)}}.',
+      check: '**0% survive** (± 0). Watch one in 3D: it lands kilometres to the side of the runway.',
+    },
+    {
+      task: 'Re-evolve with 8 weights, scoring each controller on the same 5 windy worlds (seeds 0 to 4).',
+      where: '**src/evolve.py**: a new {{score_windy(weights)}}, and in {{__main__}} {{evolve(score_windy, 8)}}. Save to **data/best_wind.json**.',
+      pattern: "def score_rain(w):\n    return sum(score_in(w, rainy_day(np.random.default_rng(k))) for k in range(5)) / 5",
+      patternNote: 'Same 5 worlds for every controller, so scores are fair to compare. 5 flights each makes it about 5 times slower: around 10 minutes.',
+      check: 'With seed 1: best mean fitness about **−37.8** at generation 1, −32.9 at 20, **−31.3** at 60. Smaller gains than step 15: the task is harder, and the score is an average over five different approaches.',
+      mistakes: [['**The best fitness jumps up and down between generations**', 'You draw new random worlds every time you score. Use the fixed seeds 0 to 4.']],
+    },
+    {
+      task: 'Compare survival in 1,000 windy worlds: calm-trained against wind-trained.',
+      where: '**src/trials.py** {{__main__}}.',
+      check: 'Calm-trained: **0.0%**. Wind-trained (seed 1): **67.8% ± 1.5 points**. Your numbers will differ; the gap should not.',
+    },
+    {
+      task: 'See the crab angle in 3D.',
+      where: '**src/main.py**: fly with {{windy_world(np.random.default_rng(3))}}, and in {{update()}} set {{plane.x = side}} and {{plane.rotation_y = math.degrees(heading)}}.',
+      check: 'The nose points a few degrees off the runway, into wind, while the plane tracks straight down it. At 8 m/s of wind and 70 m/s that is about **6.6°** (sin⁻¹(8 ÷ 70)); slower, more.',
+      mistakes: [['**The nose points downwind**', 'Ursina\'s rotation may turn the other way from your heading. Use {{-math.degrees(heading)}}.']],
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/ data/\ngit commit -m "Step 17: crosswind, engine failure, retrained"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 18: test it on a runway it has never seen
+  [
+    {
+      task: 'Make **src/exam.py** with {{exam_world(rng)}}: a windy world, but heavier (2,500 kg), wind from the **other** side (8 to 12 m/s from the left), and a 2,000 m runway.',
+      where: '**src/exam.py** (new). Import {{windy_world}} and {{trial}} from {{src.trials}}.',
+      pattern: "def exam_day(rng):\n    day = rainy_day(rng)\n    day['rain'] = rng.uniform(30, 40)   # never seen in training\n    return day",
+      patternNote: "{{world['mass'] = rng.normal(2500, 100)}}, {{world['wind'] = rng.uniform(-12, -8)}}, {{world['runway'] = 2000.0}}. Training never saw any of these.",
+      check: 'Every exam world has a negative wind, a mass near 2,500 and runway 2,000.',
+    },
+    {
+      task: 'Make {{trial}} also return the mean sink rate and the mean touchdown position.',
+      where: '**src/trials.py**: keep the list of results, then average.',
+      pattern: "results = [run(w, make(rng)) for _ in range(n)]\nmean_t = sum(r['time'] for r in results) / n",
+      check: 'It now returns four numbers: p, standard error, mean sink, mean x.',
+    },
+    {
+      task: 'Report the wind-trained controller on training conditions and on the exam, 1,000 approaches each.',
+      where: '**src/exam.py** {{__main__}}: {{trial(w, 1000, windy_world)}} and {{trial(w, 1000, exam_world)}}. Run {{python -m src.exam}}.',
+      check: 'Seed-1 wind-trained controller: training **67.8% ± 1.5**, mean sink 1.43 m/s, mean touchdown 3,422 m; exam **31.6% ± 1.5**. In the exam the mean sink comes out **negative** (−1.74) and the mean x about 9 km: some heavy approaches never come down within 400 s at all. That is a real failure to report, not a bug.',
+      mistakes: [['**The exam score equals the training score**', 'Check the exam really uses {{exam_world}}, and that {{survived}} reads {{r[\'runway\']}}, not the fixed 3,000.']],
+    },
+    {
+      task: 'State the drop plainly, and say whether it is bigger than two standard errors.',
+      where: 'A comment or print in **exam.py**, and later your README.',
+      pattern: "gap = p_train - p_exam\nprint(f'drop {gap*100:.1f} points, two errors = {2*(se_train + se_exam)*100:.1f}')",
+      check: 'If the gap is bigger than two standard errors added together, the drop is real; say so with the numbers.',
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add src/\ngit commit -m "Step 18: exam on unseen conditions"\ngit push',
+      check: '{{git status}} afterwards says **nothing to commit**.',
+    },
+  ],
+  // Step 19: write it up
+  [
+    {
+      task: 'Start **README.md** with the question and the headline: the unseen-conditions survival rate with its standard error.',
+      where: '**README.md** in the project folder (not in src).',
+      pattern: '# Nobody Is Flying It\n\nCan a controller of eight numbers, found by evolution, land a light twin?\n\n**Unseen conditions: __% ± __ points survived (1,000 approaches).**',
+      check: 'Your exam number from step 18 is in the first five lines.',
+    },
+    {
+      task: 'Add the three hand-checks and the step-size table.',
+      where: 'A section **Verification** in README.md.',
+      check: 'Trim speed **37.10 m/s**, glide from 1,000 m at L/D 17 is **17,000 m**, sink at 70 m/s on 3° is **3.664 m/s**, and your four heights for dt = 0.1 to 0.0125 (469.164 to 469.663 m), with "halving dt halves the change".',
+    },
+    {
+      task: 'Add the results: PID baseline, survival with its error at 1,000 and 4,000, training against unseen.',
+      where: 'A section **Results**, as a small table.',
+      check: 'Every percentage has a ± next to it. The PID baseline sink (about 3.64 m/s) is there for comparison.',
+    },
+    {
+      task: 'Add the limits, and why real autopilots are PIDs.',
+      where: 'A section **Limits** under the results.',
+      check: 'At least: point-mass aircraft, no control-surface aerodynamics, no ground effect, a simple wind model, eight numbers in the controller. And one sentence: a PID\'s stability can be proved (you found its limit, Kp ≈ 0.03); the evolved one can only be tested.',
+    },
+    {
+      task: 'Add a screenshot of the flare and the fitness plot.',
+      where: 'Save a screenshot to **data/flare.png**; the plot is **data/fitness.png** from step 15.',
+      pattern: '![Fitness against generation](data/fitness.png)',
+      check: 'Both pictures show on the repository page on GitHub.',
+    },
+    {
+      task: 'Save your work to Git.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'git add README.md data/\ngit commit -m "Step 19: write-up"\ngit push',
+      check: '{{git status}} says **nothing to commit**, and the README reads well on GitHub.',
     },
   ],
 ];
