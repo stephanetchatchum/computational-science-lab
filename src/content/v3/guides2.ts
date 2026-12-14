@@ -662,7 +662,7 @@ def test_steady_state_two_ways():
     a = steady_state_eigen(P)
     b = steady_state_simulated(P, steps=2_000_000, seed=3)
     assert np.allclose(a.sum(), 1.0, atol=1e-12)
-    assert np.allclose(a, b, atol=1e-3)
+    assert np.allclose(a, b, atol=2e-3)   # a 2,000,000-step run wobbles by about 0.0006, so 1e-3 would fail some correct code
 `;
 
 export const AMB_GUIDE: Guide = {
@@ -709,7 +709,7 @@ export const AMB_GUIDE: Guide = {
         'Open **src/graph.py**. Write {{dijkstra(adjacency, source)}} using it.',
       ],
       'python -m pytest -q tests/test_amb.py',
-      '**2 passed**: your Dijkstra matches SciPy exactly on 100 random graphs.',
+      '**2 passed, 1 failed**: your Dijkstra matches SciPy exactly on 100 random graphs; the third test needs {{src.traffic}}, which is step 4. Run {{-k "heap or dijkstra"}} to see only the two.',
       'Use lazy deletion: push the improved distance and skip any node you have already finalised. A proper decrease-key is a bigger job than it is worth here.',
       AMB_T1,
     ),
@@ -730,7 +730,7 @@ export const AMB_GUIDE: Guide = {
       'A road is not simply fast or slow. It switches, and the long-run fraction of time it spends in each state is an eigenvector.',
       [
         'Open **src/traffic.py**. Model each major road as a two-state Markov chain, free-flowing or congested, with transition probabilities.',
-        'Write {{steady_state_eigen}} and {{steady_state_simulated}} and require them to agree to 1e-3.',
+        'Write {{steady_state_eigen}} and {{steady_state_simulated}} and require them to agree to 2e-3.',
         'Use the steady state to compute expected travel time, and compare it with the free-flow time.',
       ],
       'python -m pytest -q tests/test_amb.py',
@@ -788,7 +788,7 @@ export const AMB_GUIDE: Guide = {
   ],
   done: [
     'Your Dijkstra matches SciPy on 100 random graphs exactly.',
-    'The Markov steady state from the eigenvector matches long simulation to 1e-3.',
+    'The Markov steady state from the eigenvector matches long simulation to 2e-3.',
     'Three dispatch policies are compared on identical 500 nights with confidence intervals.',
     'The eight-minute fraction is reported with its 95th percentile.',
     'Station placement reports a measured optimality gap against exhaustive search.',
