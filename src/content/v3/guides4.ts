@@ -354,7 +354,7 @@ export const QUAKE_GUIDE: Guide = {
 /* ====================================================== n4p3 Clear the Air */
 export const AIR_GUIDE: Guide = {
   slug: 'clear-the-air',
-  pip: ['numpy', 'scipy', 'pyvista', 'pytest'],
+  pip: ['numpy', 'scipy', 'matplotlib', 'pyvista', 'pytest'],
   files: [
     ['src/fluid.cpp', 'the Stable Fluids solver (C++)'],
     ['src/project.cpp', 'the pressure projection'],
@@ -410,7 +410,7 @@ export const AIR_GUIDE: Guide = {
       ],
       'make test',
       'Divergence below 1e-6 after projection.',
-      'Jacobi iterations are fine to start. About twenty sweeps already looks right, but reaching 1e-6 on a 32 × 32 grid takes around a thousand; iterate until the divergence is below the target rather than a fixed count.',
+      'Update the pressure in place (Gauss-Seidel), not into a new array: plain Jacobi stalls on most fields. On a 32 × 32 grid in place takes about 1,600 sweeps to reach 1e-6; over-relaxing (p += 1.9 × (new − p)) cuts it to about 160. Iterate until the divergence is below the target, with a maximum count.',
     ),
     S(
       'Validate against two exact cases',
@@ -442,7 +442,7 @@ export const AIR_GUIDE: Guide = {
       [
         'Add a buoyancy force proportional to temperature difference, with occupants as heat sources.',
         'Open **src/scalar.cpp**. Add a passive scalar advected and diffused by the flow, released by a coughing occupant.',
-        'Check scalar conservation: with no outflow, the total amount released must be conserved to 1e-6. Plain look-back advection leaks a little every step, so after each step rescale the field so its total matches the amount released (and say so in the README).',
+        'Check scalar conservation: with no outflow, the total amount released must be conserved to 1e-6. Plain look-back advection leaks a little every step, so after each step rescale the field so its total matches the amount released minus what has left through the outlets (with no outflow, simply the amount released) (and say so in the README).',
       ],
       'make test',
       'A rising plume above each occupant, and scalar conservation to 1e-6.',
@@ -465,7 +465,7 @@ export const AIR_GUIDE: Guide = {
       'The deliverable: a ranked list of changes a clinic manager could actually make.',
       [
         'Run five configurations: closed, one window, cross-ventilation, a fan, and increased seat spacing.',
-        'Use identical source timing and identical parameters for all five.',
+        'Use identical source timing and identical parameters for all five, and run each for at least an hour of room time: the ranking can change with exposure time (in a 30-minute reference run the closed room scored best, because the warm plume carried the cough up to the ceiling).',
         'Report risk reduction for each, relative to closed, with uncertainty.',
       ],
       'python py/risk.py',

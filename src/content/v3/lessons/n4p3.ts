@@ -136,7 +136,7 @@ export const LESSONS: Lesson[][] = [
       recall(`From ${P5}, step 2`, 'Many equations, many unknowns: that is **Ax = b**. Here there is one unknown per cell, 144,000 in your room. Elimination would take far too long, so you iterate.'),
       board('Jacobi again: solve for the middle p', ['sum − 4p = dx² × div', 'p = (sum − dx² × div) ÷ 4', 'neighbours 1, 2, 3, 4  →  sum = 10', 'dx = 0.1, div = 20  →  dx² × div = 0.2', 'p = (10 − 0.2) ÷ 4 = 2.45']),
       play('How many sweeps?', 'The leftover divergence after each sweep, on three grids.', 'n4p3_jacobi'),
-      word('Measure, do not guess', 'Twenty sweeps looks fine on screen but leaves real divergence. On a 32 × 32 grid this field needs about 1,000 sweeps to pass 1e-6. Loop until the measured divergence is below your limit, with a maximum count so it cannot run forever.'),
+      word('Measure, do not guess', 'Twenty sweeps looks fine on screen but leaves real divergence. On a 32 × 32 grid this field needs about 1,000 sweeps to pass 1e-6, and many real fields never get there with plain Jacobi: a checkerboard pattern can bounce back and forth for ever. Updating cells in place as you go (Gauss-Seidel) fixes that, and over-relaxing makes it about ten times faster. Loop until the measured divergence is below your limit, with a maximum count so it cannot run forever.'),
       svgPic('The whole step', 'Stable Fluids is these four parts, every time step.', SVG_ORDER),
       play('All together', 'The 2D room. Switch projection off.', 'n4p3_smoke'),
       turnN('In 3D a cell has **6** neighbours. Their p add up to **12**, dx = **0.1**, div = **30**. What is the new p? Use p = (sum − dx² × div) ÷ 6.', 1.95, 0.001, '(12 − 0.01 × 30) ÷ 6 = 11.7 ÷ 6 = **1.95**.'),
