@@ -146,7 +146,7 @@ export const LESSONS: Lesson[][] = [
       ev('Passing a note along a row', 'In class a note can only pass to the next person each time the teacher looks away. If the gossip really moves three seats in that time, the note cannot keep up.'),
       play('How far in one step?', 'Make dt bigger until the arrow passes the next cell.', 'n4p1_courant'),
       word('The CFL condition', 'Each step your solver only lets a cell hear from its neighbours. So in one step a real wave must not travel further than one cell: **c × dt ≤ dx**, or **dt ≤ dx ÷ c**. This is the **CFL condition**, after Courant, Friedrichs and Lewy.'),
-      word('The Courant number', '**c × dt ÷ dx** is the **Courant number**: how many cells a wave crosses in one step. Keep it below 1. In a real run use 0.9 × the limit, worked out from the fastest |u| + √(g h) anywhere in the grid.'),
+      word('The Courant number', '**c × dt ÷ dx** is the **Courant number**: how many cells a wave crosses in one step. Keep it below 1. In a 1D run use 0.9 × the limit, worked out from the fastest |u| + √(g h) anywhere in the grid. In 2D, where x and y are updated in the same step, about 0.45.'),
       board('Your test', ['dx = 1,000 m, depth 4,000 m', 'c = 198.09 m/s', 'dt limit = 1,000 ÷ 198.09 = 5.048 s']),
       turnN('dx = **2,000 m**, depth **1,000 m**. What is the dt limit, in seconds?', 20.19, 0.02, 'c = √(9.81 × 1,000) = 99.05 m/s. 2,000 ÷ 99.05 = **20.19 s**.'),
     ] },

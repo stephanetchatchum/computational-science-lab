@@ -90,7 +90,7 @@ export const TSUNAMI_GUIDE: Guide = {
         'Note the differences from Python: 1-based indexing, {{end}} instead of indentation, and broadcasting with a dot ({{h .- 100.0}}).',
       ],
       'julia test/test_shallow.jl',
-      'Red errors about undefined functions. That is the right starting point.',
+      'One red error: UndefVarError for step_sw in the first test set. Julia stops there, so the other test sets do not run yet. That is the right starting point.',
       'VERIFIED numbers in the tests: wave speed 198.09 m/s at 4000 m depth, CFL limit 5.048 s at dx = 1000 m, and the Ritter dam break values 4.4444 m, 6.6030 m/s and 19.8091 m/s for h0 = 10 m.',
       TSU_T1,
     ),
@@ -112,10 +112,10 @@ export const TSUNAMI_GUIDE: Guide = {
       [
         'Write {{wave_speed(depth)}}, {{cfl_dt(dx, depth)}} and {{dam_break_analytic(h0)}}.',
         'Run a 1D dam break on a dry bed and compare the depth and velocity at the dam position with the analytic values.',
-        'Require agreement within 2%, and plot your profile against the exact one.',
+        'Require agreement within 2% (you will need about 1,600 cells across a 1 km channel), and plot your profile against the exact one.',
       ],
       'julia test/test_shallow.jl',
-      'All four test sets passing, and a profile that follows the analytic solution.',
+      'Five test sets passing (the fifth is your 2% dam-break check), and a profile that follows the analytic solution.',
       'The dry-bed front is where most schemes misbehave. If your front speed is too slow, your scheme is adding numerical dissipation; say so rather than tuning it away.',
     ),
     S(
@@ -124,7 +124,7 @@ export const TSUNAMI_GUIDE: Guide = {
       [
         'Run the same wave with dt at 0.9 and at 1.1 times the CFL limit.',
         'Record the maximum depth each step and plot both.',
-        'Put both curves in your README: one stays bounded, one goes to infinity within a few dozen steps.',
+        'Put both curves in your README: one stays bounded, the other runs away: at 1.1 × the limit it passes a million metres in under a hundred steps.',
       ],
       'julia src/shallow.jl',
       'One bounded run and one that diverges, with the limit at the value your test verified.',
@@ -160,7 +160,7 @@ export const TSUNAMI_GUIDE: Guide = {
       [
         'Run the wave onto a sloping shelf and record the maximum amplitude against depth.',
         'Compare with Green\'s law, which says amplitude grows roughly as depth to the power -1/4.',
-        'Report your measured exponent and how close it is.',
+        'Report your measured exponent and how close it is. Use a fine grid (dx of 500 m or less): a coarse first-order grid flattens the wave and gives a smaller exponent.',
       ],
       'julia src/shallow.jl',
       'An amplitude growth close to the depth to the power -1/4, with your measured exponent reported.',
@@ -200,7 +200,7 @@ export const TSUNAMI_GUIDE: Guide = {
   ],
   stuck: [
     ['The lake drifts', 'Your flux is not conservative. What leaves a cell must exactly enter its neighbour.'],
-    ['Everything becomes NaN after a few steps', 'Almost certainly the CFL condition. Compute dt from the maximum wave speed every step.'],
+    ['Everything becomes NaN after a few steps', 'Almost certainly the CFL condition. Compute dt from the maximum |u| + √(g h) every step. In 2D, with x and y fluxes added in one step, use a factor of about 0.45 of the 1D limit, not 0.9.'],
     ['The wave reflects off the open boundary', 'You have reflecting conditions where you wanted absorbing ones.'],
   ],
 };

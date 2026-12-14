@@ -693,8 +693,8 @@ export const BUG_GUIDE: Guide = {
         'On paper: with r = 0.8 per hour, K = 1e9 and n0 = 1e6, roughly when does the population reach half of K?',
       ],
       'python -m pytest -q tests/test_bug.py',
-      'A red **ModuleNotFoundError** for src.growth.',
-      'Half of K is reached when e^(rt) = K/n0, so t = ln(1000)/0.8, about 8.6 hours. Knowing that in advance means you will spot a wrong simulation immediately.',
+      'A red **ImportError**: cannot import name logistic_exact from src.growth (the file exists but is empty).',
+      'Half of K is reached when e^(rt) = K/n0, so t = ln(999)/0.8, about 8.6 hours. Knowing that in advance means you will spot a wrong simulation immediately.',
       BUG_T1,
     ),
     S(
@@ -705,6 +705,7 @@ export const BUG_GUIDE: Guide = {
         'All strains compete for the same capacity: each strain\'s growth is scaled by (1 - total / K).',
         'Mutation moves a small fraction from one strain to another each step, in both directions.',
         'Step with RK4, which you built in Voyager: the logistic check wants agreement to 1e-6, and plain Euler is about 50 times too far off at this step size.',
+        'In **src/stiff.py**, add placeholder {{explicit_stability_limit}} and {{implicit_step}} that raise {{NotImplementedError}}: the test file imports them at the top, so without them no test can even load.',
         'Run the first two checks.',
       ],
       'python -m pytest -q tests/test_bug.py -k "logistic or costs"',
@@ -720,7 +721,7 @@ export const BUG_GUIDE: Guide = {
         'Plot concentration over a day with three doses, and mark the MIC of each strain on the same axes.',
       ],
       'python -m src.pk',
-      'A sawtooth concentration curve crossing above and below the two MIC lines.',
+      'A sawtooth concentration curve with both MIC lines marked, and the time above each MIC (with these numbers it never reaches the resistant strain\'s MIC: the level only rises and falls by a factor of 4, and the two MICs are 16 times apart).',
       'The time spent above MIC is what matters clinically. Note it in your README: it is the quantity dosing schedules are designed around.',
     ),
     S(
@@ -741,11 +742,11 @@ export const BUG_GUIDE: Guide = {
       [
         'Write {{implicit_step(y, k, dt)}} for the linear test case by solving for the new value directly: {{y_new = y / (1 + k dt)}}.',
         'For the full nonlinear model, use a backward Euler step with a Newton solve, reusing the Newton you wrote in Stage 1.',
-        'Verify the implicit solver against the explicit one at a step small enough for both, to within 1e-6, and time both for the same accuracy.',
+        'Verify the implicit solver against the explicit one at a step small enough for both (dt = 1e-6 over the first 0.1 h), to within 1e-6, and time both for the same accuracy.',
       ],
       'python -m pytest -q tests/test_bug.py',
       '**4 passed**. The implicit solver stays stable at dt = 1.0 where the explicit one needs 0.002.',
-      'That is a factor of 500 in step size. Report the actual speed ratio at matched accuracy, since the implicit step costs more per step.',
+      'That is a factor of 500 in step size for stability, not accuracy: at dt = 1.0 the implicit answer is stable but far off. Report the actual speed ratio at matched accuracy; at tight accuracy the implicit solver can even be slower, and it wins when a looser answer is enough.',
     ),
     S(
       'Side lab: predator and prey',
@@ -812,7 +813,7 @@ export const BUG_GUIDE: Guide = {
   done: [
     'The single-strain run matches the analytic logistic solution to 1e-6.',
     'The explicit Euler stability limit is confirmed at 2/k, with divergence just above it.',
-    'The implicit solver stays stable at a step 500 times larger, and agrees with the explicit one at matched accuracy to 1e-6.',
+    'The implicit solver stays stable at a step 500 times larger, agrees with the explicit one at a small step to 1e-6, and the speed ratio at matched accuracy is reported.',
     'The schedule comparison reports total population and resistant fraction.',
     'The sensitivity map shows where each schedule wins.',
   ],
