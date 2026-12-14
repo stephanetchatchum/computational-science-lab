@@ -268,7 +268,7 @@ export const QUAKE_GUIDE: Guide = {
       'Measure numerical dispersion',
       'Your grid is a filter. This step tells you how fine it must be before you can believe the arrival times.',
       [
-        'Measure the apparent wave speed for 4, 8, 16 and 32 grid points per wavelength.',
+        'Measure the apparent wave speed for 8, 16 and 32 grid points per wavelength. At 4 the pulse breaks up into zigzags, so show that trace instead of a number.',
         'Plot the speed error against points per wavelength and save the figure.',
         'State the resolution you will use, and the error it implies for your arrival times.',
       ],
@@ -286,11 +286,11 @@ export const QUAKE_GUIDE: Guide = {
       ],
       'julia test/test_wave.jl',
       'Reflected energy at least 30 dB below the incident wave.',
-      'Measure the reflection with the sponge off and on, same source. The ratio is the number to report.',
+      'Measure the reflection with the sponge off and on, same source. Report the energy inside while the pulse is still inside, divided by the energy left after it should have gone, in decibels.',
     ),
     S(
       'Add layers and record seismograms',
-      'A real Earth is layered, and layering is what makes arrival times informative.',
+      'A real Earth is layered, and layers change which wave arrives first, but only at distance: within a few tens of kilometres the first arrival comes straight through the top layer.',
       [
         'Add a layered velocity model from a published profile, cited.',
         'Open **src/stations.jl**. Place stations and record the field at each as a time series.',
@@ -305,7 +305,7 @@ export const QUAKE_GUIDE: Guide = {
       'The inverse problem, and the reason the warning is possible at all.',
       [
         'Open **src/invert.jl**. Given picked arrivals at several stations, solve for source position and origin time by least squares.',
-        'Run 50 synthetic quakes with known sources and report the distribution of location errors, not a single case.',
+        'Run 50 synthetic quakes with known sources (arrival times from the travel-time formula plus a small pick error: fifty full 3D runs would take too long) and report the distribution of location errors, not a single case, including any that run away.',
         'Plot location error against the number of reporting stations.',
       ],
       'julia src/invert.jl',
