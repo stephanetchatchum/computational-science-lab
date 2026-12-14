@@ -326,7 +326,7 @@ export const COMET_GUIDE: Guide = {
         'Paste the tests below and run them.',
       ],
       'python -m pytest -q tests/test_comet.py',
-      'A red **ModuleNotFoundError** for src.body, and three numbers that should surprise you.',
+      'A red **ImportError** (body.py exists from step 1 but is still empty; the tests also need {{gravity_at}}, which is step 3, so this file only goes green then), and three numbers that should surprise you.',
       'VERIFIED: the surface gravity is 2.45e-4 m/s², about 25 millionths of Earth. Escape speed is 0.90 m/s, which is 3.2 km/h, so a brisk walk gets you off it. A 100 kg lander weighs 0.0245 N, about what 2.5 g weighs on Earth.',
       COMET_T1,
     ),
@@ -370,7 +370,7 @@ export const COMET_GUIDE: Guide = {
       'Solve the mission backwards',
       'Now the useful question: what release conditions put the lander in the target region, slowly enough to stay there?',
       [
-        'Open **src/shoot.py**. Define success: first touchdown inside the target, under a stated speed, and still there an hour later.',
+        'Open **src/shoot.py**. Define success: first touchdown inside the target, under a stated speed, and still there an hour later. Start with a release a few hundred metres above the target: from kilometres up the lander arrives too fast and always bounces away, because nothing in this model brakes it.',
         'Search over release position and velocity with a shooting method, using the bisection you wrote in Stage 1.',
         'Verify by feeding the answer back through the forward simulation.',
       ],
@@ -387,7 +387,7 @@ export const COMET_GUIDE: Guide = {
         'Report metres of landing error per millimetre per second, and per degree of spin.',
       ],
       'python -m src.sensitivity',
-      'UNVERIFIED: your numbers. Expect tens or hundreds of metres of landing error per millimetre per second, which is why this is hard.',
+      'Your numbers. A reference run gives about 0.75 m per mm/s from 100 m up and about 5.7 m per mm/s from 2 km up, plus about 8 m per degree of spin. A release as far out as Philae\'s (about 22 km) gives far more.',
       'Compare that with what a real spacecraft can execute. If the required precision is finer than that, the honest conclusion is that the mission needs anchoring rather than better aim, which is exactly what Rosetta concluded.',
     ),
     S(
@@ -427,7 +427,7 @@ def test_r0_matches_the_hand_derivation():
     assert np.isclose(r0(**p), 2.0, atol=1e-12)
 
 def test_growth_threshold_agrees_with_r0():
-    # Just above R0 = 1 the outbreak grows; just below it dies.
+    # R0 = 2 grows; R0 = 0.4 dies out.
     base = dict(beta_W=0.5, gamma=0.25, xi=0.1, delta=0.2)
     up = simulate(beta_I=0.25, **base, days=60, i0=1e-4)
     down = simulate(beta_I=0.0, **{**base, 'beta_W': 0.2}, days=60, i0=1e-4)
@@ -485,7 +485,7 @@ export const SIWR_GUIDE: Guide = {
         'Open **tests/test_siwr.py** and paste the code below. Run it. It fails.',
       ],
       'python -m pytest -q tests/test_siwr.py',
-      'A red **ModuleNotFoundError** for src.siwr.',
+      'A red **ImportError**: cannot import name \'r0\' from \'src.siwr\' (the file exists but is empty).',
       'VERIFIED: with beta_I = 0.25, beta_W = 0.5, gamma = 0.25, xi = 0.1 and delta = 0.2, R0 is exactly 2.0. Check your derivation against that before writing code.',
       SIWR_T1,
     ),
@@ -512,7 +512,7 @@ export const SIWR_GUIDE: Guide = {
         'Report the agreement as a percentage.',
       ],
       'python -m src.phase',
-      'Numerical and algebraic thresholds agreeing to within about 1%.',
+      'Numerical and algebraic thresholds agreeing to within about 1%: scan in steps of 0.01, then draw a straight line between the last β_W that dies and the first that grows, and report that crossing.',
       'This is the moment your algebra and your code confirm each other. If they disagree, one of them is wrong and you now know to look.',
     ),
     S(
@@ -573,8 +573,8 @@ export const SIWR_GUIDE: Guide = {
         'Score all three over 200 outbreaks on identical seeds, reporting total cases with confidence intervals.',
       ],
       'python -m src.intervene',
-      'UNVERIFIED: your numbers. What must hold is identical seeds across policies, and the upstream policy beating the most-cases policy, because by the time a settlement has cases the water has already moved on.',
-      'Treating where the cases are is the intuitive policy and usually the worst one. That lag is the point of the whole project.',
+      'UNVERIFIED: your numbers. What must hold is identical seeds across policies, and the a paired comparison of the policies. Which one wins depends on how fast water moves compared with the local outbreak: say which conditions favour treating upstream.',
+      'Do not assume the intuitive policy loses: test it. In a reference run treating where the cases are won, because a settlement\'s own well is where its bacteria are; upstream treatment pays only when water moves fast compared with the outbreak.',
     ),
     S(
       'Build the 3D town viewer',

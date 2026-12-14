@@ -94,7 +94,7 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'Write the test before the code', subject: 'Programming', screens: [
       recall('From Project 1, step 7', 'A **test** runs your code on a case where you already know the answer and fails loudly if it is wrong. {{np.isclose}} compares decimals safely.'),
-      word('Red first', 'You paste the tests before {{src/siwr.py}} exists, so they fail with **ModuleNotFoundError**. That is the right result for now. It proves the tests really run, and gives you a finish line: when they turn green, the model is done.'),
+      word('Red first', 'You paste the tests while {{src/siwr.py}} is still empty, so they fail with **ImportError: cannot import name**. That is the right result for now. It proves the tests really run, and gives you a finish line: when they turn green, the model is done.'),
       turnR('The test expects R0 = 2.0. Your hand working gives 1.5. What do you do before writing any code?', 'Find the mistake on paper first. A common one: forgetting that the bacteria last 1 ÷ δ days, so the water route comes out as β_W ξ / γ instead of β_W ξ / (γ δ).'),
     ] },
   ],
@@ -245,11 +245,11 @@ export const LESSONS: Lesson[][] = [
   ],
   // Step 9: decide where the chlorine goes
   [
-    { title: 'Treating where the cases are comes late', subject: 'Science', screens: [
+    { title: 'Upstream or where the cases are?', subject: 'Science', screens: [
       ev('A leak from upstairs', 'Water drips through your ceiling. You can keep mopping your floor, or go upstairs and fix the leak. Mopping treats where the damage shows, not where it comes from.'),
       play('Watch the lag', 'By the time C has cases, the bacteria passed through B days ago.', 'n3p3_downstream', { k: 0.03 }),
-      word('The lag', 'Cases appear days after the water was contaminated. Chlorine at a well with many cases cleans water that has already moved on. Treating **upstream** of where people live catches the bacteria before they arrive.'),
-      turnR('Why might treating the wells with the most cases be the worst of the three policies?', 'Cases lag the water by days. By the time a settlement has many cases, the bacteria that caused them have already flowed downstream, so the chlorine arrives after the damage.'),
+      word('Two arguments', 'Cases appear days after the water was contaminated, so chlorine at a well with many cases may clean water that has already moved on: that argues for treating **upstream**. But a settlement\'s own well is also where its bacteria are: that argues for treating **where the cases are**. Which wins depends on how fast the water moves compared with how fast the outbreak grows. Your simulation decides, not intuition.'),
+      turnR('When would treating upstream beat treating the wells with the most cases?', 'When water moves fast compared with the local outbreak: then by the time a settlement has many cases, the bacteria that caused them have already flowed on, and chlorine upstream catches them first. When water moves slowly, each well holds its own outbreak, and treating where the cases are wins. A reference run with slow pipes found the most-cases policy far better.'),
     ] },
     { title: 'A policy is a rule', subject: 'Programming', screens: [
       recall('From Project 7, Ambulance Rush, step 6', 'A **policy** is a rule that decides what to do from what you can see, run the same way every time.'),
