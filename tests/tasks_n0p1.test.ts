@@ -91,6 +91,35 @@ describe('Project 1 build tasks, steps 6 to 19: structure', () => {
   });
 });
 
+describe('numbers in the "What we want" and "How it works" parts of the rewritten cards', () => {
+  it('steps 1 to 5', () => {
+    expect(3000 / 2).toBe(1500);                       // runway middle
+    expect(-(0.6 + 1.5)).toBeCloseTo(-2.1, 12);       // weight arrow middle
+    expect((70 * 1) / 60).toBeCloseTo(1.2, 1);         // metres per frame at 60 frames a second
+    expect(Date.UTC(2026, 11, 15) / 1000 / 1e9).toBeCloseTo(1.8, 1);   // time.time() is about 1.8 billion
+    expect(9.81 * 11.06).toBeCloseTo(108.5, 1);
+    expect(-(MASS * G) / MASS).toBeCloseTo(-9.81, 12);
+  });
+  it('steps 6 to 10', () => {
+    expect(Math.hypot(70, 0)).toBe(70);
+    expect(lift(70, 1.6) - MASS * G).toBeCloseTo(55250, 0);
+    const full = step({ z: 0, y: 600, vz: 37.1, vy: 0 }, 1.6, 1.6 / 17, 1, 0.05);
+    expect(full.vz).toBeCloseTo(37.2075, 4); expect(full.z).toBeCloseTo(1.8604, 4);
+    expect((THRUST_MAX / MASS) * 0.05).toBeCloseTo(0.136, 3);
+    expect(0.05 * 60).toBeCloseTo(3, 12);              // one 0.05 s step per frame: three times too fast
+    expect((Math.atan(1 / 17) * 180) / Math.PI).toBeCloseTo(3.37, 2);
+  });
+  it('steps 11 to 18', () => {
+    const t = touch({ z: 420, y: 0, vz: 69, vy: -2.1 }, 160);
+    expect(t.sink).toBeCloseTo(2.1, 12); expect(t.speed).toBeCloseTo(69.03, 2); expect(t.landed).toBe(true);
+    expect(DT / 0.5).toBeCloseTo(0.1, 12);             // the nose moves one tenth of the way each step
+    expect(-10 * 2 - 200 / 100).toBe(-22);
+    expect((0.678 - 0.316) * 100).toBeCloseTo(36.2, 1);
+    expect(2 * (se(0.678, 1000) + se(0.316, 1000)) * 100).toBeCloseTo(5.9, 1);
+    expect(Math.sqrt(4)).toBe(2);
+  });
+});
+
 describe('steps 6 to 9: lift, stall, drag, sink', () => {
   it('lift and level flight', () => {
     expect(lift(70, 1.6)).toBeCloseTo(76832, 6);
