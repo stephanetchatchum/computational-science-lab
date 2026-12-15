@@ -165,6 +165,12 @@ describe('step 5: locate on perfect data', () => {
     near(locate(t, PHONES, false)[2], -5000, 1e-9);
     has(4, '-1000.]'); has(4, 'z = −5000');
   });
+  it('the numbers behind the system: r₀ ≈ 5,020 m, x = 800 and y = −400 by hand', () => {
+    const { r } = system(times(TRUE, M.SPREAD), M.SPREAD);
+    near(r[0], 5020, 0.5); expect(9.6e6 / 12000).toBe(800); expect(-(6000 * 800) / 12000).toBe(-400);
+    expect(800 - -3000).toBe(3800); expect(-400 - -3000).toBe(2600);
+    has(4, '5,020 m'); has(4, '**x = 800**'); has(4, '**y = −400**');
+  });
 });
 
 describe('step 6: conditioning', () => {
@@ -172,6 +178,8 @@ describe('step 6: conditioning', () => {
     const B = M.layout(0.999);
     [[-3000, -3, 0], [-996, -3, 0], [999, 3, 0], [2997, 0, 0]].forEach((row, i) => row.forEach((v, k) => near(B[i][k], v, 1e-9)));
     has(5, '(−996, −3, 0)'); has(5, '(2997, 0, 0)');
+    near(0.001 * 3000 + 0.999 * -1000, -996, 1e-9); has(5, '**−996**');
+    near(Math.hypot(3000, 3000, 2000), 4690, 0.5); has(5, '4,690 m');
   });
   it('unit vectors and condition numbers', () => {
     const G = M.geomMatrix(M.SPREAD);
@@ -193,6 +201,8 @@ describe('step 6: conditioning', () => {
     has(5, '[800.29 -400.63 -2000.75]'); has(5, '**1.02 m**'); has(5, '[800.67 -1042.29 -1753.28]'); has(5, '**688 m**');
     // the near-line miss is mostly in y, the blind direction
     expect(Math.abs(REF.nearLineFix[1] - TRUE[1])).toBeGreaterThan(0.9 * REF.nearLineMiss);
+    // the guide now says "about 700 m off"; the card must agree with it, not quote the old "hundreds of kilometres"
+    expect(GUIDES_V3.n2p1.steps[5].see).toContain('700 m'); expect(stepText(5)).not.toContain('kilometres away');
   });
 });
 
@@ -249,6 +259,15 @@ describe('step 10: tracking', () => {
     expect(c(0)).toBe(1520); near(c(-1000), 1506.67, 0.005); expect(c(-3000)).toBe(1480);
     has(9, '**(1201, 3)**'); has(9, '**1506.67**'); has(9, '**9 m/s**');
   });
+  it('bent_times at SUB_MID: average speed 1,493.33 m/s, about 21 m longer on the far paths', () => {
+    const c = (z: number) => 1520 + (z * 40) / 3000;
+    const bent = PHONES.map(h => dist(SUB_MID, h) / ((c(SUB_MID[2]) + c(h[2])) / 2));
+    [3.14090341, 3.14090341, 2.41443166, 1.33928571].forEach((v, i) => near(bent[i], v, 5e-9));
+    near((c(-1000) + c(-3000)) / 2, 1493.33, 0.005);
+    near((bent[0] - times(SUB_MID, PHONES)[0]) * 1500, 21, 0.1);
+    near(dist(SUB_START, SUB_END), 10770, 0.5);
+    has(9, '[3.14090341 3.14090341 2.41443166 1.33928571]'); has(9, '**1,493.33 m/s**'); has(9, '**21 m**'); has(9, '10,770 m');
+  });
   it('pinned track errors', () => {
     expect(REF.track.p95).toBeGreaterThan(REF.track.mean); expect(REF.track.refrMean - REF.track.biasMean).toBeLessThan(0.5);
     for (const s of ['**3.40 m**', '**7.85 m**', '**38.53 m**', '**51.17 m**', '**38.44 m**', '**70.3 m**']) has(9, s);
@@ -259,5 +278,6 @@ describe('step 11: the conclusion', () => {
   it('clock needed for 5 m', () => {
     near(5 / REF.errs[0], 1.8, 0.01); near(5 / REF.errs[6], 0.034, 0.0005); near(5 / 1.44 / 1500 * 1000, 2.3, 0.02);
     has(10, '**1.8 ms**'); has(10, '**0.034 ms**'); has(10, '2.3 ms');
+    near(2 / 1500 * 1000, 1.3, 0.05); has(10, '1.3 ms');
   });
 });
