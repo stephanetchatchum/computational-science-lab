@@ -166,7 +166,7 @@ export const LESSONS: Lesson[][] = [
       board('Two weights, x = 1, w1 = 0.5, w2 = 2, t = 1', ['forward:  h = tanh(0.5) = 0.4621,  y = 2 × 0.4621 = 0.9242', 'loss slope for y:  2 × (0.9242 − 1) = −0.1515', 'for w2:  −0.1515 × h = −0.0700', 'back into h:  −0.1515 × w2 = −0.3031', 'through tanh:  −0.3031 × 0.7864 = −0.2383,  for w1: × x = −0.2383']),
       recall('From Project 3, step 4', 'The **central difference** [f(x+h) − f(x−h)] ÷ 2h estimates a slope. Too big an h gives truncation error, too small gives rounding error; plotted on log axes the total is a V.'),
       pic('The gradient check', 'The same V, for one weight in a network. Your exact gradient is the reference.', 'gradcheck'),
-      word('Choosing h', 'Do not guess h. Run the check for h from 1e-1 down to 1e-12, plot the difference, and pick h at the bottom of the V, between 1e-7 and 1e-6 here. There the two must agree to **1e-6**. If they do not, your backpropagation has a bug.'),
+      word('Choosing h', 'Do not guess h. Run the check for h from 1e-1 down to 1e-12, plot the difference, and pick h at the bottom of the V (between 1e-7 and 1e-5 for typical networks; the picture above shows one). There the two must agree to **1e-6**. If they do not, your backpropagation has a bug.'),
       code('In code', 'A generic check of one slope, the same shape as your test.', 'def slope_check(f, w, exact, h=1e-6):\n    fd = (f(w + h) - f(w - h)) / (2 * h)\n    return abs(fd - exact)'),
       turnN('Check the board\'s **w2** slope: the loss is **0.0057397** at w2 = 2.00001 and **0.0057411** at w2 = 1.99999. What is the central difference?', -0.07, 0.003, '(0.0057397 − 0.0057411) ÷ 0.00002 = −0.0000014 ÷ 0.00002 = **−0.070**, matching backpropagation.'),
     ] },
@@ -216,7 +216,7 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'Checking against PyTorch', subject: 'Programming', screens: [
       word('The word', '**PyTorch** is a library that does backpropagation for you, called **autograd**. If your hand-written gradients and PyTorch\'s agree on the same weights and inputs, both are very likely right.'),
-      word('Use 64-bit numbers', 'PyTorch uses 32-bit numbers by default: about 7 good digits. Agreement to 1e-6 then fails for no real reason. Make every tensor with {{dtype=torch.float64}}.'),
+      word('Use 64-bit numbers', 'PyTorch uses 32-bit numbers by default: about 7 good digits. Agreement to 1e-6 then sits right at the edge of what 32-bit can show: it may pass by luck or fail for no real reason. Make every tensor with {{dtype=torch.float64}}.'),
       code('In code', 'A generic example: y = w² × x.', 'import torch\nw = torch.tensor(3.0, dtype=torch.float64, requires_grad=True)\nx = torch.tensor(2.0, dtype=torch.float64)\ny = w ** 2 * x\ny.backward()\nprint(w.grad)   # the slope of y for w'),
       turnN('What does {{w.grad}} print in that example?', 12, 0, 'The slope of w² × x for w is 2 × w × x = 2 × 3 × 2 = **12**.'),
     ] },

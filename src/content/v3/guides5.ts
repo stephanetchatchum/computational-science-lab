@@ -329,7 +329,6 @@ export const CROWD_GUIDE: Guide = {
 /* ====================================================== n5p3 Teach a Creature to Walk */
 const WALK_T1 = `import numpy as np
 from src.rigid import pendulum_period, energy_series
-from src.contact import slide_angle
 
 def test_pendulum_period_matches_theory():
     # Verified: 2*pi*sqrt(0.5/9.81) = 1.4185 s
@@ -338,7 +337,10 @@ def test_pendulum_period_matches_theory():
 def test_energy_is_conserved():
     e = energy_series(steps=10_000)
     drift = abs(e[-1] - e[0]) / abs(e[0])
-    assert drift < 1e-3                        # under 0.1% over 10,000 steps
+    assert drift < 1e-3                        # under 0.1% over 10,000 steps (5 degree swing, dt = 0.001)
+`;
+
+const WALK_T1B = `from src.contact import slide_angle
 
 def test_block_slides_at_the_friction_angle():
     # Verified: arctan(0.6) = 30.96 degrees
@@ -422,6 +424,7 @@ export const WALK_GUIDE: Guide = {
       'pytest tests/test_contact.py',
       'A box sitting still on a tilting ramp, then sliding, at the angle the friction law predicts.',
       'VERIFIED: with mu = 0.6 the block should slip at 30.96 degrees, and with mu = 0.8 at 38.66 degrees. Being within a degree is good; being out by five means your normal force is wrong.',
+      WALK_T1B,
     ),
     S(
       'Drive it by hand and watch it fall',
@@ -492,7 +495,7 @@ export const WALK_GUIDE: Guide = {
         '**Limits**: rigid bodies, no muscles or tendons, point feet, no sensing delay, and a reward you chose rather than one biology faces.',
         'Record the one behaviour that surprised you, and whether it was a discovery or an exploit of your simulator.',
       ],
-      'make test',
+      'python -m pytest -q',
       'A README whose headline is the two learning curves and the unseen-terrain table.',
       'Simulated walking does not transfer to hardware without work, and saying so is part of the result. The gap has a name in the literature: the reality gap.',
     ),
