@@ -53,6 +53,44 @@ describe('n0p3 build tasks', () => {
   it('one list per guide step', () => {
     expect(TASKS.length).toBe(GUIDES_V3.n0p3.steps.length);
     expect(TASKS.length).toBe(12);
+    expect(TASKS.map(t => t.length)).toEqual([6, 8, 5, 8, 8, 7, 7, 8, 9, 7, 9, 7]);
+  });
+
+  it('every card but pure setup and Git explains its goal and how', () => {
+    const setup = /^(Check the project folder|Paste the guide|Add the guide|Put the sensor|Make \{\{make test|Save your work)/;
+    for (const t of TASKS.flat()) {
+      if (setup.test(t.task)) continue;
+      expect(t.goal, t.task).toBeTruthy();
+    }
+  });
+
+  it('numbers in the goal and how text', () => {
+    expect(1515 / 30).toBe(50.5);
+    expect(300 * Math.exp(-4.5)).toBeCloseTo(3.33, 2);
+    expect(20 * 0.001).toBeCloseTo(0.02, 12);
+    expect(simulateDrop(100, 20, 0)[0] - Math.sqrt(200 / G)).toBeCloseTo(0.0005, 4);
+    expect(5000 / 15).toBeCloseTo(333.3, 1);
+    expect(1 * 0.2 * 1000 * 0.9).toBeCloseTo(180, 9);
+    let panels = 0; for (let a = 0.5; a < 5.01; a += 0.25) panels++;
+    expect(panels).toBe(19);
+    expect((3000 - 200) / 100).toBe(28);
+    expect(panels * 28).toBe(532);
+    expect([Math.floor(81 / 24), 81 % 24]).toEqual([3, 9]);
+    expect([Math.floor(105 / 24), 105 % 24]).toEqual([4, 9]);
+    expect(250 * 2.25 + 0.4 * 900).toBeCloseTo(922.5, 9);
+    expect(2700 / (15 * 5)).toBe(36);
+    expect(2700 / 15).toBe(180);
+    expect((560 - 200) * 3).toBe(1080);
+    expect(energyWh(5000, [-8, 0])).toBeCloseTo(149.7, 1);
+    expect(energyWh(5000, [-8, 0], -1)).toBeCloseTo(40.2, 1);
+    expect(15 - 5).toBe(10);
+    expect((Math.atan2(5, 10) * 180) / Math.PI).toBeCloseTo(26.565, 3);
+    expect((Math.atan2(20, -5) * 180) / Math.PI).toBeCloseTo(104.036, 3);
+    expect(1 - 2.2 * 0.8).toBeCloseTo(-0.76, 12);
+    expect(1 - 3 * 0.8).toBeCloseTo(-1.4, 12);
+    expect(2.571 * 1.5 ** 19).toBeCloseTo(5700, -2);
+    expect(2.32 / Math.sqrt(87)).toBeCloseTo(0.25, 2);
+    expect(48.59 - 51.16).toBeCloseTo(-2.57, 2);
   });
 
   it('steps 1-2: terrain', () => {
