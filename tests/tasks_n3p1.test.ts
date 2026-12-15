@@ -42,9 +42,9 @@ const REF = {
   adaptive: { steps: 150, calls: 1896, endErr: '5.8e-07', minDt: '0.00057', maxDt: '0.126', fixedErr: '5.07e-07', decayErr: '2.9e-08' },
   drift: { euler: '+0.888', eulerL: '+0.756', rk4: '−3.4e-07', rk4L: '−8.1e-08', leapSwing: '2.1e-04' },
   simTurn: ['93.15', '49.94', '31.13'],
-  flyby: { sunIn: '0.138', sunOut: '0.647', gain: '0.508', planetOut: '0.308', closest: '0.043', noSun: '0.212', gains: ['0.580', '0.508', '0.349'] },
+  flyby: { sunIn: '0.138', sunOut: '0.647', gain: '0.508', planetOut: '0.308', closest: '0.043', noSun: '0.212', gains: ['0.580', '0.508', '0.349'], endT: '2.83' },
   grid: { reach: '965', hits: '44', arrive130: '168.0', arrive131: '159.3', bisect: 1.29515 },
-  mission: { closest: ['0.346', '0.316', '0.071'], when: [9.07, 23.22, 73.42, 157.71], grid: ['236', '25'], energy: [-0.0524, -0.0327, -0.0206, -0.0186], shifted: ['0.96', '1.86', '9.83', '20.99'], reach133: '7.65' },
+  mission: { closest: ['0.346', '0.316', '0.071'], when: [9.07, 23.22, 73.42, 157.71], grid: ['236', '25'], gridInOrder: '24', energy: [-0.0524, -0.0327, -0.0206, -0.0186], shifted: ['0.96', '1.86', '9.83', '20.99'], reach133: '7.65' },
 };
 
 describe('n3p1 tasks: structure', () => {
@@ -79,6 +79,7 @@ describe('step 4: RK4 and the orders', () => {
     near(rk4Step(decay, 0, [1], 0.1)[0], 0.9048375, 1e-7); has(3, '0.9048375');
     near(slope(eulerStep), 1.018, 5e-4); near(slope(midStep), 2.032, 5e-4); near(slope(rk4Step), 4.035, 5e-4);
     ['1.018', '2.032', '4.035', '2 passed'].forEach(s => has(3, s));
+    near(run(rk4Step, decay, [1], 1, 0.1)[0], 0.3678798, 5e-8); has(3, '0.3678798');
   });
   it('error table ends', () => {
     near(Math.abs(run(eulerStep, decay, [1], 1, 0.1)[0] - Math.exp(-1)), 1.920e-2, 5e-6);
@@ -107,6 +108,7 @@ describe('steps 6 to 8: gravity, drift, turn angle', () => {
     let s = [5, 0, 0, 0.447], t = 0, worst = 0;
     for (let i = 0; i < 7000; i++) { s = rk4Step(sunOnly, t, s, 0.01); t += 0.01; worst = Math.max(worst, Math.abs(Math.hypot(s[0], s[1]) - 5)); }
     near(worst, 0.00954, 1e-5); has(5, '0.00954');
+    expect(Math.sqrt(1 / 5)).toBe(0.4472135954999579); has(5, '0.4472135954999579');
   });
   it('energy and drift numbers', () => {
     near(0.5 * 0.2 - 1 / 5, -0.1, 1e-12); near(0.5 * 0.64 - 1, -0.68, 1e-12); near(period(0.8), 3.9616, 5e-5);
@@ -118,6 +120,7 @@ describe('steps 6 to 8: gravity, drift, turn angle', () => {
     near(turn(0.4, 0.121, 0.05), 92.25, 0.005); near(turn(0.6, 0.192, 0.05), 49.64, 0.005); near(turn(0.6, 0.382, 0.05), 30.93, 0.005);
     ['92.25', '49.64', '30.93', '6 passed', ...REF.simTurn].forEach(x => has(7, x));
     near(Number(REF.simTurn[0]) - turn(0.4, 0.121, 0.05), 0.9, 0.01);
+    near(0.121 * Math.sqrt(1 + (2 * 0.05) / (0.121 * 0.4 ** 2)), 0.3004, 5e-5); has(7, '0.3004');
   });
 });
 
@@ -127,6 +130,7 @@ describe('steps 9 to 11: flyby, window, mission', () => {
     near(-1 / 5.703 ** 2 - 0.01 * 0.5 / 0.125, -0.07075, 5e-6); has(8, '−0.07075');
     near(5.203 ** -0.5 - 0.3, 0.138, 5e-4);
     Object.values(REF.flyby).flat().forEach(x => has(8, x)); has(8, '8 passed');
+    has(8, `t = **${REF.flyby.endT}**`);
   });
   it('launch window', () => {
     near(hohmann(5.2), 1.2952, 5e-5); near(REF.grid.bisect, hohmann(5.2), 1e-4); has(9, '1.2952');
@@ -141,6 +145,7 @@ describe('steps 9 to 11: flyby, window, mission', () => {
     const eq = REF.mission.energy.map(E => Math.sqrt(2 * (E + 1)));
     [1.3766, 1.3909, 1.3996, 1.401].forEach((v, i) => near(eq[i], v, 1e-4));
     near(eq[3] - 1.33, 0.071, 5e-4); near(0.071 * 29.78, 2.1, 0.05);
+    has(10, `to ${REF.mission.gridInOrder}`);
     [...REF.mission.grid, ...REF.mission.shifted, REF.mission.reach133, '1.4010'].forEach(x => has(10, x));
     near(0.25 * 2 * Math.PI * 58.1, 91.3, 0.5); // three months of toy time is a quarter year
   });
