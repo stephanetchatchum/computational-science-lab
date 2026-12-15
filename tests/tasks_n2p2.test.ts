@@ -77,7 +77,7 @@ describe('step 3: sampling', () => {
   it('wrong versions', () => { has(2, '−19.97'); near(REF.meanPath * MU * MU, 0.0499, 5e-4); has(2, '0.0499'); });
   it('attenuate_only against e^(-mu x)', () => {
     near(REF.att[1], Math.exp(-1), 3 * se(Math.exp(-1), 200000)); near(REF.att[2], Math.exp(-2), 3 * se(Math.exp(-2), 200000));
-    has(2, '[1. 0.367045 0.134035]'); has(2, '0.3679'); has(2, '0.1353');
+    has(2, '[1.       0.367045 0.134035]'); has(2, '0.3679'); has(2, '0.1353');
     expect(REF.worstGap).toBeLessThan(0.05); has(2, '1.6%');
   });
   it('the standard error formula reproduces the reference', () => {
