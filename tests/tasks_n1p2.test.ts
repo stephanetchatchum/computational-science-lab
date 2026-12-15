@@ -68,6 +68,10 @@ describe('n1p2 build tasks', () => {
     ['**200.0**', '**934.2**', '**399.5**', '**(101, 101)**', '**(2000, 3)**'].forEach(s => has(1, s));
     expect(Math.sqrt(2 ** 2 + 0.3 ** 2 * 300)).toBeCloseTo(5.57, 2);
     has(1, '5.57'); has(1, 'about **5.6**');
+    expect(hills(30, 20)).toBeCloseTo(934.2, 1); expect(hills(0, 0)).toBeCloseTo(559.0, 1);
+    expect(hills(30, 20) - 30).toBeCloseTo(904.2, 1);
+    expect((hills(30, 20) / 1000) * 10).toBeCloseTo(9.3, 1);
+    ['about **934.2**', 'about **559.0**', 'about 904.2', '9.3'].forEach(s => has(1, s));
   });
 
   it('step 2: the arrows the tests expect', () => {
@@ -86,12 +90,18 @@ describe('n1p2 build tasks', () => {
     expect([p[0][0], p[1][0], v[0][0], v[1][0]]).toEqual([-0.46875, 0.71875, -0.9375, 0.9375]);
     const [ps] = stepAgents([[0, 0, 0], [0.25, 0, 0]], [[0, 0, 0], [0, 0, 0]], 0.5, true);
     expect(ps[0][0]).toBe(-0.484375);
+    const [, vs] = stepAgents([[0, 0, 0], [0.25, 0, 0]], [[0, 0, 0], [0, 0, 0]], 0.5, true);
+    expect(vs[0][0]).toBe(-0.96875);
+    has(3, '−0.96875');
     ['**−0.46875**', '**0.71875**', '**−0.9375**', '**[-4. 0. 0.]**', '**[1.8 2.4 0. ]**', '−0.484375', '**[0. 1. 0.]**', '**[5. 0. 0.]**'].forEach(s => has(3, s));
   });
 
   it('step 4: steer of the two-locust case', () => {
     const steer0 = W.sep * separation([0, 0, 0], [[0.25, 0, 0]], SR)[0] + W.coh * cohesion([0, 0, 0], [[0.25, 0, 0]])[0];
     expect(steer0).toBe(-1.875);
+    expect(cohesion([0, 0, 0], [[0.25, 0, 0]])[0]).toBe(0.25);
+    expect(W.coh * cohesion([0, 0, 0], [[0.25, 0, 0]])[0]).toBe(0.125);
+    ['**[[0.25, 0, 0], [−0.25, 0, 0]]**', '+0.125'].forEach(s => has(4, s));
     ['**−1.875**', '**+1.875**', '**414**', '**6 passed**'].forEach(s => has(4, s));
   });
 
@@ -113,6 +123,10 @@ describe('n1p2 build tasks', () => {
     expect(x).toBeCloseTo(210.9, 1); expect(y).toBeCloseTo(156.3, 1); expect(Math.hypot(x, y)).toBeCloseTo(262.5, 1);
     expect(uAt(4.5, -5)).toBeCloseTo(-4.0, 10);
     expect(uAt(1.5, 35)).toBeCloseTo(6.0, 10);
+    expect(uAt(0.5, 16)).toBeCloseTo(2.6, 10);
+    expect(KM * Math.cos((LAT0 * Math.PI) / 180)).toBeCloseTo(107.2, 1);
+    expect(3 * 86400 / 1000).toBeCloseTo(259.2, 6);
+    ['**2.6 m/s**', '**107.2 km**', '259.2 km'].forEach(s => has(6, s));
     ['**[[3.6 7.2 0. ]]**', '**[[4.998 7.145 0. ]]**', '**9.36 km/h**', '**(14.5495, 40.9327)**', '**(210.9, 156.3, 0)**', '**262.5 km**', '**7 passed**', 'time: 161, lat: 41, lon: 61'].forEach(s => has(6, s));
   });
 
@@ -131,6 +145,8 @@ describe('n1p2 build tasks', () => {
     expect(sizes.indexOf(lo)).toBe(7); expect(Math.round(lo)).toBe(725205);
     expect(sizes.indexOf(hi)).toBe(16); expect(Math.round(hi)).toBe(2910081);
     expect(Math.round(sizes[26])).toBe(1799967);
+    expect(R(0.5)).toBe(10.25); expect(rain[8]).toBe(40);
+    has(7, '10.25');
     ['**177.2**', '**725,205**', '**2,910,081**', '**1,799,967**', '**1.2592**', '**0.9481**', 'week **11**', '**8 weeks**'].forEach(s => has(7, s));
   });
 
@@ -151,6 +167,8 @@ describe('n1p2 build tasks', () => {
     }
     expect(picks).toEqual([[[12, 1.5], 5], [[-18, 1.9], 1], [[31, -1], 1]]);
     expect(1.96 * 15 / Math.sqrt(100)).toBeCloseTo(2.94, 10);
+    expect(40 * 3 * 0.002).toBeCloseTo(0.24, 12);
+    has(9, '**0.24 ha**');
     ['**[ True False  True]**', '**(12, 1.5)**', '**5**', '**2.94**'].forEach(s => has(9, s));
   });
 

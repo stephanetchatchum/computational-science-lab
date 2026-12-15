@@ -70,6 +70,21 @@ describe('n1p1 tasks: structure', () => {
     for (const n of ['shell_positions', 'build_viewer', 'make_catalogue', 'step_all', 'step_loop', 'best_time', 'brute_force_pairs', 'grid_pairs', 'kdtree_pairs', 'closest_approaches', 'circular_position', 'warning_table', 'timing_study']) expect(all).toContain(n);
     expect(all).not.toMatch(/scene\s*=\s*build/);
   });
+  it('every card except pure setup says what we want and how, one idea at a time', () => {
+    const setup = /^(Save your work to Git|Paste |Set up the project folder|Make the files)/;
+    for (const t of TASKS.flat()) {
+      if (setup.test(t.task)) continue;
+      expect(t.goal, t.task).toBeTruthy();
+      expect(t.how?.length ?? 0, t.task).toBeGreaterThanOrEqual(1);
+      expect(t.how!.length, t.task).toBeLessThanOrEqual(5);
+    }
+  });
+  it('task lines are one short sentence, and patterns with placeholders explain their names', () => {
+    for (const t of TASKS.flat()) {
+      expect(t.task.length, t.task).toBeLessThanOrEqual(110);
+      expect(t.task, t.task).not.toMatch(/, and (then )?(add|make|start|keep|write)/);
+    }
+  });
 });
 
 describe('step 1: units and placing', () => {
@@ -103,8 +118,16 @@ describe('step 4: step size', () => {
     near(ef[i], 2.97e-9, 0.01e-9); near(ec[j], 1.11e-11, 0.01e-11);
     has(3, '2.97e-09'); has(3, '1.11e-11');
   });
+  it('the two wrong central formulas', () => {
+    const d = Math.sin(1.1) - Math.sin(0.9);
+    near(d / 0.1, 1.08, 0.005); near(d / 2 * 0.1, 0.0054, 0.00005); has(3, 'about 1.08'); has(3, 'about 0.0054');
+  });
   it('h = 1e-16 loses everything', () => { expect(fd(1e-16)).toBe(0); near(ef[15], 0.540, 1e-3); has(3, '5.40e-01'); });
   it('theory', () => { const e = 2 ** -52; near(Math.sqrt(e), 1.49e-8, 0.005e-8); near(Math.cbrt(e), 6.06e-6, 0.005e-6); has(3, '1.49e-08'); has(3, '6.06e-06'); });
+});
+
+describe('step 1: explanations', () => {
+  it('station marker size', () => { near(0.02 * 6371, 127, 0.5); has(0, '127 km'); has(0, '400000.0 True True'); });
 });
 
 describe('step 5: one object', () => {
@@ -124,18 +147,21 @@ describe('step 5: one object', () => {
 describe('step 6: arrays', () => {
   it('gravity of two rows', () => { near(MU / 7.171e6 ** 2, 7.751, 5e-4); has(5, '-7.751'); has(5, '-8.694'); });
   it('timings quoted from the reference run', () => { for (const s of REF.speedups) has(5, `**${s}**`); has(5, '**6 passed**'); });
+  it('default rtol on 7 million metres', () => { near(1e-5 * R_ST, 70, 3); has(5, '70 m'); });
 });
 
 describe('step 7: pairs', () => {
   it('pair counts from the reference run', () => {
     has(6, `**${REF.testPairs}**`); has(6, `**${REF.ownBoxOnly} pairs`); has(6, `**${REF.faceBoxesOnly} pairs`); has(6, `**${REF.noOrder} pairs`); has(6, `**${REF.boxes}**`);
     expect(REF.noOrder).toBe(2000 + 2 * REF.testPairs);
+    expect(2000 * 1999 / 2).toBe(1999000); has(6, '1,999,000');
     has(6, '**8 passed**');
   });
 });
 
 describe('step 8: timing', () => {
   it('catalogue pair counts and slopes', () => { for (const n of REF.catPairs) has(7, `**${n}**`); for (const s of REF.slopes) has(7, `**${s}**`); has(7, '4.3 s'); });
+  it('brute force at 50,000', () => { expect((50000 / 20000) ** 2).toBe(6.25); has(7, '6.25'); });
 });
 
 describe('step 9: closest approach', () => {
@@ -149,6 +175,12 @@ describe('step 9: closest approach', () => {
     const q = circPos(A0[0], A0[1], quarter); near(q[0], 0, 1e-6); near(q[1], RA, 1e-6);
     near(norm(sub(circPos(A0[0], A0[1], 5400), run('leapfrog', 1, 5400).last)), 18.4, 0.05);
     has(8, '1386.2'); has(8, '18.4 m');
+  });
+  it('separation at t = 0', () => { const s0 = sep(0); near(s0[0], 19660, 1); near(s0[1], 67909, 1); has(8, '[19660, 67909, 0]'); });
+  it('the bracket from sampling every 60 s', () => {
+    const ts = Array.from({ length: Math.floor(4000 / 60) + 1 }, (_, k) => k * 60);
+    const br = ts.slice(0, -1).filter((t, k) => g(t) < 0 && g(ts[k + 1]) >= 0);
+    expect(br).toEqual([1980]); has(8, '**1980.0**'); has(8, '**2040.0**');
   });
   it('start distance and rate', () => { near(Math.sqrt(D(0)), 70697.6, 0.05); near(g(0), -4600091, 2); has(8, '70697.6'); has(8, '−4600091'); });
   it('the recipe finds the hand answer', () => {
@@ -171,6 +203,7 @@ describe('step 10: warnings', () => {
   it('top row of the table is consistent', () => {
     const e = 0.5 * BOLT_KG * REF.top.vrel ** 2;
     near(e / 1e3, 390.7, 0.05); near(e / TNT, 93.4, 0.05); near(REF.top.tS / 3600, 5.14, 0.005); near(REF.top.missM / 1e3, 1.211, 0.0005);
+    near((REF.top.vrel / 1e4) ** 2, 1.91, 0.005); has(9, '1.383² ≈ 1.91'); expect(604800 / 60).toBe(10080); has(9, '10,080');
     for (const s of ['5560', '1.211 km', '5.14 h', '13.83 km/s', '390.7 kJ', '93.4 g', `**${REF.candidates}**`, `**${REF.warnings}**`, '**175 candidates**']) has(9, s);
   });
 });
