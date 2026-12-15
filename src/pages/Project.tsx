@@ -127,8 +127,10 @@ function TaskCard({ t, i, n, done, onToggle }: { t: BuildTask; i: number; n: num
         <label className="task-tick"><input type="checkbox" checked={done} onChange={onToggle} aria-label={`Task ${i + 1} done`} /><span className="task-num">Task {i + 1} of {n}</span></label>
       </div>
       <Md as="p" className="task-text" text={t.task} />
+      {t.goal && <div className="task-goal"><div className="task-lbl">What we want</div><Md as="p" text={t.goal} /></div>}
+      {t.how?.length ? <div className="task-how"><div className="task-lbl">How it works</div><ol>{t.how.map((h, j) => <Md key={j} as="li" text={h} />)}</ol></div> : null}
       {t.where && <div className="task-where"><span className="task-lbl">Where</span> <Md text={t.where} /></div>}
-      {t.pattern && <div className="task-pattern"><div className="task-lbl">Pattern{t.patternNote ? '' : ' to copy from'}</div>{t.patternNote && <Md as="p" className="faint small" text={t.patternNote} />}<CodeBlock code={t.pattern} /></div>}
+      {t.pattern && <div className="task-pattern"><div className="task-lbl">Pattern{t.patternNote ? '' : ' to copy from'}</div>{t.patternNote && <Md as="p" className="faint small" text={t.patternNote} />}<CodeBlock code={t.pattern} />{t.names?.length ? <ul className="task-names">{t.names.map(([n, m], j) => <li key={j}><code>{n}</code> means <Md text={m} /></li>)}</ul> : null}</div>}
       {t.check && <div className="task-check"><span className="task-lbl">Check</span> <Md text={t.check} /></div>}
       {total > 0 && <div className="task-hints">
         {t.hints!.slice(0, hints).map((h, j) => <div key={j} className="hint"><span className="task-lbl">Hint {j + 1}</span> <Md text={h} /></div>)}

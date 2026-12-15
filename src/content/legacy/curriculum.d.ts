@@ -26,6 +26,12 @@ export interface Lesson { title: string; subject: 'Maths' | 'Physics' | 'Program
 /** One small build task inside a step: what to change, where, a pattern to copy from, how to check it, hints and the usual mistakes. */
 export interface BuildTask {
   task: string;
+  /** "What we want": the goal in plain words, before any code. */
+  goal?: string;
+  /** "How it works": the small ideas behind the code, one per item, in order. Every hidden reason and every number explained. */
+  how?: string[];
+  /** What each name in the pattern means in the learner's own code: [name in the pattern, what it is for you]. */
+  names?: [string, string][];
   where?: string;
   /** A similar example (never the learner's exact solution unless it is pure setup). */
   pattern?: string; patternNote?: string;

@@ -8,15 +8,29 @@ The finished reference is Project 1, steps 1 to 5: `src/content/v3/tasks0.ts`. R
 
 The same person the lessons are for (see `docs/LESSONS.md`): a beginner with ADHD who has done the lessons for this step just before the tasks. They understand the idea; what they lack is **turning the idea into lines of code**: which file, which function, which line, in what order, and how to know it worked.
 
+## What the learner told us works
+
+The learner read this card and did not understand it: two lines of pattern, a check, one mistake. They understood this explanation immediately, and asked for it to become the rule:
+
+1. **"What we want" first**, in plain words, before any code: the goal and why, with the real numbers ("21,582 N is too big to be a length, so 1 unit per 7,000 N, like a map scale, which makes the arrow 3.1 long").
+2. **Then one small idea at a time**, numbered, each a sentence or two: what the code slot means ({{scale_y}} is how tall the box is), any **hidden catch** (a box grows from its middle), the fix, and **where every number comes from** (0.6 is the bottom of the body because the body is 1.2 wide).
+3. **Say what each name in the pattern is in their own code** ({{bar}} means your arrow, {{scene['aircraft'].weight_arrow}}).
+4. **Never tuck a second job into a card** ("make the other arrows the same way" became its own card).
+
+Length is fine when it is built this way: the learner has a Listen button. Long and unstructured is not. The model card is the weight-arrow card in step 5 of `tasks0.ts` (search for "Make the weight arrow").
+
 ## The shape of a task
 
 ```ts
-{ task, where?, pattern?, patternNote?, check?, hints?, mistakes? }
+{ task, goal?, how?, where?, pattern?, patternNote?, names?, check?, hints?, mistakes? }
 ```
 
 | field | what it is |
 |---|---|
-| `task` | **one small change**, in plain words. If it needs "and then", it is probably two tasks. |
+| `task` | **one small change**, in plain words, one short sentence. If it needs "and then", it is two tasks. |
+| `goal` | **What we want**: the purpose of this change in plain words, with the real numbers. Needed on every card except pure setup (imports, Git, pasting a test file). |
+| `how` | **How it works**: 2 to 5 numbered ideas, each one or two sentences, in the order the learner needs them. Explain every code slot, every hidden catch, and where every number comes from. |
+| `names` | `[name in the pattern, what it is in their code]` for every placeholder in the pattern (`bar`, `value`, `ball`...). |
 | `where` | the file, the function, and where in it (above `app.run()`, inside `update()`, right after the `root = Entity(...)` line). |
 | `pattern` | a few lines of code showing the **syntax on a different, generic example** (a ball, a table, a trolley). Never the learner's own line, except pure setup (imports, boilerplate, Git commands), where you say so in `patternNote`. |
 | `patternNote` | one or two sentences on how the pattern maps to their case: "three things change for your plane: the object, the direction, the speed". |
