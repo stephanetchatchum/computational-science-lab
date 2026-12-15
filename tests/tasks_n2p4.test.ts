@@ -83,6 +83,12 @@ describe('step 1: the grid city', () => {
     expect(node(25, 12)).toBe(1262);
     expect(4900 * SP / 1000).toBe(1470);
     for (const s of ['1262', '(3822, 882, 196)', '[14700. 14700.]', '1,470 km', '**4900**', '**2500**']) has(0, s);
+    expect(node(49, 49)).toBe(2499); has(0, '**1262 2499**');
+    // 2 ring, 9 main, 39 side lines in each direction
+    const lines = Array.from({ length: N }, (_, l) => kindOf(l));
+    expect([lines.filter(k => k === 'ring').length, lines.filter(k => k === 'main').length, lines.filter(k => k === 'side').length]).toEqual([2, 9, 39]);
+    has(0, '9 main lines'); has(0, '39 side lines');
+    expect(4900 * 3).toBe(14700); has(0, '14,700 numbers');
   });
 });
 
@@ -121,6 +127,9 @@ describe('step 4: steady state and expected times', () => {
     near(REF.sim, PI_FREE, 1e-3); expect(Math.abs(REF.simOther - PI_FREE)).toBeGreaterThan(1e-3);
     near(roadTime('main', 3, FACTOR), 26.23, 0.005); near(roadTime('side', 3) * FACTOR, 43.71, 0.005);
     expect(coveredCount(STATIONS, 3, FACTOR)).toBe(2178); expect(coveredCount(STATIONS, 8, FACTOR)).toBe(1093);
+    // the test tolerance is 2e-3 (guide), not 1e-3
+    has(3, 'the test\'s 0.002'); expect(stepText(3)).not.toContain('test\'s 0.001');
+    near(21.6 * FACTOR, 26.23, 0.005);
     for (const s of ['[0.85714286 0.14285714]', '0.8570455', '0.858379', '**3 passed**', '1.2142857', '26.23 s', '43.71 s', '2,406 → 2,178', '1,395 → 1,093']) has(3, s);
   });
 });
@@ -133,6 +142,12 @@ describe('step 5: a night', () => {
     expect([ch(1127.1), ch(4 * 3600), ch(11.5 * 3600)]).toEqual([20, 0, 7]);
     expect([5, 5, 4, 4, 4, 3, 3, 3, 3, 3, 4, 5].reduce((a, b) => a + b)).toBe(46);
     near(REF.total500 / 500, 46.1, 0.01);
+    // centre and corner weights behind the 4.94 ratio
+    const top = 1 + 4 * Math.exp(-(2 * 150 ** 2) / (2 * 3000 ** 2)), corner = 1 + 4 * Math.exp(-(2 * 7350 ** 2) / (2 * 3000 ** 2));
+    near(top, 4.99, 0.005); near(corner, 1.01, 0.005); near(top / corner, 4.94, 0.005);
+    has(4, '4.99'); has(4, '1.01'); has(4, '**720 s**'); expect(3600 / 5).toBe(720);
+    // seed 17's last crew is home at minute 803.2 (reference run), so 800 ticks is too few
+    near(803.2479, 803, 0.5); expect(810).toBeGreaterThan(803.2479); has(4, '**810** ticks'); has(4, '09:23');
   });
   it('quotes the reference night', () => {
     has(4, `**${REF.calls17}** calls`); has(4, '**1127.1 s**'); has(4, '**581**'); has(4, '**934.6 s**'); has(4, '**23,049**');
@@ -174,6 +189,8 @@ describe('step 7: stations', () => {
     for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++) { n++; best = Math.max(best, cov(candR, [small[a], small[b], small[c]])); }
     expect(n).toBe(220); near(best, 0.7447, 5e-5);
     near((0.7447 - 0.6975) * 100, 4.72, 0.005);
+    const comb = (n: number, k: number) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); };
+    expect(comb(25, 6)).toBe(177100); has(6, '**177,100**'); expect(CAND[12]).toBe(node(25, 25));
     for (const s of ['0.449, 0.579, 0.704, 0.823, 0.937, 0.955', '**220**', '**0.6975**', '**0.7447**', '4.72 percentage points', ...REF.newSt]) has(6, s);
     near(0.107 / 0.0048, 22, 1);
   });
@@ -181,6 +198,7 @@ describe('step 7: stations', () => {
     let n = 0; const newR = reach([node(25, 25), node(15, 5), node(5, 35), node(45, 15), node(35, 45), node(5, 15)]);
     for (let j = 0; j < N * N; j++) if (newR.some(r => r[j])) n++;
     expect(n).toBe(2349);
+    has(7, 'test tolerance 0.002'); expect(stepText(7)).not.toContain('tolerance 0.001');
     for (const s of ['**2,178**', '**2,349**', '57.1% ± 0.8%', '21.9 ± 0.9 min', '**4.72 points**', '+10.7 points', '0.857046', ...REF.pooled]) has(7, s);
     near(Math.abs(0.857046 - PI_FREE), 0.0001, 5e-5);
   });
