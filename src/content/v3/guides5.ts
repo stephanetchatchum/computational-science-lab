@@ -65,9 +65,9 @@ export const GALAXY_GUIDE: Guide = {
       'Measure energy conservation',
       'The test that decides whether a long run means anything.',
       [
-        'Run a Plummer sphere of 10,000 particles for many dynamical times.',
+        'Run a Plummer sphere of 1,000 particles for 100 dynamical times, then confirm with 10,000 for 10 (10,000 for 100 would take hours on one core).',
         'Record total energy every step and report the drift as a fraction of the initial value.',
-        'Compare leapfrog with RK4 at the same step size and cost.',
+        'Compare leapfrog with RK4 at the same cost (RK4 then takes a four times bigger step, because each of its steps costs four force calculations).',
       ],
       'make run',
       'Leapfrog energy oscillating without a trend; RK4 drifting steadily in one direction.',
@@ -82,7 +82,7 @@ export const GALAXY_GUIDE: Guide = {
         'Verify the forces against direct summation, and plot force error against opening angle.',
       ],
       'make test',
-      'Forces agreeing with direct summation to within 0.1% at an opening angle of 0.3, with the error rising as the angle grows.',
+      'Forces agreeing with direct summation to within 0.1% on average (mean relative error over all particles) at an opening angle of 0.3, with the error rising as the angle grows; the worst single particle is off by about 1%.',
       'Plot the trade-off rather than picking a number. The curve of accuracy against speed is the real result of this step.',
     ),
     S(
@@ -101,10 +101,11 @@ export const GALAXY_GUIDE: Guide = {
       'Optimise in stages, verifying each one',
       'Four steps, each with a measured speedup and an identical result.',
       [
+        'Measure the four stages on the direct-summation force loop: it is one long regular loop, which is what SIMD and a GPU need. The tree walk jumps around in memory; give it its own OpenMP row.',
         'Stage 1: memory layout. Switch to structure-of-arrays and measure.',
         'Stage 2: OpenMP threads over the force loop. Measure scaling against thread count.',
-        'Stage 3: SIMD on the inner force computation. Measure.',
-        'Stage 4: a CUDA or OpenCL kernel for the force evaluation. Measure.',
+        'Stage 3: SIMD on the inner force computation (compile with -O3 -march=native and check the compiler\'s vectorisation report). Measure.',
+        'Stage 4: a CUDA or OpenCL kernel for the force evaluation. Measure, or write "not measured: no GPU" if you have none.',
         'After each stage, assert the particle positions match the reference after 100 steps within floating-point tolerance.',
       ],
       'make bench',
@@ -137,12 +138,12 @@ export const GALAXY_GUIDE: Guide = {
     ),
     S(
       'Build the interactive 3D viewer and write it up',
-      'A million stars you can orbit is the deliverable people remember.',
+      'A cloud of stars you can orbit is the deliverable people remember. The viewer can draw a million points; the simulation behind it will be thousands on a laptop, and the README says so.',
       [
         'Open **py/view.py**. Render the particles with VisPy, which can handle a million points interactively.',
         'Colour by galaxy of origin so the tidal tails are legible.',
         'README: the two-body verification, the force error curve, the profile, the four-stage speedup table with verification, the energy drift, and the rotation curve comparison.',
-        '**Limits**: collisionless only, no gas or star formation, a static halo potential, and idealised initial conditions.',
+        '**Limits**: collisionless only, no gas or star formation, a halo made of particles (heavy ones, which thicken the disc over time), and idealised initial conditions.',
       ],
       'python py/view.py',
       'An interactive 3D merger and a README whose headline is the verified speedup table.',
@@ -151,7 +152,7 @@ export const GALAXY_GUIDE: Guide = {
   ],
   done: [
     'The two-body orbit matches the Stage 3 solver to 1e-6.',
-    'Barnes-Hut forces agree with direct summation to 0.1% at an opening angle of 0.3.',
+    'Barnes-Hut forces agree with direct summation to 0.1% on average at an opening angle of 0.3.',
     'Every optimisation stage gives identical positions after 100 steps.',
     'Energy drift is under 0.1% over the merger run.',
     'Rotation curves with and without a halo are compared with a published observation.',
