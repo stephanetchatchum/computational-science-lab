@@ -76,9 +76,9 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     1: { widget: 'orderplot', caption: 'The three slopes your test demands: 1, 2 and 4. Computed live on y′ = −y, whose exact answer is 1/e.', lead: true },
     3: { widget: 'orderplot', caption: 'Note where the curves flatten at the bottom: below about 1e−12 the error stops shrinking because floating point has run out of digits.' },
     6: { widget: 'solverrace', caption: 'Same orbit, same step, two methods. Watch Euler gain energy out of nothing and spiral outward while RK4 stays on the circle.', lead: true },
-    5: { widget: 'solverrace', caption: 'The energy readings are the point of this step: a solver that conserves nothing cannot be trusted over a long run.' },
-    8: { widget: 'slingshot', caption: 'The analytic turn angle, live. Try v = 0.6 and r_p = 0.192: it should read 49.6°, which is one of the three cases in your test.', lead: true },
-    7: { widget: 'slingshot', caption: 'The gain can never exceed twice the planet speed. Push the sliders and watch it approach that bound but never cross it.' },
+    5: { widget: 'solverrace', caption: 'Watch the radius: RK4 holds the circle, which is what your drift test checks, while Euler spirals out. A solver that conserves nothing cannot be trusted over a long run.' },
+    7: { widget: 'slingshot', caption: 'The analytic turn angle, live. Try v = 0.6 and r_p = 0.192: it should read 49.6°, which is one of the three cases in your test.', lead: true },
+    8: { widget: 'slingshot', caption: 'The gain can never exceed twice the planet speed. Push the sliders and watch it approach that bound but never cross it.', lead: true },
   },
   n3p2: {
     0: { widget: 'cometbounce', caption: 'The two numbers that define this project: gravity at 25 millionths of Earth, and an escape speed you could beat on foot.', lead: true },

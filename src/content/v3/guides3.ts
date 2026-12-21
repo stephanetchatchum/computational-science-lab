@@ -37,7 +37,7 @@ def test_measured_orders_are_one_two_and_four():
 `;
 
 const ODE_T2 = `import numpy as np
-from src.gravity import circular_speed_toy, orbit_drift, turn_angle
+from src.gravity import circular_speed_toy, orbit_drift
 
 def test_toy_circular_speed():
     # G = M = 1, radius 5: speed is sqrt(1/5) = sqrt(0.2).
@@ -51,6 +51,9 @@ def test_the_rounded_speed_does_not():
     # 0.447 is 0.05% slow, so the orbit is a slight ellipse. This is expected.
     drift = orbit_drift(r=5.0, v=0.447, dt=0.01, steps=7000)
     assert 5e-3 < drift < 2e-2
+`;
+
+const ODE_T3 = `from src.gravity import turn_angle
 
 def test_turn_angle_matches_the_analytic_formula():
     # sin(delta/2) = 1 / (1 + r_p v^2 / (G m)), with G = 1 and m = 0.05.
@@ -63,14 +66,14 @@ export const ODE_GUIDE: Guide = {
   pip: ['numpy', 'scipy', 'pytest', 'matplotlib', 'ursina'],
   files: [
     ['src/__init__.py', 'empty file'],
-    ['src/solvers.py', 'Euler, midpoint, RK4 and adaptive RK45 behind one interface'],
+    ['src/solvers.py', 'Euler, midpoint and RK4 behind one interface (Go further: an adaptive step and leapfrog)'],
     ['src/convergence.py', 'the order study'],
-    ['src/gravity.py', 'acceleration, orbits and the analytic turn angle'],
+    ['src/gravity.py', 'acceleration, orbits and orbital energy (Go further: energy drift and the analytic turn angle)'],
     ['src/flyby.py', 'the slingshot: planet on rails, probe, velocity gain'],
-    ['src/search.py', 'find launch conditions that reach the target'],
-    ['src/viewer.py', '3D solar system with trails'],
+    ['src/search.py', 'the four-planet mission (Go further: the launch window search)'],
+    ['src/viewer.py', '3D solar system, and the flyby with a trail'],
     ['tests/test_ode.py', 'the checks'],
-    ['figures/', 'convergence and energy drift plots'],
+    ['figures/', 'the convergence plot and the viewer screenshot, and the Go further plots'],
     ['src/main.py', 'runs the 3D view'],
   ],
   words: [
@@ -135,7 +138,7 @@ export const ODE_GUIDE: Guide = {
     ),
     S(
       'Add an adaptive step',
-      'Real problems change pace. An adaptive solver takes small steps during a close flyby and large ones in between.',
+      'Real problems change pace. An adaptive solver takes small steps during a close flyby and large ones in between. You already have fixed-step RK4 from step 4; this Go further step lets the solver choose its own step.',
       [
         'Add RK45: take a step two ways, use the difference as an error estimate, and accept or shrink the step accordingly.',
         'Run it on a highly eccentric orbit and plot the step size against time: it must drop sharply at closest approach.',
@@ -155,13 +158,13 @@ export const ODE_GUIDE: Guide = {
         'Run the checks. Note that the third one expects the rounded speed 0.447 to drift, on purpose.',
       ],
       'python -m pytest -q tests/test_ode.py',
-      'VERIFIED: **5 passed, 1 failed** until step 8 (the sixth test needs {{turn_angle}}; give it a placeholder now), then **6 passed**. With the exact speed sqrt(0.2) the drift is under 1e-9; with 0.447 it is about 0.0095, which is a real ellipse and not a bug.',
+      'VERIFIED: **5 passed** (the 2 solver tests and these 3). With the exact speed sqrt(0.2) the drift is under 1e-9; with 0.447 it is about 0.0095, which is a real ellipse and not a bug.',
       'That third test is there so you never chase a bug that is actually a rounded input. Keep it.',
       ODE_T2,
     ),
     S(
       'Measure energy and angular momentum drift',
-      'The deepest test of a solver: does it conserve what physics says must be conserved?',
+      'The deepest test of a solver: does it conserve what physics says must be conserved? You already have {{energy(s)}} from step 7; this Go further step uses it to test the solvers over 100 orbits.',
       [
         'Compute total energy and angular momentum at every step.',
         'Plot their drift over 100 orbits for Euler, RK4 and leapfrog at the same step size.',
@@ -173,15 +176,17 @@ export const ODE_GUIDE: Guide = {
     ),
     S(
       'Verify the turn angle before building the flyby',
-      'The slingshot has an analytic answer for how far the probe turns. Check it before you trust the simulation.',
+      'The slingshot has an analytic answer for how far the probe turns. You already have {{acceleration}} from step 5 and the flyby from step 6; this Go further step checks the turn against that answer.',
       [
-        'Write {{turn_angle(v, rp, m)}} from the formula sin(delta/2) = 1/(1 + r_p v^2 / (G m)), in degrees.',
+        'Paste the code below at the bottom of **tests/test_ode.py** and run it: it fails until {{turn_angle}} exists.',
+        'Write {{turn_angle(v, rp, m)}} in **src/gravity.py** from the formula sin(delta/2) = 1/(1 + r_p v^2 / (G m)), in degrees.',
         'Run the three cases in the test and compare with the simulated deflection with the Sun switched off.',
         'Record both in your README.',
       ],
       'python -m pytest -q tests/test_ode.py',
-      'VERIFIED: the analytic angles are 92.3, 49.6 and 30.9 degrees for the three cases, and your simulation should land within about 2 degrees of each.',
+      'VERIFIED: **8 passed** (the 7 from the main path and this one). The analytic angles are 92.3, 49.6 and 30.9 degrees for the three cases, and your simulation should land within about 2 degrees of each.',
       'Switch the Sun off for this test. With the Sun on, its pull changes the geometry and you are no longer testing what you think you are.',
+      ODE_T3,
     ),
     S(
       'Build the flyby and check the speed gain',
@@ -192,12 +197,12 @@ export const ODE_GUIDE: Guide = {
         'Check two things: the speed in the planet\'s frame is unchanged by the flyby (to within a tolerance you state), and the gain in the Sun\'s frame never exceeds twice the planet speed.',
       ],
       'python -m pytest -q tests/test_ode.py',
-      'A speed gain that is positive, below twice the planet speed, and matches the frame argument.',
+      'VERIFIED: **7 passed** with your two flyby tests. A speed gain that is positive, below twice the planet speed, and matches the frame argument.',
       'If you see a gain larger than twice the planet speed, your planet is being accelerated by the probe, which breaks the on-rails assumption and invents energy.',
     ),
     S(
       'Search for a launch that reaches the target',
-      'Now the simulation is a tool: you are asking it a question rather than watching it.',
+      'Now the simulation is a tool: you are asking it a question rather than watching it. You already have the many-probe rules and **search.py** from step 7; this Go further step maps the window to Jupiter\'s distance.',
       [
         'Open **src/search.py**. Pick a target distance and sweep launch angle and speed.',
         'Record which combinations arrive, and plot the successful region.',
@@ -211,9 +216,10 @@ export const ODE_GUIDE: Guide = {
       'Fly the whole mission',
       'One flyby is a trick. Four in a row, with the planets where they actually are, is a mission, and it is the reason Voyager exists.',
       [
+        'First make the gravity rules take many probes at once (a state of shape (n, 4)), so hundreds of launches fly together.',
         'Put four planets on rails at the relative radii and periods of Jupiter, Saturn, Uranus and Neptune.',
         'Search over launch date and launch speed for a trajectory that passes each in turn and reaches the outermost. The window is a thin line: start from the planet phases the task cards give, or a random search will almost never find it.',
-        'Report the total speed gained from flybys against the launch speed, and the travel time.',
+        'Report the total speed gained from flybys against the launch speed, and the travel time. The orbital energy ½v² − 1/r measures the gain fairly.',
         'Then shift the planet phases by a few months and show the same launch no longer works at all.',
       ],
       'python -m src.search',
@@ -227,18 +233,19 @@ export const ODE_GUIDE: Guide = {
         'Open **src/viewer.py**. Draw the Sun, the planet on its circle, and the probe with a fading trail, in Ursina.',
         'Show speed in both frames on screen, so the viewer can see one stay constant while the other jumps.',
         'Let the user change launch angle with the arrow keys and relaunch.',
+        'Finish with a short **README.md**: the question, the measured orders, the flyby speeds, the mission, a screenshot and one line of limits.',
       ],
       'python -m src.viewer',
-      'A 3D flyby where the Sun-frame speed jumps and the planet-frame speed does not.',
+      'VERIFIED: a 3D flyby where the Sun-frame speed jumps from 0.138 to 0.647 and the planet-frame speed barely moves (0.300 to 0.308). The README tells the story: orders 1.018, 2.032 and 4.035, **7 passed**, and a launch at 1.33 that reaches Neptune after 25.1 years because the flybys added 0.071 of launch speed (about 2.1 km/s).',
       'Showing both speeds at once is the single best teaching device in this project. Do not leave it out.',
     ),
     S(
       'Write it up',
-      'The convergence orders and the conservation plots are the deliverable.',
+      'The convergence orders are the deliverable. You already have a short README from step 8; this Go further step turns it into a full report.',
       [
-        'README: the three measured orders, the adaptive step history, energy and angular momentum drift for three solvers, the turn angle validation, and the launch window map.',
-        '**Limits**: planet on rails, no relativistic effects, toy units, and a single planet.',
-        'Add the convergence and drift figures plus a screenshot.',
+        'README: the three measured orders and the mission, plus whatever Go further steps you did: the adaptive step history, energy and angular momentum drift for three solvers, the turn angle validation, and the launch window map.',
+        '**Limits**: planet on rails, no relativistic effects, toy units, and a single planet in the viewer.',
+        'Add the convergence figure and the screenshot, and the Go further figures if you made them.',
       ],
       null,
       'A README whose central table is the measured convergence orders.',
@@ -248,8 +255,10 @@ export const ODE_GUIDE: Guide = {
   done: [
     'Measured convergence slopes are within 0.05 of 1, 2 and 4.',
     'With the exact circular speed sqrt(0.2) the orbit radius holds to under 1e-9.',
-    'The analytic turn angles 92.3, 49.6 and 30.9 degrees are reproduced within 2 degrees.',
-    'The flyby speed gain never exceeds twice the planet speed.',
+    'The flyby speed gain never exceeds twice the planet speed, and the planet-frame speed changes by under 5%.',
+    'A launch at 1.33 passes Jupiter, Saturn and Uranus and reaches Neptune after 25.1 years; three months late, the same launch misses.',
+    'The viewer shows the Sun-frame speed jump while the planet-frame speed barely moves.',
+    'Go further: the analytic turn angles 92.3, 49.6 and 30.9 degrees are reproduced within 2 degrees.',
   ],
   stuck: [
     ['RK4 shows order 1', 'Your k values are being evaluated at the wrong times, or you reused k1 where k2 belongs.'],
@@ -291,9 +300,9 @@ export const COMET_GUIDE: Guide = {
     ['src/body.py', 'the comet: its shape, its spin, and the gravity it makes'],
     ['src/lander.py', 'propagation, touchdown detection and bouncing'],
     ['src/shoot.py', 'finding release conditions that reach the target'],
-    ['src/sensitivity.py', 'how much a millimetre per second costs you'],
+    ['src/sensitivity.py', 'Go further: how much a millimetre per second costs you'],
     ['src/viewer.py', '3D comet with the trajectory and the bounces'],
-    ['src/main.py', 'watch the descent'],
+    ['src/main.py', 'watch the descent, and the landing that stays'],
     ['tests/test_comet.py', 'the checks'],
   ],
   words: [
@@ -382,7 +391,7 @@ export const COMET_GUIDE: Guide = {
       'Find out how precise you have to be',
       'This is the result: the number that tells a mission planner whether the release can be executed at all.',
       [
-        'Open **src/sensitivity.py**. Perturb the release velocity by 1 mm/s in each direction and measure how far the landing site moves.',
+        'You already have the release that hits from step 6, and you watched it land and stay in step 7. Open **src/sensitivity.py**. Perturb the release velocity by 1 mm/s in each direction and measure how far the landing site moves.',
         'Do the same for release position, and for the comet spin phase in degrees.',
         'Report metres of landing error per millimetre per second, and per degree of spin.',
       ],
@@ -391,16 +400,17 @@ export const COMET_GUIDE: Guide = {
       'Compare that with what a real spacecraft can execute. If the required precision is finer than that, the honest conclusion is that the mission needs anchoring rather than better aim, which is exactly what Rosetta concluded.',
     ),
     S(
-      'Write it up',
-      'The sensitivity study is the result; the bounce is the picture.',
+      'Land on the target and stay there',
+      'The finish: the release you solved for in step 6, flown with every bounce and replayed on screen. It touches down on the target and stays, which is the whole mission. Then a short write-up.',
       [
-        'README: surface gravity and escape speed with your hand calculations, the point-mass reduction check, the bounce validation, the mission solution, and the sensitivity numbers.',
-        '**Limits**: a simplified two-lobe shape rather than the real one, uniform density, no outgassing, and one restitution coefficient for the whole surface.',
-        'Add a screenshot of the bounce trajectory and the sensitivity table.',
+        'Open **src/main.py**. Fly the step 6 answer once, before the window opens: release 100 m above the target with the bisected push, with bounces, logged.',
+        'Replay the whole run in 20 seconds on screen, and turn the target green once the lander has settled inside it.',
+        'Change the release to 2 km up and watch the same aim bounce away, then set it back.',
+        'README: the landing first, then the checks (hand numbers, **3 passed**, the drop, the bounce rule), then **Limits**, with a screenshot of the green target.',
       ],
-      null,
-      'A README whose headline is metres of landing error per millimetre per second of release error.',
-      'Say plainly that the Philae sequence is a qualitative reference, not a validation. You are not reproducing their trajectory; you are showing why that class of outcome was likely.',
+      'python -m src.main',
+      'VERIFIED: from 100 m up a push of about −4.53 mm/s touches down on the target after 757 s at 0.219 m/s, hops 7 more times, and settles 27.9 m from the centre, inside the 50 m target, which turns green. From 2 km up the first touchdown is on the target too, but at 0.658 m/s, and it comes to rest 483 m away.',
+      'Say plainly that the Philae sequence is a qualitative reference, not a validation. You are not reproducing their trajectory; you are showing why that class of outcome was likely. Go further: sensitivity then measures how far a 1 mm/s aiming error moves the landing.',
     ),
   ],
   done: [
@@ -408,7 +418,8 @@ export const COMET_GUIDE: Guide = {
     'Shape gravity reduces to GM/r² within 1% at ten radii.',
     'A 1 m drop takes about 90 s and arrives at 0.022 m/s.',
     'Bounce height matches restitution squared times drop height.',
-    'The shooting solution is confirmed by the forward simulation, and sensitivity is reported per mm/s.',
+    'The shooting solution is confirmed by the forward simulation: released 100 m up, the lander settles 27.9 m from the target\'s centre and the target turns green; from 2 km up it bounces away.',
+    'Go further (optional): sensitivity in metres of landing error per mm/s of aim, per metre of release position, and per degree of spin.',
   ],
   stuck: [
     ['The lander falls in a fraction of a second', 'Earth gravity has crept in. Print the acceleration magnitude: it should be about 2.4e-4.'],

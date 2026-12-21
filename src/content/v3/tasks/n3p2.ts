@@ -5,20 +5,25 @@
  * Numbers are checked in tests/tasks_n3p2.test.ts; the simulation numbers come from a Python reference run of exactly
  * the code in these cards (numpy 2.5, cloud make_elements(5000, seed=1)).
  *
+ * One-week main path: guide steps 1 to 6 and 8, shown as pages 1 to 7 (commits "Step N: ..." use the page number).
+ * Guide step 7 is the optional extra "Go further: sensitivity" (src/content/v3/extras/n3p2.ts); it commits as
+ * "Go further, sensitivity: ...". Nothing on the main path uses land, per, spin or sensitivity.py's results.
+ *
  * Names used across the steps (keep them the same everywhere):
  *   src/body.py        G, M, R_MEAN, PERIOD_H, LOBES, make_elements, ELEMENTS, height_above, TARGET, TARGET_RADIUS,
  *                      surface_gravity, escape_speed, gravity_at
  *   src/viewer.py      build_scene (returns {'comet', 'target'})
  *   src/lander.py      rk4_step, adaptive_step, rates, TOL, DT_MAX, fly, E, STOP_SPEED, normal_at, bounce, fly_bounces
  *   src/shoot.py       SPEED_LIMIT, RELEASE_X, FALL, release_state, miss, bisect, success
- *   src/sensitivity.py land, per, spin
+ *   src/main.py        (page 7) HEIGHT, PUSH, path, end, stayed, SPEED_UP = path[-1][0] / 20
+ *   src/sensitivity.py (Go further: sensitivity) land, per, spin
  */
 import type { BuildTask } from '../../legacy/curriculum.js';
 
-const GIT = (n: number, msg: string): BuildTask => ({
+const GIT = (n: number | string, msg: string, add = 'src/ tests/'): BuildTask => ({
   task: 'Save your work to Git.',
   where: 'Git Bash, in the project folder.',
-  pattern: `git add src/ tests/\ngit commit -m "Step ${n}: ${msg}"\ngit push`,
+  pattern: `git add ${add}\ngit commit -m "${typeof n === 'number' ? `Step ${n}` : `Go further, ${n}`}: ${msg}"\ngit push`,
   check: '{{git status}} afterwards says **nothing to commit**. Do not add **.venv**, **__pycache__** or **.pytest_cache**.',
 });
 
@@ -582,11 +587,11 @@ export const TASKS: BuildTask[][] = [
     },
     GIT(6, 'shooting method and a release that stays'),
   ],
-  // Step 7: find out how precise you have to be
+  // Step 7 (Go further: sensitivity): find out how precise you have to be
   [
     {
       task: 'In **sensitivity.py**, write {{land(state)}}: where the first touchdown is.',
-      goal: 'A short way to ask "where does this release come down?", so you can call it many times with small changes. It returns the touchdown position, three numbers.',
+      goal: 'You already have the release that hits from step 6 (height 1600, push about **−4.53 mm/s**), and you watched it land and stay in step 7. This Go further step asks how precisely that release must be flown. First, a short way to ask "where does this release come down?", so you can call it many times with small changes. It returns the touchdown position, three numbers.',
       how: [
         '{{fly(state)}} returns {{(t, s, top)}}. The position is the first three numbers of the state, {{s[:3]}}.',
         'Only the first touchdown counts here: the aim is to hit the target, and staying was checked in step 6.',
@@ -656,51 +661,95 @@ export const TASKS: BuildTask[][] = [
       pattern: 'python -m src.sensitivity',
       check: 'One line per input: **0.75 m per mm/s**, **0.96 m per m**, **8.4 m per degree** for the 100 m release. Releases kilometres out give far more (Philae was about 22 km); from 2 km you already have 5.7, growing with height.',
     },
-    GIT(7, 'sensitivity of the landing'),
+    GIT('sensitivity', 'sensitivity of the landing'),
   ],
-  // Step 8: write it up
+  // Step 8 (page 7): land on the target and stay there, then write it up
   [
     {
-      task: 'Write the README\'s verification section.',
-      goal: 'Show the reader the code does the maths right: every place where a hand number and the code agree.',
+      task: 'In **main.py**, fly the mission solution once, before the window opens.',
+      goal: 'The finish uses your answer from step 6: release **100 m** above the target (height 1600) with the push that bisection finds, about **−4.53 mm/s**, and fly it with every bounce. It touches down **8** times and comes to rest **27.9 m** from the target\'s centre, inside its 50 m circle.',
       how: [
-        'g, escape speed and weight by hand and by code: 2.447e-4 m/s², 0.899 m/s, 0.0245 N.',
-        'The ten-radii check (the 3 passing tests) and the drops against the hand sums.',
-        'The bounce rule: hop tops against e² and e⁴.',
+        '{{HEIGHT = 1600}} is the release height. It is a name at the top so that one later card can change it in one place.',
+        '{{bisect(lambda p: miss(HEIGHT, p), -50, 50)}} finds the push again: the same call as step 6. It flies the release **15** times, about a second of work.',
+        '{{fly_bounces(..., log=path)}} flies the answer and fills {{path}} with (t, x, y, z) rows, as in step 5. It returns the list of touchdowns and the final state, {{end}}.',
+        '{{np.linalg.norm(end[:3] - TARGET)}} is how far from the target\'s centre the lander came to rest.',
+      ],
+      where: '**src/main.py**, before {{app = Ursina()}}, in place of the Philae flight. Import {{release_state}}, {{miss}} and {{bisect}} from {{src.shoot}}, and {{TARGET}} and {{TARGET_RADIUS}} from {{src.body}}.',
+      pattern: 'HEIGHT = 1600\nPUSH = bisect(lambda p: miss(HEIGHT, p), -50, 50)\npath = []\nhits, end = fly_bounces(release_state(HEIGHT, PUSH), log=path)\nprint(PUSH, len(hits), np.linalg.norm(end[:3] - TARGET))',
+      patternNote: 'Your own functions from steps 5 and 6, put together: copy it.',
+      check: 'Before the window opens it prints about **−4.526**, **8** and **27.9**: the push in mm/s, the number of touchdowns, and metres from the target\'s centre.',
+      mistakes: [
+        ['**The window takes a second or two longer to open**', 'Normal: bisection flies the release 15 times, then the whole run once, all before {{app = Ursina()}}.'],
+        ['**ValueError: too many values to unpack (expected 2)**', 'You called {{fly}}, which returns three things and stops at the first touchdown. Use {{fly_bounces}}.'],
+      ],
+    },
+    {
+      task: 'Replay the mission in the viewer, the whole run in 20 seconds.',
+      goal: 'Watch the answer work. The run lasts about **2,540 s**. {{SPEED_UP = path[-1][0] / 20}} plays any run in **20 s** on screen: here about **127** times faster, so the lander reaches the target about **6 s** in.',
+      how: [
+        '{{path[-1][0]}} is the time of the last logged row: how long the whole run is, in simulated seconds.',
+        'Divided by 20, it is the speed-up that fits the run into 20 screen seconds. A longer run gets a bigger speed-up by itself.',
+        'The replay inside {{update()}} is the one from steps 4 and 5, unchanged. Only {{path}} and {{SPEED_UP}} are new.',
+        'The comet stays still, as before: the flight was computed with the comet held still.',
+      ],
+      where: '**src/main.py**: the new {{SPEED_UP}} line goes under the flight and replaces the old {{SPEED_UP}} line.',
+      pattern: 'SPEED_UP = path[-1][0] / 20      # the whole run in 20 s on screen',
+      patternNote: 'One line, copy it.',
+      check: '{{python -m src.main}}: the lander drifts down for about **6 s**, touches the orange target, makes one hop of about **25 m** and a few tiny ones, and is still at **20 s**, resting on the target.',
+      mistakes: [
+        ['**It is all over in about 2.5 s**', 'An old {{SPEED_UP = 1000}} line comes after the new one and wins. Keep only the new line.'],
+        ['**The replay jumps back to the start at a bounce**', 'Each {{fly}} logs its own time from 0. In {{fly_bounces}}, add the running total {{t}} to each row, as in step 5.'],
+      ],
+    },
+    {
+      task: 'Turn the target green once the lander has settled inside it.',
+      goal: 'A clear finish on screen: when the replay reaches its end and the lander rests within **50 m** of the target\'s centre (yours: **27.9 m**), the orange target turns **green**.',
+      how: [
+        'Work the answer out once, before the window: {{stayed = np.linalg.norm(end[:3] - TARGET) < TARGET_RADIUS}}. It is True or False.',
+        'In {{update()}}, the replay is over when the lander\'s clock has passed the last row: {{lander.clock >= path[-1][0]}}.',
+        'When both are true, colour the target: {{scene[\'target\'].color = color.green}}. {{and}} joins the two tests.',
+      ],
+      where: '**src/main.py**: {{stayed}} under the flight; the {{if}} at the end of {{update()}}.',
+      pattern: 'if clock >= show_end and won:\n    lamp.color = color.green',
+      patternNote: 'A generic lamp that lights up at the end of a show, but only after a win.',
+      names: [['clock', '{{lander.clock}}'], ['show_end', '{{path[-1][0]}}'], ['won', 'your {{stayed}}'], ['lamp', "the target: {{scene['target']}}"]],
+      check: '{{print(stayed)}} before the window says **True**. On screen the target turns green at about 20 s and stays green.',
+      hints: ["{{if lander.clock >= path[-1][0] and stayed:}} then {{scene['target'].color = color.green}}"],
+      mistakes: [['**It is green from the start**', 'The clock test is missing, so only {{stayed}} is checked. Both must be true.']],
+    },
+    {
+      task: 'Set {{HEIGHT}} to 3500 and watch a release from 2 km up bounce away.',
+      goal: 'See step 6\'s finding with your own eyes: the release has to be low. From **2,000 m** up, bisection still finds a push that hits (about **−22.39 mm/s**), and the first touchdown is on the target, but at **0.658 m/s**. The lander leaps **267 m** high and creeps away, resting **483 m** from the target after **10** touchdowns. The target stays orange.',
+      how: [
+        'Only {{HEIGHT}} changes. The push, the flight, the speed-up and the green test all follow from it.',
+        'This run is about **13,520 s** long, so {{SPEED_UP}} becomes about **676** by itself: still 20 s on screen.',
+        'When you have watched it, set {{HEIGHT}} back to **1600**: the green landing is the finish.',
+      ],
+      where: 'The {{HEIGHT}} line in **src/main.py**.',
+      check: 'It prints about **−22.39**, **10** and **483**. On screen the lander touches the target after about **11 s**, leaps high, and comes to rest far away; the target stays orange.',
+      mistakes: [['**It turns green anyway**', 'Your {{stayed}} test is using the first touchdown, not {{end}}. The first touchdown is on the target; the place it comes to rest is not.']],
+    },
+    {
+      task: 'Write a short README: the landing first, then the checks, then the limits.',
+      goal: 'One page a stranger can read in two minutes. The headline: released **100 m** above the target with a push of **−4.53 mm/s**, the lander touches down at **0.219 m/s** and settles **27.9 m** from the centre, inside the 50 m target. From 2 km up it bounces away, so the release must be within about **200 m** of the surface.',
+      how: [
+        '**Result**: the headline above, in two sentences.',
+        '**Checks**: g = 2.447e-4 m/s² and escape speed 0.899 m/s, by hand and by code; the **3 passed** tests; the 1 m drop in 89.9 s against 90.4 s by hand; hop tops 0.2498 m and 0.0624 m against e² = 0.25 and e⁴ = 0.0625.',
+        '**Limits**, one line each: two spheres, not the real shape; even density; no spin during the flight; no outgassing; one restitution for the whole surface; no friction. Philae is the same **kind** of outcome, not the same trajectory: a qualitative reference, not a validation.',
       ],
       where: '**README.md** in the project folder.',
-      check: 'It quotes 2.447e-4 m/s², 0.899 m/s, 0.0245 N; the 3 passing tests; 89.9 s against 90.4 s; hop tops 0.2498 m and 0.0624 m against 0.25 and 0.0625.',
+      check: 'The README opens with 100 m, −4.53 mm/s, 0.219 m/s and 27.9 m, then the checks, then **Limits**.',
     },
     {
-      task: 'Write the results: the mission solution and the headline sensitivity.',
-      goal: 'One headline number a planner can use: metres of landing error per mm/s of release error.',
+      task: 'Add a screenshot of the green target to the README.',
+      goal: 'The picture people remember: your lander resting on a green target on a two-lobed comet.',
       how: [
-        'Give the number with the release it was measured for, and the change you used (δ = 1 mm/s). Without those it means nothing.',
-        'Add the mission answer from step 6, and the finding that high releases arrive too fast to stay.',
+        'Run with {{HEIGHT = 1600}}, wait for the green, and take a screenshot.',
+        'Save it as **figures/landed.png** and link it from the README with {{![The lander settled on the target](figures/landed.png)}}.',
       ],
-      where: '**README.md**.',
-      check: 'Headline: **metres of landing error per mm/s** (0.75 from 100 m, 5.7 from 2 km), with the release it was measured for and δ = 1 mm/s. Plus the finding that releases higher than about 200 m arrive too fast and bounce away.',
+      where: 'A folder **figures/**, linked from **README.md**.',
+      check: 'The README shows the picture when opened on GitHub.',
     },
-    {
-      task: 'Write the **Limits**, and say plainly what Philae is and is not.',
-      goal: 'Tell the reader what the model leaves out, so nobody trusts it further than it goes.',
-      how: [
-        'List each simplification in one line. Each could change the numbers; none changes why landing is hard.',
-        'Philae shows the **same kind** of outcome, not the same trajectory: a qualitative reference, not a validation.',
-      ],
-      where: '**README.md**.',
-      check: 'Two spheres, not the real shape; even density; a grainy cloud of 2,171 elements; no spin in the flight; no outgassing; one restitution; no friction except "settled = stopped". Philae is a qualitative reference, not a validation.',
-    },
-    {
-      task: 'Add a screenshot of the bounce replay and the sensitivity table.',
-      goal: 'The bounce is the picture people remember; the table is the result. Both belong on the front page.',
-      how: [
-        'Save the pictures in a **figures/** folder inside the project.',
-        'Link each one from the README with {{![what it shows](figures/name.png)}}.',
-      ],
-      where: 'A folder **figures/**, linked from the README.',
-      check: 'The README shows both pictures when opened on GitHub.',
-    },
-    GIT(8, 'write-up'),
+    GIT(7, 'the mission lands and stays, and the write-up', 'src/ tests/ README.md figures/'),
   ],
 ];

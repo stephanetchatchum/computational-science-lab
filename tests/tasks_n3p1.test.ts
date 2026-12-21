@@ -104,21 +104,21 @@ describe('step 5: adaptive step', () => {
 
 describe('steps 6 to 8: gravity, drift, turn angle', () => {
   it('acceleration and drift', () => {
-    near(-3 / 125, -0.024, 1e-12); has(5, '[−0.024 −0.032]'); has(5, '−0.04'); has(5, '5 passed, 1 failed');
+    near(-3 / 125, -0.024, 1e-12); has(5, '[−0.024 −0.032]'); has(5, '−0.04'); has(5, '**5 passed**'); expect(2 + 3).toBe(5);
     let s = [5, 0, 0, 0.447], t = 0, worst = 0;
     for (let i = 0; i < 7000; i++) { s = rk4Step(sunOnly, t, s, 0.01); t += 0.01; worst = Math.max(worst, Math.abs(Math.hypot(s[0], s[1]) - 5)); }
     near(worst, 0.00954, 1e-5); has(5, '0.00954');
     expect(Math.sqrt(1 / 5)).toBe(0.4472135954999579); has(5, '0.4472135954999579');
   });
   it('energy and drift numbers', () => {
-    near(0.5 * 0.2 - 1 / 5, -0.1, 1e-12); near(0.5 * 0.64 - 1, -0.68, 1e-12); near(period(0.8), 3.9616, 5e-5);
+    near(0.5 * 0.2 - 1 / 5, -0.1, 1e-12); has(10, '**−0.1**'); near(0.5 * 0.64 - 1, -0.68, 1e-12); near(period(0.8), 3.9616, 5e-5);
     expect(Math.round((100 * period(0.8)) / 0.01)).toBe(39616);
     ['−0.68', '3.9616', '39,616', '[0.995, −0.09975]', ...Object.values(REF.drift)].forEach(x => has(6, x));
     near(0.5 * 0.1 * -0.995 - 0.05, -0.09975, 1e-12);
   });
   it('turn angles', () => {
     near(turn(0.4, 0.121, 0.05), 92.25, 0.005); near(turn(0.6, 0.192, 0.05), 49.64, 0.005); near(turn(0.6, 0.382, 0.05), 30.93, 0.005);
-    ['92.25', '49.64', '30.93', '6 passed', ...REF.simTurn].forEach(x => has(7, x));
+    ['92.25', '49.64', '30.93', '**8 passed**', ...REF.simTurn].forEach(x => has(7, x)); expect(7 + 1).toBe(8);
     near(Number(REF.simTurn[0]) - turn(0.4, 0.121, 0.05), 0.9, 0.01);
     near(0.121 * Math.sqrt(1 + (2 * 0.05) / (0.121 * 0.4 ** 2)), 0.3004, 5e-5); has(7, '0.3004');
   });
@@ -129,7 +129,7 @@ describe('steps 9 to 11: flyby, window, mission', () => {
     near(5.203 ** -0.5, 0.4384, 5e-5); near(2 * 5.203 ** -0.5, 0.877, 5e-4); has(8, '0.4384'); has(8, '0.877');
     near(-1 / 5.703 ** 2 - 0.01 * 0.5 / 0.125, -0.07075, 5e-6); has(8, '−0.07075');
     near(5.203 ** -0.5 - 0.3, 0.138, 5e-4);
-    Object.values(REF.flyby).flat().forEach(x => has(8, x)); has(8, '8 passed');
+    Object.values(REF.flyby).flat().forEach(x => has(8, x)); has(8, '**7 passed** (2 + 3 + your 2)'); expect(2 + 3 + 2).toBe(7);
     has(8, `t = **${REF.flyby.endT}**`);
   });
   it('launch window', () => {
@@ -156,5 +156,96 @@ describe('steps 12 and 13: viewer and write-up', () => {
   it('README numbers in real units', () => {
     near(hohmann(5.2) * 29.78, 38.6, 0.05); near((hohmann(5.2) - 1) * 29.78, 8.8, 0.05);
     ['1.018', '2.032', '4.035', '38.6 km/s', '8.8 km/s', '2.1 km/s', '25.1 years', '+0.888'].forEach(x => has(12, x));
+  });
+});
+
+// One week, about ten hours. The page numbers main-path steps by position (guide 6, 9, 11, 12 show as 5 to 8);
+// Go further steps are called by name.
+const MAIN = [1, 2, 3, 4, 6, 9, 11, 12];
+const PAGE: Record<number, number> = Object.fromEntries(MAIN.map((g, i) => [g, i + 1]));
+const EXTRA_NAME: Record<number, string> = { 5: 'adaptive step', 7: 'energy drift', 8: 'turn angle', 10: 'launch window', 13: 'full report' };
+const COMMIT: Record<number, string> = Object.fromEntries(Array.from({ length: 13 }, (_, i) => i + 1).map(n => [n, PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `]));
+const G = GUIDES_V3.n3p1;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+
+describe('n3p1: the one-week main path', () => {
+  it('pages: guide 1, 2, 3, 4, 6, 9, 11, 12 are pages 1 to 8', () => {
+    expect(PAGE).toEqual({ 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 9: 6, 11: 7, 12: 8 });
+  });
+  it('guide steps 5, 7, 8, 10 and 13 are extras; the rest are not', () => {
+    G.steps.forEach((st, i) => expect(!!st.extra, `step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(G.steps.filter(s => !s.extra).length).toBe(8);
+  });
+  it('main path: 2 to 9 cards a step, 58 cards in all (about ten hours)', () => {
+    const counts = MAIN.map(n => TASKS[n - 1].length);
+    for (const c of counts) { expect(c).toBeGreaterThanOrEqual(2); expect(c).toBeLessThanOrEqual(9); }
+    expect(counts).toEqual([9, 4, 7, 7, 7, 7, 9, 8]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(58);
+    expect(TASKS.flat().length - 58).toBe(6 + 7 + 6 + 6 + 8);
+  });
+  it('main-path cards: "What we want" and 1 to 5 "How" ideas, except pure setup; one short task line', () => {
+    const setup = /^(Save your work to Git|Paste |Set up the project folder|Make the files)/;
+    for (const n of MAIN) for (const t of TASKS[n - 1]) {
+      expect(t.task.length, t.task).toBeLessThanOrEqual(110);
+      if (setup.test(t.task)) continue;
+      expect(t.goal, t.task).toBeTruthy();
+      expect(t.how?.length ?? 0, t.task).toBeGreaterThanOrEqual(1);
+      expect(t.how!.length, t.task).toBeLessThanOrEqual(5);
+      expect(t.check ?? t.pattern, t.task).toBeTruthy();
+    }
+  });
+  it('commit messages: "Step N" with the page number on the main path, "Go further, <name>" on extras', () => {
+    TASKS.forEach((t, i) => expect(t[t.length - 1].pattern, `guide step ${i + 1}`).toContain(COMMIT[i + 1]));
+  });
+  it('every learner-visible "step N" is a page number (1 to 8); other projects\' steps and code do not count', () => {
+    for (const [i, st] of G.steps.entries()) {
+      const text = (strip(TASKS[i]) + strip({ ...st, tasks: undefined })).replace(/Project \d+, steps? \d+/g, '');
+      for (const m of text.matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(8);
+    }
+    // References that moved: the array shape is needed in step 7 (the mission), the flyby is step 6.
+    has(0, 'wrong shape in step 7'); has(0, "step 6's flyby"); has(8, 'on arrays in step 7'); has(11, "step 6's starting point");
+  });
+  it('the main path never leans on an extra: no adaptive, drift, turn-angle or window names', () => {
+    for (const n of MAIN) {
+      const text = strip(TASKS[n - 1]) + strip({ ...G.steps[n - 1], tasks: undefined, lessons: undefined });
+      expect(text, `step ${n}`).not.toMatch(/adaptive_rk4|kepler|leapfrog|ang_mom|drift_history|turn_angle|simulated_turn|launch_states|arrival_angles|cheapest_speed|stepsize\.png|drift\.png|window\.png|placeholder \{\{turn/);
+    }
+    // What the extras made before is now made on the main path (page 7): the many-probe rules, energy, and the __main__ block of search.py.
+    expect(TASKS[10][0].task).toMatch(/^Make the gravity rules work for many probes/);
+    expect(TASKS[10].some(t => t.task.startsWith('Write {{energy(s)}}'))).toBe(true);
+    has(10, "A new {{if __name__ == '__main__':}} block at the bottom of **search.py**");
+    expect(G.steps[5].code).not.toContain('turn_angle');
+    expect(G.steps[7].code).toContain('from src.gravity import turn_angle');
+  });
+  it('extras that repeat or build on main-path work say so first', () => {
+    for (const n of [5, 7, 8, 10, 13]) expect(TASKS[n - 1][0].goal, `step ${n}`).toMatch(/You already have/);
+    for (const n of [5, 7, 8, 10, 13]) expect(G.steps[n - 1].why, `step ${n}`).toContain('You already have');
+    // The energy card and the vectorising card moved to the main path; the extras no longer repeat them.
+    expect(JSON.stringify(TASKS[6])).not.toContain('Write {{energy(s)}}');
+    expect(JSON.stringify(TASKS[9])).not.toContain('Make the gravity rules work');
+    expect(JSON.stringify(TASKS[12])).not.toContain('Add a screenshot');
+  });
+  it('test counts: 2, 5 then 7 passed on the main path; Go further: turn angle makes it 8', () => {
+    has(3, '**2 passed**'); has(5, '**5 passed**'); has(8, '**7 passed**'); has(10, '**7 passed**'); has(11, '**7 passed**');
+    expect(G.steps[3].see).toContain('**2 passed**'); expect(G.steps[5].see).toContain('**5 passed**');
+    expect(G.steps[8].see).toContain('**7 passed**'); expect(G.steps[11].see).toContain('**7 passed**');
+    expect(G.steps[7].see).toContain('**8 passed**'); has(7, '**8 passed**');
+    expect(2 + 3).toBe(5); expect(5 + 2).toBe(7); expect(7 + 1).toBe(8);
+    for (const n of [5, 10]) expect(strip(TASKS[n - 1]) + (G.steps[n - 1].see ?? '')).not.toMatch(/\d+ passed/);
+  });
+  it('page 7: energy is written on the main path, with its numbers', () => {
+    near(0.5 * 0.2 - 1 / 5, -0.1, 1e-12); near(0.5 * 1.33 ** 2 - 1, -0.1155, 5e-5);
+    has(10, '**−0.1155**'); has(10, 'from the last card gives E');
+  });
+  it('the finish (page 8): the flyby viewer and a short write-up with the headline numbers', () => {
+    const last = TASKS[11];
+    expect(last.at(-2)!.task).toMatch(/short README/);
+    const w = JSON.stringify(last.at(-2));
+    for (const s of ['**1.33**', '7.65', '**25.1 years**', '**0.071**', '**2.1 km/s**', '**1.391**', '**1.018**', '**2.032**', '**4.035**', '**7 passed**', '**0.138 → 0.647**', '**0.300 → 0.308**', 'figures/viewer.png']) expect(w, s).toContain(s);
+    near(REF.mission.when[3] / (2 * Math.PI), 25.1, 0.05); near(hohmann(30.07), 1.391, 5e-4);
+    near(Math.sqrt(2 * (REF.mission.energy[3] + 1)) - 1.33, 0.071, 5e-4); near(0.071 * 29.78, 2.1, 0.05);
+    near(slope(eulerStep), 1.018, 5e-4); near(slope(midStep), 2.032, 5e-4); near(slope(rk4Step), 4.035, 5e-4);
+    for (const s of ['0.138', '0.647', '0.300', '0.308', '1.018', '25.1 years', '0.071', '2.1 km/s']) expect(G.steps[11].see).toContain(s);
+    expect(last.at(-1)!.pattern).toContain('README.md');
   });
 });

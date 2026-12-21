@@ -108,7 +108,7 @@ export const LESSONS: Lesson[][] = [
       ev('A swing', 'On a swing you are slow at the top of each arc and fastest at the bottom. The fastest part goes by in a flash.'),
       play('Slow the probe at the far end', 'Start below circular speed. The orbit becomes an oval, and the probe whips round close to the star.', 'orbit', { v0: 0.5 }),
       word('The words', 'The oval is an **ellipse**. Its closest point to the Sun is the **perihelion**, its farthest the **aphelion**. A very stretched ellipse is called **highly eccentric**. Near perihelion everything changes fast; out at aphelion, slowly.'),
-      board('How much faster?', ['start at r = 1, moving sideways at 0.3', 'closest point: r = 0.047', 'speed there: 6.37', '6.37 ÷ 0.3 = 21 times faster than at the far end', 'step 7 shows where these numbers come from']),
+      board('How much faster?', ['start at r = 1, moving sideways at 0.3', 'closest point: r = 0.047', 'speed there: 6.37', '6.37 ÷ 0.3 = 21 times faster than at the far end', 'Go further: energy drift shows where these numbers come from']),
       turnN('A fixed step must be small enough for the fastest part. Near perihelion the probe is about **21** times faster. Roughly how many times smaller than needed is that step out at the far end?', 21, 0, 'About **21** times: the same tiny step is used everywhere, even where the probe crawls.'),
     ] },
     { title: 'Small steps only where needed', subject: 'Maths', screens: [
@@ -167,7 +167,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Angular momentum', subject: 'Physics', screens: [
       ev('A spinning skater', 'A skater spinning with arms out pulls them in and spins much faster. Closer to the middle means faster round.'),
       word('The word', 'For a probe going round the Sun in a flat plane, **angular momentum** per kilogram is **L = x × vy − y × vx**. Gravity pulls straight at the Sun, so it can never change L. Closer in, the probe must go faster to keep L the same.'),
-      board('The far end and the near end', ['at both ends the velocity is sideways, so L = r × v', 'far end: r = 1, v = 0.3, so L = 0.3', 'near end: r = 0.0471, so v = 0.3 ÷ 0.0471 = 6.37', 'that is the 21 times faster from step 5']),
+      board('The far end and the near end', ['at both ends the velocity is sideways, so L = r × v', 'far end: r = 1, v = 0.3, so L = 0.3', 'near end: r = 0.0471, so v = 0.3 ÷ 0.0471 = 6.37', 'that is the 21 times faster from Go further: adaptive step']),
       turnN('A circular orbit at r = **5** with speed √0.2 = 0.4472. What is L?', 2.236, 0.002, 'L = r × v = 5 × 0.4472 = **2.236**.'),
     ] },
     { title: 'Drift: the honest test of a solver', subject: 'Science', screens: [
@@ -238,7 +238,7 @@ export const LESSONS: Lesson[][] = [
       turnR('Why is the band narrow and curved, not a big blob?', 'Speed and tilt trade off: a little more tilt needs a little more speed to arrive at the same place. Only a thin line of pairs arrives at the target, and the tolerance gives that line a small width.'),
     ] },
     { title: 'The cheapest launch, worked out exactly', subject: 'Physics', screens: [
-      word('Least fuel', 'Fuel buys speed, so the cheapest launch is the slowest one that still arrives. Your search should find it. Physics can tell you the answer first, using the two things that never change, from step 7.'),
+      word('Least fuel', 'Fuel buys speed, so the cheapest launch is the slowest one that still arrives. Your search should find it. Physics can tell you the answer first, using the two things that never change, energy and angular momentum, from Go further: energy drift.'),
       board('Launch at r = 1, arrive at r = 5.2', ['moving sideways at both ends, so L = r × v gives v₂ = v₁ ÷ 5.2', 'energy: ½v₁² − 1 = ½v₂² − 1 ÷ 5.2', 'put the first into the second and solve for v₁²:', 'v₁² = 2 × (1 − 1/5.2) ÷ (1 − 1/5.2²) = 1.6774', 'v₁ = 1.2952']),
       turnN('Earth itself moves at speed 1. At least how much extra speed must the rocket give the probe?', 0.295, 0.002, '1.2952 − 1 = **0.295**: about 30% more than Earth\'s own speed.'),
     ] },
@@ -258,7 +258,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Earth takes 1 year a lap and Jupiter **11.87**. How often does Earth lap Jupiter, in years?', 1.092, 0.003, '1 ÷ (1 − 1/11.87) = 1 ÷ 0.9158 = **1.092 years**.'),
     ] },
     { title: 'How tight is the window?', subject: 'Science', screens: [
-      recall('From step 10', 'The launch window is a narrow band of speeds and tilts. Now there is a second dial: the launch **date**, which sets where every planet is.'),
+      recall('From step 6', 'Aimed 0.05 outside Jupiter, your flyby gained 0.580; aimed 0.2 outside, only 0.349. Where the probe meets the planet decides everything. Now there is a new dial: the launch **date**, which sets where every planet is when the probe gets there.'),
       board('A three-month slip', ['Jupiter moves 360° × 0.25 ÷ 11.87 = 7.6° in 3 months', 'in radians: 0.132', 'at r = 5.2 that is an arc of 5.2 × 0.132 = 0.69', 'a flyby passes within about 0.1 to 0.4', 'so a three-month slip misses Jupiter completely']),
       word('What to report', 'For the best launch: the launch speed, the speed gained at each flyby, the total, and the travel time. Then shift the planets by a few months and run the same launch again. It should fail. That failure is a result.'),
       turnN('How far along its circle does Jupiter (r = **5.2**) move in **one month**, in toy distance units? (Arc = angle in radians × r.)', 0.23, 0.005, '360° ÷ 11.87 ÷ 12 = 2.53° = 0.0441 radians. × 5.2 = **0.23**.'),
@@ -281,7 +281,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Each press turns the launch angle by **2°**. Starting at 0°, you press the same arrow **15** times. What is the angle, in degrees?', 30, 0, '15 × 2 = **30°**.'),
     ] },
     { title: 'Two speedometers', subject: 'Physics', screens: [
-      recall('From step 9', 'Speed in the planet\'s frame = the length of (probe velocity − planet velocity).'),
+      recall('From step 6', 'Speed in the planet\'s frame = the length of (probe velocity − planet velocity).'),
       board('Both on screen', ['probe velocity (0.9, 0.3), planet velocity (0.4, 0)', 'Sun frame: √(0.81 + 0.09) = 0.949', 'planet frame: (0.5, 0.3), √(0.25 + 0.09) = 0.583', 'during the flyby the first jumps, the second stays put']),
       turnN('Probe velocity **(0.6, 0.8)**, planet velocity **(0.4, 0)**. What is the speed in the planet\'s frame?', 0.825, 0.002, '(0.6 − 0.4, 0.8) = (0.2, 0.8). √(0.04 + 0.64) = **0.825**.'),
     ] },

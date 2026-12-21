@@ -216,9 +216,9 @@ export const LESSONS: Lesson[][] = [
       turnR('Your bounce height matches e² × the drop height. Is that verification or validation?', '**Verification**: it shows the code does the maths you intended. It says nothing about whether a real comet surface bounces like that.'),
     ] },
     { title: 'The headline and its limits', subject: 'Science', screens: [
-      word('The headline', 'One number leads the report: **metres of landing error per mm/s** of release error, with the release it was measured for and the δ you used.'),
+      word('The headline', 'One result leads the report: **the release that lands and stays**. Give its height and push, the touchdown speed, and how far from the target\'s centre it came to rest. Then the finding that a higher release bounces away.'),
       word('The limits', 'A two-lobe shape, not the real one. Even density. No gas jets from the ice. One restitution for the whole surface. No friction. Each one could change the numbers; none changes why the landing is hard.'),
-      turnN('Sensitivity **37 m per mm/s** and a thruster that is only good to **2 mm/s**. How far off could the landing be, in metres?', 74, 0.1, '37 × 2 = **74 m**.'),
+      turnN('A lander comes to rest **27.9 m** from the centre of a target **50 m** in radius. How many metres inside the edge is it?', 22.1, 0.05, '50 − 27.9 = **22.1 m** inside the edge.'),
     ] },
   ],
 ];

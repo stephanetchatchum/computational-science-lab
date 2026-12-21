@@ -8,6 +8,10 @@
  * The cards use an offline grid city (50 x 50 junctions, 300 m apart) so every check number can be reproduced.
  * osmnx is an optional extra in step 1: it needs a download that can fail, and its numbers depend on the city.
  *
+ * One week, about ten hours: guide steps 1 to 5, 7 and 8 are the main path, shown as pages 1 to 7.
+ * Guide step 6 is the "Go further: dispatch policies" extra (src/content/v3/extras/n2p4.ts), called by name.
+ * The main path dispatches with {{nearest}} only; night_figures, interval and compare live in stations.py (page 6).
+ *
  * Names used across the steps (keep them the same everywhere):
  *   src/city.py      N, SPACING, HOSPITALS, STATIONS, SPEED_KMH, SLOWDOWN, node, road_kind, make_grid_city, draw_city,
  *                    travel_times, road_matrix, build_cache, load_osm_city
@@ -15,8 +19,9 @@
  *   src/graph.py     to_lists, dijkstra
  *   src/traffic.py   steady_state_eigen, steady_state_simulated, ROAD_P, JAM_FACTOR, expected_factor
  *   src/night.py     START_HOUR, NIGHT_S, RATES, TARGET, population, make_calls, nearest, clock_hour, job_times, run_night
- *   src/dispatch.py  coverage_left, protect, PENALTY, weigh_next, night_figures, interval, compare
- *   src/stations.py  LINES, CANDIDATES, SMALL, COVER_HOUR, coverage, greedy, exhaustive, save_coverage_maps, save_response_curve
+ *   src/stations.py  LINES, CANDIDATES, SMALL, COVER_HOUR, coverage, greedy, exhaustive, night_figures, interval, compare,
+ *                    save_coverage_maps, save_response_curve
+ *   src/dispatch.py  (Go further: dispatch policies) coverage_left, protect, PENALTY, weigh_next
  */
 import type { BuildTask } from '../../legacy/curriculum.js';
 
@@ -98,7 +103,7 @@ export const TASKS: BuildTask[][] = [
       how: [
         'Each number is row × N + column, like {{node}}. They are written out because they sit near the top of the file, and a constant cannot call a function defined below it.',
         'So {{25 * N + 25}} is junction (25, 25): x = 25 × 300 = **7,500 m**, y = 7,500 m, the middle of the 14,700 m city.',
-        'Copy these exact numbers. Every check number from here to step 8 uses them.',
+        'Copy these exact numbers. Every check number from here to step 7 uses them.',
       ],
       where: '**src/city.py**, under {{SPACING}}, outside any function.',
       pattern: 'HOSPITALS = [25 * N + 25, 10 * N + 40, 40 * N + 8]\nSTATIONS = [5 * N + 5, 5 * N + 44, 25 * N + 12, 25 * N + 37, 44 * N + 5, 44 * N + 44]',
@@ -507,7 +512,7 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Write {{make_calls(seed, weights)}}: the whole night\'s calls, as a list of (time, place, treat).',
-      goal: 'Make all of the night\'s calls **before** anything runs, so every policy in step 6 can face the very same night. Calls come at random: about **5 an hour** in the evening, **3 an hour** in the small hours, **46** over the 12 hours on average. Times are seconds from 20:00.',
+      goal: 'Make all of the night\'s calls **before** anything runs, so old and new stations in step 6 can face the very same nights. Calls come at random: about **5 an hour** in the evening, **3 an hour** in the small hours, **46** over the 12 hours on average. Times are seconds from 20:00.',
       how: [
         'First copy the night\'s constants (see **where**). {{RATES}} has 12 numbers, one per hour from 20:00. {{int(t // 3600)}} is how many whole hours have passed, so {{RATES[int(t // 3600)]}} is the rate right now.',
         'Poisson arrivals: the gap to the next call is random, from {{rng.exponential(mean)}}. At 5 calls an hour the mean gap is 3,600 ÷ 5 = **720 s**.',
@@ -530,7 +535,7 @@ export const TASKS: BuildTask[][] = [
       task: 'Write {{nearest(free, place, hour, cache, cover, weights)}}, the first dispatch policy.',
       goal: 'When a call comes in, which free crew goes? The obvious rule: the one that gets there soonest. For seed 17\'s first call, at junction 581 at 20:00, that is crew **1**, **557.1 s** away.',
       how: [
-        'Every policy will take the same six things, so step 6 can swap them freely. {{nearest}} uses only the first four.',
+        'Every policy takes the same six things, so Go further: dispatch policies can swap in smarter ones later. {{nearest}} uses only the first four.',
         'The night needs drive times from the hospitals too, so its cache has **9** rows per hour: the six stations first, then the three hospitals. {{STATIONS + HOSPITALS}} joins the two lists.',
         'A crew number is also its station\'s row in the cache: crew 0 lives at {{STATIONS[0]}}, row 0.',
         '{{min(..., key=...)}} returns the item with the smallest key, not the key itself. Your items are crew numbers; the key is {{cache[hour][crew, place]}}, that crew\'s drive time.',
@@ -578,7 +583,7 @@ export const TASKS: BuildTask[][] = [
       patternNote: 'The lesson\'s event loop with two kinds of event. Yours does the steps in **How it works** instead of printing.',
       names: [["'kettle', 'toast'", "your two kinds: {{'call'}} and {{'free'}}"], ['x', 'a call number {{i}}, or a crew number'], ['print(now, kind)', 'the steps in **How it works**']],
       check: 'It returns three things: an array of 53 response times for seed 17, the first wait time, and a log with one row per job. {{len(log)}} is **53**: every call is answered in the end.',
-      hints: ['Set up {{cover = {h: cache[h][:n] <= TARGET for h in cache}}} at the top: step 6\'s policies need it. Start {{free = list(range(n))}}, {{waiting = []}}, {{response = np.zeros(len(calls))}}, {{first_wait = None}}, {{log = []}}.', "Inside: {{i = waiting.pop(0)}}; {{crew = policy(sorted(free), calls[i][1], clock_hour(now), cache, cover, weights)}}; {{free.remove(crew)}}; {{arrive, leave, at_hosp, back, hosp = job_times(crew, calls[i], now, cache, stations)}}; {{response[i] = arrive - calls[i][0]}}; {{log.append((crew, i, now, arrive, leave, at_hosp, back, hosp))}}; {{heap.push(back, ('free', crew))}}. Return {{response, first_wait, log}}."],
+      hints: ['Set up {{cover = {h: cache[h][:n] <= TARGET for h in cache}}} at the top: Go further: dispatch policies needs it. Start {{free = list(range(n))}}, {{waiting = []}}, {{response = np.zeros(len(calls))}}, {{first_wait = None}}, {{log = []}}.', "Inside: {{i = waiting.pop(0)}}; {{crew = policy(sorted(free), calls[i][1], clock_hour(now), cache, cover, weights)}}; {{free.remove(crew)}}; {{arrive, leave, at_hosp, back, hosp = job_times(crew, calls[i], now, cache, stations)}}; {{response[i] = arrive - calls[i][0]}}; {{log.append((crew, i, now, arrive, leave, at_hosp, back, hosp))}}; {{heap.push(back, ('free', crew))}}. Return {{response, first_wait, log}}."],
       mistakes: [
         ['**Some responses are 0, or negative**', 'You used the time the crew **left** instead of the time of the **call**. A waiting call\'s clock starts when it rang.'],
         ['**The loop never ends**', 'A crew went back into {{free}} without its job finishing, or you pushed the call again instead of adding it to {{waiting}}.'],
@@ -596,7 +601,7 @@ export const TASKS: BuildTask[][] = [
       where: 'The bottom of **src/night.py**, under {{if __name__ == \'__main__\':}}.',
       pattern: "if __name__ == '__main__':\n    times = np.array([3.0, 9.5, 6.1])\n    print('within 8:', (times <= 8).mean(), ' 95th:', np.percentile(times, 95))",
       names: [['times', 'your {{response}} array from {{run_night}}, in seconds'], ['8', '{{TARGET}}, 480 s']],
-      check: '{{python -m src.night}} prints **53 calls**, within 8 minutes **0.396** (21 of 53), mean **14.63 min**, 95th percentile **40.3 min**, first wait at **2007.8 s**: 20:33, only half an hour in (call 7 of the night). Write the time down: steps 6 and 7 are about this moment.',
+      check: '{{python -m src.night}} prints **53 calls**, within 8 minutes **0.396** (21 of 53), mean **14.63 min**, 95th percentile **40.3 min**, first wait at **2007.8 s**: 20:33, only half an hour in (call 7 of the night). Write the time down: the rest of the project is about this moment.',
       mistakes: [['**The numbers are close but not the same**', 'Something in the order differs: the random draws in {{make_calls}}, sending crews in {{sorted(free)}} order, or which hour you use for a drive. Compare with the hints; the night is still valid, just a different one.']],
     },
     {
@@ -637,22 +642,22 @@ export const TASKS: BuildTask[][] = [
     },
     GIT('Step 5: a night of calls as a discrete-event simulation'),
   ],
-  // Step 6: compare dispatch policies
+  // Step 6 (Go further: dispatch policies): compare dispatch policies
   [
     {
       task: 'In **dispatch.py**, write {{coverage_left(free, crew, hour, cover, weights)}}: the share of people the **other** free crews still cover.',
-      goal: 'Sending the nearest crew can leave part of the city with nobody close. To see that, measure the share of people the **other** free crews still reach within 8 minutes. At 22:00 with all six free, **0.8439** of people are covered. Send crew 2 and it drops to **0.6550**; send crew 0 and it is **0.7727**.',
+      goal: 'You already have {{nearest}} from step 5, and {{night_figures}}, {{interval}} and {{compare}} in **stations.py** from step 6. This Go further step adds two smarter rules and tests them on the same nights. Sending the nearest crew can leave part of the city with nobody close. To see that, measure the share of people the **other** free crews still reach within 8 minutes. At 22:00, with the old six stations all free, **0.8439** of people are covered. Send crew 2 and it drops to **0.6550**; send crew 0 and it is **0.7727**.',
       how: [
         '{{cover}} is made in {{run_night}}. {{cover[hour]}} is a table of True and False: six rows (one per crew), 2,500 columns. True means "this crew reaches this junction within 8 minutes at this hour".',
         'Keep the rows of the **other** free crews: {{others = [c for c in free if c != crew]}}, then {{cover[hour][others]}}.',
         '{{.any(axis=0)}}: a junction is covered if any of those rows is True there.',
         '{{weights[covered]}} keeps the weights of the covered junctions only; their sum is the share of people. Nobody left means 0.',
       ],
-      where: '**src/dispatch.py**, imports on top: {{numpy}}, your city, night and traffic names, including {{nearest}} from **night.py** and {{TARGET}}.',
+      where: '**src/dispatch.py**, imports on top: {{numpy}}, your city, night and traffic names (including {{nearest}} and {{TARGET}} from **night.py**), and {{compare}} and {{interval}} from **stations.py**.',
       pattern: "can_reach = np.array([[True, False, True],\n                      [False, False, True]])   # 2 crews, 3 places\npeople = np.array([0.5, 0.3, 0.2])\nprint(people[can_reach[[1]].any(axis=0)].sum())  # only crew 1 left: 0.2",
       patternNote: 'Two crews and three places. Sending crew 0 leaves only crew 1.',
       names: [['can_reach', '{{cover[hour]}}'], ['[1]', 'your {{others}}: the free crews you are not sending'], ['people', 'your {{weights}}']],
-      check: 'At 22:00 with all six free, {{weights[cover[22].any(axis=0)].sum()}} is **0.8439**. Sending crew 2 leaves **0.6550**; sending crew 0 leaves **0.7727**.',
+      check: 'With {{cache = build_cache(STATIONS + HOSPITALS, factor=expected_factor())}} and {{cover = {h: cache[h][:6] <= TARGET for h in cache}}}: at 22:00 with all six free, {{weights[cover[22].any(axis=0)].sum()}} is **0.8439**. Sending crew 2 leaves **0.6550**; sending crew 0 leaves **0.7727**.',
       hints: ['{{others = [c for c in free if c != crew]}}.', '{{if not others: return 0.0}}, then {{return weights[cover[hour][others].any(axis=0)].sum()}}.'],
       mistakes: [['**Every crew leaves the same number**', 'You used all of {{free}}, including the crew you are sending.']],
     },
@@ -688,68 +693,51 @@ export const TASKS: BuildTask[][] = [
       hints: ['The lesson\'s board: cost = response + (1 − coverage left) × penalty.', '{{return min(free, key=lambda c: cache[hour][c, place] + (1 - coverage_left(free, c, hour, cover, weights)) * PENALTY)}}'],
     },
     {
-      task: 'Write {{night_figures(r)}}: a night\'s three figures from its response times.',
-      goal: 'The guide asks for three figures per night: the **fraction** reached within 8 minutes, the **mean** in minutes, and the **95th percentile** in minutes. Seed 17 gives **(0.396, 14.63, 40.30)**.',
+      task: 'Run your {{compare}} on all three policies, with the old stations.',
+      goal: 'The fair test: every policy faces the **same 500 nights**, 23,049 calls in all, so any difference comes from the policy, not from luck. Your {{compare}} from step 6 already makes the nights once and puts an interval on every figure; it just never had more than one policy to run.',
       how: [
-        '{{(r <= TARGET).mean()}}: the share of Trues, as in **night.py**.',
-        'The cache is in seconds, so divide the mean and the percentile by 60.',
-        'Return the three as one tuple, in that order: fraction, mean, 95th percentile.',
+        '{{compare}} takes a **list** of policies. Give it all three: {{[nearest, protect, weigh_next]}}.',
+        'Use the old {{STATIONS}}: that is where crews are stretched, so the choice of crew matters most.',
+        'It returns two dictionaries; keep the first, the tables, for the next card.',
       ],
-      where: '**src/dispatch.py**.',
-      check: '{{night_figures}} of seed 17\'s responses is **(0.396, 14.63, 40.30)**: fraction, mean in minutes, 95th percentile in minutes.',
-      hints: ['{{return (r <= TARGET).mean(), r.mean() / 60, np.percentile(r, 95) / 60}}'],
-    },
-    {
-      task: 'Write {{interval(x)}}: the mean of some numbers and the ± half-width of its 95% interval.',
-      goal: 'Over 500 nights a mean still wobbles with luck. The 95% interval says by how much: mean ± 1.96 × the standard error, from Project 4. For [1, 2, 3, 4, 5] that is **3.0 ± 1.386**.',
-      how: [
-        'Standard error = standard deviation ÷ √n. {{ddof=1}} divides by n − 1, the usual choice for a sample.',
-        '1.96 × the standard error is the half-width: 95% of the time the true mean lies within it.',
-        'Turn the input into an array first, {{np.asarray(x, float)}}, so a plain list works too. Return two numbers: the mean and the half-width.',
-      ],
-      where: '**src/dispatch.py**.',
-      pattern: 'x = np.array([1, 2, 3, 4, 5.])\nse = x.std(ddof=1) / np.sqrt(len(x))     # standard error, from Project 4\nprint(x.mean(), 1.96 * se)               # 3.0 1.386',
-      patternNote: 'The same lines, wrapped in a function that returns the two numbers.',
-      check: '{{interval([1, 2, 3, 4, 5])}} is **(3.0, 1.386)**.',
-    },
-    {
-      task: 'Write {{compare(stations, policies, n_nights=500)}}: run every policy on the same 500 nights and print a table.',
-      goal: 'The fair test: every policy faces the **same 500 nights**, 23,049 calls in all, so any difference comes from the policy, not from luck. Every figure gets its interval.',
-      how: [
-        'Build what the night needs inside, from the {{stations}} you are given: the city, {{w = population(xy)}} and {{build_cache(stations + HOSPITALS, factor=expected_factor())}}. Step 7 calls {{compare}} with new stations.',
-        'Make the nights **once**, before the policy loop: {{make_calls(seed, w)}} for seeds 0 to 499.',
-        'For each policy, run every night and keep {{night_figures}} of the responses (item {{[0]}} of what {{run_night}} returns). That is a table: 500 rows, 3 columns.',
-        'Run {{interval}} on each column, and print each as mean ± half-width.',
-        'Return a dictionary from {{policy.__name__}} (the function\'s name as text, like \'nearest\') to its table: the next card and step 7 use it.',
-      ],
-      where: '**src/dispatch.py**: the function, then an {{if __name__ == \'__main__\':}} block calling {{compare(STATIONS, [nearest, protect, weigh_next])}}.',
-      pattern: "nights = [make_calls(seed, w) for seed in range(500)]   # once, before any policy\nfor policy in policies:\n    figs = np.array([night_figures(run_night(c, cache, stations, w, policy)[0]) for c in nights])",
-      patternNote: 'Pure setup for the loop: you can copy these lines. Then add the intervals and the dictionary.',
-      names: [['figs', 'that policy\'s table: one row per night, three columns']],
-      check: '{{python -m src.dispatch}} takes a few seconds and prints:\n**nearest 0.459 ± 0.008, mean 10.63 ± 0.23, p95 25.04 ± 0.94**\n**protect 0.462 ± 0.008, mean 10.62 ± 0.23, p95 24.96 ± 0.94**\n**weigh_next 0.464 ± 0.008, mean 10.54 ± 0.23, p95 24.71 ± 0.92**\nAll three answered the same **23,049** calls. If your details differ, your numbers will too; what must hold is identical nights and an interval on every figure.',
+      where: 'An {{if __name__ == \'__main__\':}} block at the bottom of **src/dispatch.py**.',
+      pattern: "if __name__ == '__main__':\n    tables, _ = compare(STATIONS, [nearest, protect, weigh_next])",
+      patternNote: 'Pure setup: copy these lines. {{_}} is a name for something you do not need, here the responses.',
+      check: '{{python -m src.dispatch}} takes a few seconds and prints:\n**nearest 0.459 ± 0.008, mean 10.63 ± 0.23, p95 25.03 ± 0.94**\n**protect 0.462 ± 0.008, mean 10.62 ± 0.23, p95 24.96 ± 0.94**\n**weigh_next 0.464 ± 0.008, mean 10.54 ± 0.23, p95 24.71 ± 0.92**\nThe {{nearest}} row is your old-stations row from step 6. If your details differ, your numbers will too; what must hold is identical nights and an interval on every figure.',
       mistakes: [
-        ['**ImportError: cannot import name \'run_night\' from partially initialized module**', 'A circular import: **night.py** must not import from **dispatch.py**. That is why {{nearest}} lives in **night.py**.'],
-        ['**Each policy saw a different number of calls**', 'You made new calls inside the policy loop with a fresh seed each time. Make {{nights}} once.'],
+        ['**ImportError: cannot import name ... from partially initialized module**', 'A circular import: **stations.py** and **night.py** must not import from **dispatch.py**. That is why {{nearest}} lives in **night.py** and {{compare}} in **stations.py**.'],
+        ['**It takes minutes, not seconds**', '{{stations.py}} is building its candidate cache when it is imported. Keep that inside its {{if __name__ == \'__main__\':}} block.'],
       ],
     },
     {
       task: 'Compare the policies **night by night**: the interval of the differences to {{nearest}}.',
-      goal: 'The intervals in the table overlap, which looks like "no difference". But the luck is shared: a busy night is busy for every policy. Subtract night by night and most of the luck cancels. This paired comparison is why you kept the nights identical.',
+      goal: 'The intervals in the table overlap, which looks like "no difference". But the luck is shared: a busy night is busy for every policy. Subtract night by night and most of the luck cancels. This paired comparison is why the nights are identical.',
       how: [
-        '{{table[\'weigh_next\'] - table[\'nearest\']}} subtracts the two tables row by row: 500 differences for each figure.',
+        '{{tables[\'weigh_next\'] - tables[\'nearest\']}} subtracts the two tables row by row: 500 differences for each figure.',
         '{{interval}} of one column gives the mean difference and its ±. If that interval does not include 0, the difference is real.',
         'For the fraction, **+** is better (more calls in time). For the mean and the 95th percentile, **−** is better (shorter waits).',
       ],
       where: 'The {{__main__}} block of **src/dispatch.py**, after the table.',
-      pattern: "diff = table['weigh_next'] - table['nearest']     # 500 rows, 3 columns\nprint(interval(diff[:, 0]))",
+      pattern: "diff = tables['weigh_next'] - tables['nearest']     # 500 rows, 3 columns\nprint(interval(diff[:, 0]))",
       patternNote: 'Do the same for all three columns, and for {{protect}}.',
-      names: [['table', 'the dictionary {{compare}} returned'], ['diff[:, 0]', 'the fraction column; {{[:, 1]}} is the mean, {{[:, 2]}} the 95th percentile']],
-      check: '{{weigh_next}} − {{nearest}}: fraction **+0.0048 ± 0.0029**, mean **−0.090 ± 0.047 min**, 95th percentile **−0.33 ± 0.21 min**. {{protect}} − {{nearest}}: fraction **+0.0031 ± 0.0019**. Small, but none of these intervals crosses 0: a real, modest improvement. {{weigh_next}} is the best policy here.',
+      names: [['tables', 'the first dictionary {{compare}} returned'], ['diff[:, 0]', 'the fraction column; {{[:, 1]}} is the mean, {{[:, 2]}} the 95th percentile']],
+      check: '{{weigh_next}} − {{nearest}}: fraction **+0.0046 ± 0.0030**, mean **−0.088 ± 0.048 min**, 95th percentile **−0.32 ± 0.21 min**. {{protect}} − {{nearest}}: fraction **+0.0029 ± 0.0020**. Small, but none of these intervals crosses 0: a real, modest improvement. {{weigh_next}} is the best policy here.',
       mistakes: [['**You concluded "no difference" from the first table**', 'Overlapping intervals on separate figures hide a difference that is consistent night after night. The paired interval is the fair test.']],
     },
-    GIT('Step 6: three dispatch policies on 500 identical nights'),
+    {
+      task: 'Try {{weigh_next}} against {{nearest}} with greedy\'s six stations.',
+      goal: 'Does the clever rule still help once the stations are in good places? Run the same paired test with the six stations from step 6, and set the answer next to what moving the stations did.',
+      how: [
+        'The new stations are junction numbers: {{NEW = [node(25, 25), node(15, 5), node(5, 35), node(45, 15), node(35, 45), node(5, 15)]}}, greedy\'s six crossings from step 6.',
+        '{{compare(NEW, [nearest, weigh_next])}}, then the paired difference of the fraction, as in the last card.',
+        'Moving the stations added **+0.108** to the fraction (step 6). Divide that by what the best rule adds on the old stations, 0.0046, to see how the two compare.',
+      ],
+      where: 'The {{__main__}} block of **src/dispatch.py**.',
+      check: 'With the new stations, {{weigh_next}} − {{nearest}} is **+0.0035 ± 0.0040**: the interval crosses 0, so no measurable gain. Well-placed stations leave the clever rule little to fix. Moving the stations did over **20 times** more (0.108 ÷ 0.0046 ≈ 23) than the best rule did on the old ones.',
+    },
+    GIT('Go further, dispatch policies: three policies on the same 500 nights'),
   ],
-  // Step 7: decide where to park them
+  // Step 7 (page 6): decide where to park them
   [
     {
       task: 'In **stations.py**, copy the candidate sites and build their coverage table.',
@@ -759,21 +747,24 @@ export const TASKS: BuildTask[][] = [
         '{{SMALL}} is a smaller pool of 12 (rows 5, 25, 45 × columns 5, 15, 25, 35), small enough to try every set later.',
         'Placement uses one hour, {{COVER_HOUR = 22}}, with the expected traffic. {{build_cache(CANDIDATES, factor=expected_factor())[COVER_HOUR]}} is a table of times, 25 × 2,500; {{<= TARGET}} turns it into True and False.',
         'The rows of {{cover}} are candidate numbers 0 to 24, not junction numbers: row 12 is {{CANDIDATES[12]}}, the crossing (25, 25).',
+        'Build {{cover}} inside an {{if __name__ == \'__main__\':}} block at the bottom, not at the top level: it takes a few seconds, and only this file\'s own run needs it.',
       ],
-      where: '**src/stations.py**, imports on top including {{combinations}} from {{itertools}}.',
+      where: '**src/stations.py**: imports on top ({{numpy}}, {{combinations}} from {{itertools}}, your city, night and traffic names), the constants under them, and {{cover}} in the {{__main__}} block.',
       pattern: "LINES = [5, 15, 25, 35, 45]\nCANDIDATES = [node(r, c) for r in LINES for c in LINES]          # 25 main-road crossings\nSMALL = [node(r, c) for r in (5, 25, 45) for c in (5, 15, 25, 35)] # 12, for the exhaustive check\nCOVER_HOUR = 22",
-      patternNote: 'Pure setup: copy these. Then {{cover = build_cache(CANDIDATES, factor=expected_factor())[COVER_HOUR] <= TARGET}}.',
+      patternNote: 'Pure setup: copy these. Then, in the {{__main__}} block, {{cover = build_cache(CANDIDATES, factor=expected_factor())[COVER_HOUR] <= TARGET}}.',
       check: '{{len(CANDIDATES)}} is **25**, {{len(SMALL)}} is **12**, and {{cover.shape}} is **(25, 2500)**.',
     },
     {
       task: 'Write {{coverage(chosen, cover, weights)}}: the share of people within 8 minutes of at least one chosen site.',
       goal: 'One number for any set of stations: the share of people within 8 minutes of at least one of them. The old six stations score **0.8439**: 84.4% of people.',
       how: [
-        'It is {{coverage_left}} without the "others": pick the chosen rows, {{.any(axis=0)}}, add up the weights.',
+        'Pick the chosen rows of {{cover}}, then {{.any(axis=0)}}: a junction counts if any chosen site reaches it. Add up the weights of those junctions.',
         'An empty set covers nobody: return 0.',
         'To score the old stations, build their own table the same way, {{build_cache(STATIONS, factor=expected_factor())[COVER_HOUR] <= TARGET}}, and choose all six rows, {{[0, 1, 2, 3, 4, 5]}}.',
       ],
       where: '**src/stations.py**, under the constants.',
+      pattern: "can_reach = np.array([[True, False, True],\n                      [False, False, True]])   # 2 sites, 3 places\npeople = np.array([0.5, 0.3, 0.2])\nprint(people[can_reach[[0, 1]].any(axis=0)].sum())  # both sites: 0.5 + 0.2 = 0.7",
+      names: [['can_reach', 'your {{cover}}'], ['[0, 1]', 'your {{chosen}}: a list of row numbers'], ['people', 'your {{weights}}, from {{population(xy)}}']],
       check: 'The old six stations, from their own cache in the same way: **0.8439** (84.4% of people).',
       hints: ['{{if not chosen: return 0.0}}', '{{return weights[cover[chosen].any(axis=0)].sum()}}'],
     },
@@ -794,45 +785,84 @@ export const TASKS: BuildTask[][] = [
       mistakes: [['**The first pick is a corner**', 'You scored each site by itself every round instead of together with the ones already chosen.']],
     },
     {
-      task: 'Write {{exhaustive(k, pool, cover, weights)}}: try every set of k sites from the pool.',
-      goal: 'To know how good greedy is, we need the true best. For **3** sites from the 12 in {{SMALL}} there are only **220** sets, so we can simply try them all.',
+      task: 'Write {{exhaustive(k, pool, cover, weights)}}: try every set of k sites, to measure how far greedy falls short.',
+      goal: 'To know how good greedy is, we need the true best. For **3** sites from the 12 in {{SMALL}} there are only **220** sets, so we can simply try them all. The **optimality gap** is how far greedy falls short of that best, in percentage points. The guide asks you to measure it, not to assume greedy is close.',
       how: [
-        '{{combinations(pool, k)}} gives every set of k, each once, as a tuple.',
-        '{{max}} with a key scores each set with {{coverage}}. {{coverage}} wants a list, so turn each tuple into one: {{list(s)}}.',
+        '{{combinations(pool, k)}} gives every set of k, each once, as a tuple. {{max}} with a key scores each set with {{coverage}}, which wants a list: {{list(s)}}.',
         'The count grows explosively: 220 sets for 3 of 12, but 177,100 for 6 of 25. That is why real placement needs greedy.',
-        'Turn {{SMALL}} into row numbers first, because {{cover}} is indexed by rows.',
+        'Turn {{SMALL}} into row numbers first, because {{cover}} is indexed by rows: {{small = [CANDIDATES.index(s) for s in SMALL]}}.',
+        'Then run both on that pool, score each with {{coverage}}, and print the gap: (best − greedy) × 100.',
       ],
-      where: '**src/stations.py**. Turn {{SMALL}} into rows first: {{small = [CANDIDATES.index(s) for s in SMALL]}}.',
+      where: '**src/stations.py**: the function under {{greedy}}; the comparison in the {{__main__}} block.',
       pattern: "from itertools import combinations\nbest = max(combinations(['a', 'b', 'c', 'd'], 2), key=score)",
       names: [["['a', 'b', 'c', 'd']", 'your {{pool}}'], ['2', '{{k}}'], ['score', '{{lambda s: coverage(list(s), cover, weights)}}']],
-      check: 'There are **220** sets: {{len(list(combinations(small, 3)))}}.',
+      check: 'There are **220** sets. Greedy takes **(25, 25), (5, 15), (45, 15)**: **0.6975**. The best is **(5, 25), (25, 15), (25, 35)**: **0.7447**. Optimality gap **4.72 percentage points**. Greedy grabbed the centre first and could not undo it, like the lesson\'s west side.',
       hints: ['{{combinations}} gives tuples; {{coverage}} wants a list.', '{{return list(max(combinations(pool, k), key=lambda s: coverage(list(s), cover, weights)))}}'],
     },
     {
-      task: 'Measure greedy\'s optimality gap on 3 of the 12 {{SMALL}} sites.',
-      goal: 'The **optimality gap**: how far greedy falls short of the true best, in percentage points. The guide asks you to measure it, not to assume greedy is close.',
+      task: 'Write {{night_figures(r)}}: a night\'s three figures from its response times.',
+      goal: 'To judge stations on real nights we need three figures per night: the **fraction** reached within 8 minutes, the **mean** in minutes, and the **95th percentile** in minutes. They are the numbers **night.py** printed in step 5, so seed 17 gives **(0.396, 14.63, 40.30)**.',
       how: [
-        'Run both on the same pool: {{greedy(3, small, cover, w)}} and {{exhaustive(3, small, cover, w)}}, and score each with {{coverage}}.',
-        'Gap = (best − greedy) × 100, in percentage points.',
+        '{{(r <= TARGET).mean()}}: the share of Trues, as in **night.py**.',
+        'The cache is in seconds, so divide the mean and the percentile by 60.',
+        'Return the three as one tuple, in that order: fraction, mean, 95th percentile.',
       ],
-      where: 'The {{__main__}} block of **src/stations.py**.',
-      check: 'Greedy takes **(25, 25), (5, 15), (45, 15)**: **0.6975**. The best is **(5, 25), (25, 15), (25, 35)**: **0.7447**. Optimality gap **4.72 percentage points**. Greedy grabbed the centre first and could not undo it, like the lesson\'s west side.',
+      where: '**src/stations.py**, under {{exhaustive}}.',
+      pattern: "def summary(marks):\n    return (marks >= 50).mean(), marks.mean(), np.percentile(marks, 95)",
+      patternNote: 'Exam marks: the pass share, the mean and the top 5% line. Yours has the 480 s target and divides two of them by 60.',
+      names: [['marks', 'your {{r}}: one night\'s response times, in seconds'], ['marks >= 50', '{{r <= TARGET}}: reached within 8 minutes']],
+      check: '{{night_figures}} of seed 17\'s responses is **(0.396, 14.63, 40.30)**: fraction, mean in minutes, 95th percentile in minutes. The same as **night.py** printed.',
+      hints: ['{{return (r <= TARGET).mean(), r.mean() / 60, np.percentile(r, 95) / 60}}'],
     },
     {
-      task: 'Re-run {{weigh_next}} on the same 500 nights with greedy\'s six stations, and report the improvement night by night.',
-      goal: 'Does moving the stations help on real nights? Run the best policy from step 6 on the same 500 nights, with the old stations and with greedy\'s six, and compare night by night.',
+      task: 'Write {{interval(x)}}: the mean of some numbers and the ± half-width of its 95% interval.',
+      goal: 'Over 500 nights a mean still wobbles with luck. The 95% interval says by how much: mean ± 1.96 × the standard error, from Project 4. For [1, 2, 3, 4, 5] that is **3.0 ± 1.386**.',
       how: [
-        '{{run_night}} needs **junction** numbers, not rows: {{new = [CANDIDATES[c] for c in g6]}}.',
-        '{{compare}} makes the same 500 nights each time (the same seeds), so the two runs are paired: subtract the tables and use {{interval}}, as in step 6.',
-        'New minus old: **+** in the fraction is better, **−** in the times is better.',
+        'Standard error = standard deviation ÷ √n. {{ddof=1}} divides by n − 1, the usual choice for a sample.',
+        '1.96 × the standard error is the half-width: 95% of the time the true mean lies within it.',
+        'Turn the input into an array first, {{np.asarray(x, float)}}, so a plain list works too. Return two numbers: the mean and the half-width.',
       ],
-      where: 'The {{__main__}} block of **src/stations.py**: {{new = [CANDIDATES[c] for c in g6]}}, then {{compare(STATIONS, [weigh_next])}} and {{compare(new, [weigh_next])}}.',
-      check: '{{python -m src.stations}} (about 10 s): old **0.464 ± 0.008**, mean **10.54 min**, p95 **24.71 min**. New **0.571 ± 0.008**, mean **9.11 ± 0.20**, p95 **21.92 ± 0.86**. Paired: **+0.107 ± 0.008** in the fraction, **−1.42 ± 0.13 min** mean, **−2.79 ± 0.49 min** at the 95th percentile. Moving the stations does about twenty times more than the cleverest dispatch rule. These numbers are for exactly the six crossings in the greedy card; if your greedy swapped a mirror pair, the hospitals are not symmetric, so your figures will differ a little.',
-      mistakes: [['**The new stations are worse**', 'You passed row numbers (0 to 24) as stations. {{run_night}} needs junction numbers: {{CANDIDATES[c]}}.']],
+      where: '**src/stations.py**, under {{night_figures}}.',
+      pattern: 'x = np.array([1, 2, 3, 4, 5.])\nse = x.std(ddof=1) / np.sqrt(len(x))     # standard error, from Project 4\nprint(x.mean(), 1.96 * se)               # 3.0 1.386',
+      patternNote: 'The same lines, wrapped in a function that returns the two numbers.',
+      check: '{{interval([1, 2, 3, 4, 5])}} is **(3.0, 1.386)**.',
     },
-    GIT('Step 7: greedy and exhaustive station placement'),
+    {
+      task: 'Write {{compare(stations, policies, n_nights=500)}}: run the same 500 nights with these stations and print a table.',
+      goal: 'The fair test: old stations and new face the **same 500 nights**, 23,049 calls in all, so any difference comes from the stations, not from luck. Every figure gets its interval.',
+      how: [
+        'Build what the night needs inside, from the {{stations}} you are given: the city, {{w = population(xy)}} and {{build_cache(stations + HOSPITALS, factor=expected_factor())}}. You call it twice: old stations, then new.',
+        'Make the nights **once**, before the policy loop: {{make_calls(seed, w)}} for seeds 0 to 499. The same seeds every time give the same nights.',
+        'For each policy (for now just {{[nearest]}}), run every night and keep the responses (item {{[0]}} of what {{run_night}} returns). {{night_figures}} of each gives a table: 500 rows, 3 columns.',
+        'Run {{interval}} on each column, and print each as mean ± half-width, after the policy\'s name, {{policy.__name__}}.',
+        'Return two dictionaries from that name: its table, and its list of responses. The next card uses the tables, step 7\'s curve the responses.',
+      ],
+      where: '**src/stations.py**, under {{interval}}. In the {{__main__}} block: {{new = [CANDIDATES[c] for c in g6]}} (junction numbers, not rows), then {{old_t, old_r = compare(STATIONS, [nearest])}} and {{new_t, new_r = compare(new, [nearest])}}.',
+      pattern: "nights = [make_calls(seed, w) for seed in range(n_nights)]   # once, before any policy\nfor policy in policies:\n    runs = [run_night(c, cache, stations, w, policy)[0] for c in nights]\n    figs = np.array([night_figures(r) for r in runs])",
+      patternNote: 'Pure setup for the loop: you can copy these lines. Then add the intervals, the printing and the two dictionaries.',
+      names: [['runs', 'every night\'s response times for that policy'], ['figs', 'that policy\'s table: one row per night, three columns']],
+      check: '{{python -m src.stations}} takes about 10 s and prints, old then new:\n**nearest 0.459 ± 0.008, mean 10.63 ± 0.23, p95 25.03 ± 0.94**\n**nearest 0.567 ± 0.008, mean 9.13 ± 0.19, p95 21.75 ± 0.84**\nBoth answered the same **23,049** calls. These are for exactly the six crossings in the greedy card; if your greedy swapped a mirror pair, the hospitals are not symmetric, so your figures will differ a little.',
+      mistakes: [
+        ['**The new stations are worse**', 'You passed row numbers (0 to 24) as stations. {{run_night}} needs junction numbers: {{CANDIDATES[c]}}.'],
+        ['**The two runs saw a different number of calls**', 'You made the nights with different seeds, or inside the policy loop. Seeds 0 to 499, once.'],
+      ],
+    },
+    {
+      task: 'Compare old and new stations **night by night**: the interval of the differences.',
+      goal: 'Does moving the stations help on real nights? Both tables come from the very same 500 nights, so subtract them night by night: a busy night is busy for both, and most of the luck cancels.',
+      how: [
+        '{{new_t[\'nearest\'] - old_t[\'nearest\']}} subtracts row by row: 500 differences for each figure.',
+        '{{interval}} of one column gives the mean difference and its ±. If that interval does not include 0, the difference is real.',
+        'New minus old: **+** in the fraction is better (more calls in time), **−** in the times is better (shorter waits).',
+      ],
+      where: 'The {{__main__}} block of **src/stations.py**, after the two tables.',
+      pattern: "diff = after - before            # 500 rows, 3 columns\nprint(interval(diff[:, 0]))",
+      names: [['after, before', '{{new_t[\'nearest\']}} and {{old_t[\'nearest\']}}'], ['diff[:, 0]', 'the fraction column; {{[:, 1]}} is the mean, {{[:, 2]}} the 95th percentile']],
+      check: 'New minus old: **+0.108 ± 0.008** in the fraction, **−1.49 ± 0.13 min** mean, **−3.28 ± 0.49 min** at the 95th percentile. No interval comes near 0: about one more call in ten is reached in time, just by parking the same six crews somewhere else.',
+    },
+    GIT('Step 6: greedy and exhaustive station placement, judged on 500 nights'),
   ],
-  // Step 8: write it up
+  // Step 8 (page 7): watch the holes close, and write it up
   [
     {
       task: 'Save a coverage map before and after: old stations on the left, new on the right.',
@@ -851,66 +881,55 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Save the response-time curve: the fraction of calls reached by time t, old stations against new.',
-      goal: 'The headline in one picture: for every time t, the fraction of calls reached by then, over all 500 nights. At 8 minutes: **0.456** old, **0.563** new.',
+      goal: 'The headline in one picture: for every time t, the fraction of calls reached by then, over all 500 nights. At 8 minutes: **0.452** old, **0.560** new.',
       how: [
-        'Collect every night\'s responses into one array with {{np.concatenate}}, then sort them.',
+        'The responses are the second dictionary {{compare}} returned: {{np.concatenate(old_r[\'nearest\'])}} glues all 500 nights into one array. Then sort it.',
         'The k-th smallest time has k of the n calls at or before it, so the fraction there is k ÷ n. {{np.arange(1, n + 1) / n}} makes all of them at once.',
         '{{plt.step}} draws it as stairs; {{plt.axvline(8)}} marks the 8-minute target.',
-        '**The catch:** these pool all 23,049 calls, and busy nights have more calls and worse times. So the pooled fractions are a little lower than the per-night averages (0.464, 0.571). Say which you quote.',
+        '**The catch:** these pool all 23,049 calls, and busy nights have more calls and worse times. So the pooled fractions are a little lower than the per-night averages (0.459, 0.567). Say which you quote.',
       ],
-      where: '**src/stations.py**, a function {{save_response_curve(r_old, r_new)}}; collect every night\'s responses with {{np.concatenate}}.',
+      where: '**src/stations.py**, a function {{save_response_curve(r_old, r_new)}}, called from the {{__main__}} block with {{old_r[\'nearest\']}} and {{new_r[\'nearest\']}}.',
       pattern: "t = np.sort(times) / 60\nfrac = np.arange(1, len(t) + 1) / len(t)\nplt.step(t, frac, label='old')\nplt.axvline(8, color='grey', linestyle='--')",
       patternNote: 'Then the same for the new stations, with {{label=\'new\'}}, and save it to **figures**.',
       names: [['times', 'all the old responses, {{np.concatenate(r_old)}}, in seconds (then the new)']],
-      check: 'At 8 minutes: **0.456** old, **0.563** new. The curves cross 0.95 at **26.84** and **23.55** min. These pool all 23,049 calls, so they differ a little from the per-night averages (0.464, 0.571): say which you quote.',
+      check: 'At 8 minutes: **0.452** old, **0.560** new. The curves cross 0.95 at **27.11** and **23.18** min. These pool all 23,049 calls, so they differ a little from the per-night averages (0.459, 0.567): say which you quote.',
       mistakes: [['**The curve ends below 1**', 'You divided by the wrong count, or left the unanswered zeros from {{np.zeros}} in. Every call is answered, so it must reach exactly 1.']],
     },
     {
-      task: 'Start **README.md** with the headline and the place.',
-      goal: 'The guide asks for a README whose headline is the eight-minute fraction, with the 95th percentile next to it, and the place it is about. A coverage result belongs to one city: without the place it means nothing.',
+      task: 'In **main.py**, park the crews at greedy\'s six stations and watch night 17 again.',
+      goal: 'The finish: the same 3D city, the same 53 calls, the same six crews, parked where greedy put them. The coloured map loses most of its black holes (at 03:00, **2,178 → 2,349** junctions within 8 minutes), and the night goes better: **22** of 53 calls reached in time instead of 21, a mean of **11.83 min** instead of 14.63, and the worst 5% under **29.1 min** instead of 40.3.',
       how: [
-        'Say which city and which data: here, an invented grid city.',
-        'Quote every figure with its ±.',
-        'Put the tail next to the fraction: a good average can hide long waits.',
+        'One line does it: right under the imports in **main.py**, {{STATIONS = [...]}} with greedy\'s six junctions. Everything below (the map, the colours, the night, the animation) uses that name, so it all follows.',
+        'The six are the greedy card\'s crossings as junction numbers: {{node(25, 25), node(15, 5), node(5, 35), node(45, 15), node(35, 45), node(5, 15)}}.',
+        'To see the old city again, put a {{#}} in front of the line.',
+        'Watch 20:33: all six crews are still out and the first call still waits. Better parking shortens the drives; it does not add crews. The waits that follow are shorter.',
+      ],
+      where: '**src/main.py**, the line right under the imports.',
+      pattern: "from src.city import STATIONS, node\nSTATIONS = [node(1, 1), node(3, 4)]     # replaces the imported list for this file",
+      patternNote: 'A name you assign again simply points at the new list from then on. Yours has six {{node(...)}} calls.',
+      names: [['[node(1, 1), node(3, 4)]', 'greedy\'s six crossings']],
+      check: '{{python -m src.main}}: six white dots at the new crossings, one in the very middle by the red hospital block, and far less black. Seed 17 now prints within 8 minutes **0.415** (22 of 53), mean **11.83 min**, 95th percentile **29.1 min**; the longest wait falls from **54.1** to **40.9 min**. The last crew is home at minute 800, inside your 810 ticks.',
+      mistakes: [['**The dots move to the new places but the night numbers do not change**', 'You set {{STATIONS}} after the line that runs the night. Put it straight under the imports, above everything that uses it.']],
+    },
+    {
+      task: 'Write a short **README.md**: the place, the headline, how you checked it, and the limits.',
+      goal: 'One page a reader can trust. The headline is the eight-minute fraction with the 95th percentile next to it, and the place it is about: a coverage result belongs to one city.',
+      how: [
+        '**Headline:** which city and data (here an invented grid city), then old and new stations, every figure with its ±, and the paired difference.',
+        '**Checks:** Dijkstra against SciPy, the steady state two ways, and greedy\'s measured gap.',
+        '**Limits:** one line each for what is simplified. Add the two figures from the first two cards.',
       ],
       where: '**README.md** in the project folder.',
-      check: 'For the grid: "An invented 14.7 km grid city, 2,500 junctions, 6 crews, nights of 20:00 to 08:00. With the recommended stations and the {{weigh_next}} policy, **57.1% ± 0.8%** of calls are reached within 8 minutes; the 95th percentile is **21.9 ± 0.9 min**."',
+      check: 'Something like: "An invented 14.7 km grid city, 2,500 junctions, 6 crews, nights of 20:00 to 08:00, nearest-crew dispatch. Moving the stations to greedy\'s six raises the share of calls reached within 8 minutes from **45.9% ± 0.8%** to **56.7% ± 0.8%** (paired: **+10.8 ± 0.8 points**); the 95th percentile falls from **25.0 ± 0.9** to **21.7 ± 0.8 min**." Checks: Dijkstra matches SciPy on **100** random graphs; steady state **0.857143** by eigenvector, **0.857046** by simulation (test tolerance 0.002); greedy gap **4.72 points**. Limits: hospitals never full, one call priority, crews return to their own station, traffic as one two-state chain, straight-line movement in the animation, made-up call rates and population.',
       mistakes: [['**The headline is just the mean**', 'A mean of 9.1 min hides that 1 call in 20 waits over 21 minutes. The guide asks for the tail next to it.']],
-    },
-    {
-      task: 'Add a **Verification** section: Dijkstra against SciPy, and the steady state two ways.',
-      goal: 'Show the reader why the machinery can be trusted: two independent checks, with their numbers.',
-      how: [
-        'Dijkstra: the test compares yours with SciPy\'s on 100 random graphs, including some with junctions that cannot be reached.',
-        'Steady state: the eigenvector against a long simulation, with the test\'s tolerance and the run-to-run wobble, so the reader sees the agreement is not luck.',
-      ],
-      where: '**README.md**.',
-      check: 'Dijkstra matches SciPy on **100** random 40-junction graphs, including **30** with unreachable junctions. Steady state: eigenvector **0.857143**, two-million-step simulation **0.857046**, difference **0.0001** (test tolerance 0.002, run-to-run wobble about ±0.0005).',
-    },
-    {
-      task: 'Add **Results**: the three policies, and the station study.',
-      goal: 'The two findings, with their intervals: dispatch policies make a small real difference, and moving the stations makes a big one.',
-      how: [
-        'Policies: the step 6 table (three figures each, all with ±) and the paired differences.',
-        'Stations: the greedy gap on the small case, then the improvement from greedy\'s six on the same 500 nights. Put the two figures next to the numbers.',
-      ],
-      where: '**README.md**, with the two figures from the first two cards.',
-      check: 'Your step 6 and step 7 tables: three rows with three figures each, all with ±; the gap **4.72 points** on 3 of 12 sites; **+10.7 points** in the eight-minute fraction from moving the stations.',
-    },
-    {
-      task: 'Add **Limits**: what the model leaves out.',
-      goal: 'Every model leaves things out. Saying what, plainly, tells the reader how far to trust the numbers.',
-      how: ['Go through each part of the project (city, traffic, calls, crews, hospitals, animation) and write what is simplified in each.'],
-      where: '**README.md**, last section.',
-      check: 'At least: hospitals never full, one call priority, a crew only takes a call from its station, traffic as one two-state chain with fixed jam factor, straight-line movement in the animation, made-up call rates and population, and that these numbers are for this one invented city.',
     },
     {
       task: 'Run every check one last time, from a clean terminal.',
       goal: 'Make sure what you hand in still runs, and that the README quotes what the code really prints.',
       where: 'The terminal, in the project folder.',
-      pattern: 'python -m pytest -q tests/test_amb.py\npython -m src.stations',
-      check: '**3 passed**, and the same station numbers as in your README.',
+      pattern: 'python -m pytest -q tests/test_amb.py\npython -m src.stations\npython -m src.main',
+      check: '**3 passed**, the same station numbers as in your README, and the night playing in the new city.',
     },
-    GIT('Step 8: README with coverage maps and response-time curve', 'src/ tests/ README.md figures/'),
+    GIT('Step 7: the new stations on screen, coverage maps and README', 'src/ tests/ README.md figures/'),
   ],
 ];

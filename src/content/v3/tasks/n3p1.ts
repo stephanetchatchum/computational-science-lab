@@ -4,14 +4,17 @@
  * "What we want" (goal) first, then one idea at a time (how), and every name in the pattern explained (names).
  * Numbers come from a Python reference run and are checked in tests/tasks_n3p1.test.ts.
  *
+ * One week, about ten hours: the main path is guide steps 1, 2, 3, 4, 6, 9, 11, 12 (pages 1 to 8). Guide steps 5, 7, 8, 10 and 13
+ * are optional Go further steps (src/content/v3/extras/n3p1.ts). Card text uses page numbers; Go further steps are named.
+ *
  * Names used across the steps (keep them the same everywhere):
  *   src/solvers.py      euler_step, midpoint_step, rk4_step, run, euler, midpoint, rk4, adaptive_rk4, leapfrog_step
  *   src/convergence.py  STEPS, decay, order_study, kepler
- *   src/gravity.py      SUN, acceleration, sun_only, circular_speed_toy, orbit_drift, energy, ang_mom, drift_history,
+ *   src/gravity.py      SUN, acceleration, sun_only, circular_speed_toy, orbit_drift, energy (page 7), ang_mom, drift_history,
  *                       turn_angle, simulated_turn
  *   src/flyby.py        RADII, planet_position, planet_velocity, M_PLANET, pull, flyby
  *   src/search.py       TARGET, launch_states, arrival_angles, cheapest_speed, OUTER, MASSES, PHASES, fly_mission
- *   src/viewer.py       build_scene (step 1), relaunch (step 12)
+ *   src/viewer.py       build_scene (page 1), relaunch (page 8)
  */
 import type { BuildTask } from '../../legacy/curriculum.js';
 
@@ -48,7 +51,7 @@ export const TASKS: BuildTask[][] = [
       how: [
         'A dictionary pairs a name with a value: {{RADII[\'Jupiter\']}} gives 5.203.',
         'The distances are in **AU**, the lesson\'s toy unit: 1 AU is Earth\'s distance from the Sun, 149.6 million km.',
-        'No Ursina in this file: it is the "planet on rails" maths. The tests and step 9\'s flyby use it without opening a window.',
+        'No Ursina in this file: it is the "planet on rails" maths. The tests and step 6\'s flyby use it without opening a window.',
       ],
       where: '**src/flyby.py**, at the top, under {{import numpy as np}}.',
       pattern: "PRICES = {'tea': 1.5, 'cake': 2.25}\nprint(PRICES['cake'])    # 2.25",
@@ -63,7 +66,7 @@ export const TASKS: BuildTask[][] = [
         'The angle is where it started plus rate × time: {{phase + t * r**-1.5}}. {{phase}} is the starting angle in radians; 0 means on the +x axis.',
         'Where does r^-1.5 come from? From the lesson: the speed is 1 ÷ √r, and the angle grows by speed ÷ r, which is r^-1.5.',
         'Then the lesson\'s circle: x = r cos(angle), y = r sin(angle). Use {{np.cos}} and {{np.sin}}, not {{math}}: they also work on whole arrays.',
-        '{{np.stack([...], axis=-1)}} puts x and y side by side as [x, y]. **The catch:** a plain {{np.array([x, y])}} works for one planet but gives the wrong shape in step 11, when t or phase are whole arrays. {{axis=-1}} always puts x and y last.',
+        '{{np.stack([...], axis=-1)}} puts x and y side by side as [x, y]. **The catch:** a plain {{np.array([x, y])}} works for one planet but gives the wrong shape in step 7, when t or phase are whole arrays. {{axis=-1}} always puts x and y last.',
       ],
       where: '**src/flyby.py**, under {{RADII}}.',
       pattern: 'def clock_hand(length, t, start=0.0):\n    angle = start + 0.5 * t          # the angle grows steadily with time\n    return np.stack([length * np.cos(angle), length * np.sin(angle)], axis=-1)',
@@ -349,11 +352,11 @@ export const TASKS: BuildTask[][] = [
     },
     gitSave('Step 4: RK4 and the order study', 'git add src/ tests/ figures/'),
   ],
-  // Step 5: add an adaptive step
+  // Step 5 (Go further: adaptive step): add an adaptive step
   [
     {
       task: 'Write {{adaptive_rk4(f, y0, t_end, dt, tol=1e-8, history=None)}}: the lesson\'s step doubling.',
-      goal: 'Small steps near the Sun, big steps far out, chosen by the solver itself. Each try measures twice (one step of dt, then two of dt/2), uses the gap as an error estimate, and keeps the step only if the error is under **tol = 1e-8**.',
+      goal: 'You already have {{rk4_step}} and the fixed-step {{rk4}} from step 4. This Go further step lets the solver choose its own step: small steps near the Sun, big steps far out, chosen by the solver itself. Each try measures twice (one step of dt, then two of dt/2), uses the gap as an error estimate, and keeps the step only if the error is under **tol = 1e-8**.',
       how: [
         'Fill the comment with three {{rk4_step}} calls: {{big}} is one step of dt; {{half}} then {{small}} are two steps of dt/2, the second starting at {{t + dt / 2}} from {{half}}.',
         'The error of {{small}} is about |small − big| ÷ **15**, from the lesson: 15 = 2⁴ − 1, because halving dt makes RK4 16 times more accurate. {{np.max}} takes the worst number in the state.',
@@ -371,7 +374,7 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Write the orbit rule {{kepler(t, s)}}, with a call counter.',
-      goal: 'The rule for a probe going round a Sun of mass 1 at the origin, plus a counter, so you can count how often a solver calls it. Calls are the cost: calling f is the slow part of any solver.',
+      goal: 'The same rule as your {{sun_only}} from step 5, written out here with a counter: a probe going round a Sun of mass 1 at the origin, plus a counter, so you can count how often a solver calls it. Calls are the cost: calling f is the slow part of any solver.',
       how: [
         'The state is [x, y, vx, vy]. f returns how fast each changes: [vx, vy, ax, ay].',
         'The pull points at the Sun with strength 1 ÷ r²: a = −r ÷ |r|³, so ax = −x ÷ r³ and ay = −y ÷ r³. At (1, 0) that is exactly −1 in x.',
@@ -421,7 +424,7 @@ export const TASKS: BuildTask[][] = [
       where: 'Same block.',
       check: 'It ends **5.07e-07** from the start (about as good as the adaptive run) and uses **20,000** calls: about **10 times** more than 1896.',
     },
-    gitSave('Step 5: adaptive step', 'git add src/ figures/'),
+    gitSave('Go further, adaptive step: adaptive RK4', 'git add src/ figures/'),
   ],
   // Step 6: build gravity and test the orbit
   [
@@ -429,7 +432,7 @@ export const TASKS: BuildTask[][] = [
       task: 'Paste the guide\'s new tests at the bottom of the test file and run them.',
       where: '**tests/test_ode.py**, under the first two tests.',
       pattern: RUN_TESTS,
-      patternNote: 'The new tests import three names from **gravity.py**, which is still empty.',
+      patternNote: 'The new tests import two names from **gravity.py**, which is still empty.',
       check: '**1 error**: **ImportError: cannot import name \'circular_speed_toy\' from \'src.gravity\'**. One failed import stops the whole file, so the old tests do not run either.',
     },
     {
@@ -491,49 +494,28 @@ export const TASKS: BuildTask[][] = [
       mistakes: [['**test_exact_circular_speed_keeps_the_radius fails with about 0.056**', 'You used {{euler_step}}. Euler spirals out; the test expects RK4.']],
     },
     {
-      task: 'Add a placeholder {{turn_angle(v, rp, m)}} that raises {{NotImplementedError}}.',
-      goal: 'The test file imports {{turn_angle}} now, but you write it in step 8. Without a placeholder the import fails and no test runs at all.',
-      how: ['The same trick as the {{rk4}} placeholder in step 3: a {{def}} with the right inputs and one {{raise}} line.'],
-      where: '**src/gravity.py**, at the bottom.',
-      pattern: "def turn_angle(v, rp, m):\n    raise NotImplementedError('turn_angle comes in step 8')",
-      patternNote: 'Setup, copy it.',
-      check: '{{python -c "from src.gravity import turn_angle"}} gives no error.',
-    },
-    {
       task: 'Run all the tests.',
       goal: 'Check the gravity code against the guide: the circular speed, the exact orbit that holds its radius, and the rounded one that must drift.',
       how: [
-        'Six tests now: 2 old ones and 4 new. The old ones run again, because the import works.',
-        'Expect one red test: the turn-angle test calls your placeholder. That is the good result; step 8 turns it green.',
+        'Five tests now: 2 old ones and 3 new. The old ones run again, because the import works.',
+        'The third new test expects the rounded speed 0.447 to drift, on purpose: a rounded input, not a bug.',
       ],
       pattern: RUN_TESTS,
-      check: '**5 passed, 1 failed**: the turn-angle test, with NotImplementedError.',
+      check: '**5 passed**.',
     },
-    gitSave('Step 6: gravity and the orbit tests'),
+    gitSave('Step 5: gravity and the orbit tests'),
   ],
-  // Step 7: measure energy and angular momentum drift
+  // Step 7 (Go further: energy drift): measure energy and angular momentum drift
   [
     {
-      task: 'Write {{energy(s)}}: the orbit\'s energy per kilogram, ½v² − 1/r.',
-      goal: 'On a real orbit the total energy never changes, so any change is the solver\'s fault. For the circle at r = 5 the lesson got **−0.1**.',
-      how: [
-        'v² is vx² + vy²: {{s[2]**2 + s[3]**2}}.',
-        'r is the distance from the Sun: {{np.hypot(s[0], s[1])}}, which is √(x² + y²).',
-        'It is negative because the probe is bound: it would take energy to pull it free.',
-      ],
-      where: '**src/gravity.py**.',
-      check: '{{energy(np.array([5.0, 0, 0, np.sqrt(0.2)]))}} is **−0.1** (lesson). For {{[1.0, 0, 0, 0.8]}}: **−0.68** (0.32 − 1).',
-      hints: ['{{return 0.5 * (s[2]**2 + s[3]**2) - 1 / np.hypot(s[0], s[1])}}'],
-    },
-    {
       task: 'Write {{ang_mom(s)}}: the angular momentum, x vy − y vx.',
-      goal: 'Angular momentum must also stay fixed: gravity pulls straight at the Sun, so it can never change it. A probe at (1, 0) moving sideways at 0.8 has L = **0.8**.',
+      goal: 'You already have {{energy(s)}} from step 7, where it measured what each flyby gave. This Go further step uses it to test the solvers: on a real orbit the energy never changes, so any change is the solver\'s fault. Angular momentum must also stay fixed: gravity pulls straight at the Sun, so it can never change it. A probe at (1, 0) moving sideways at 0.8 has L = **0.8** and energy 0.32 − 1 = **−0.68**.',
       how: [
         '{{s[0]}} is x, {{s[1]}} is y, {{s[2]}} is vx and {{s[3]}} is vy.',
         'At (1, 0), moving straight sideways, L is simply r × v = 1 × 0.8.',
       ],
       where: '**src/gravity.py**, under {{energy}}.',
-      check: 'For {{[1.0, 0, 0, 0.8]}}: angular momentum **0.8**.',
+      check: 'For {{[1.0, 0, 0, 0.8]}}: angular momentum **0.8**, and {{energy}} gives **−0.68**.',
       hints: ['{{return s[0] * s[3] - s[1] * s[2]}}'],
     },
     {
@@ -569,7 +551,7 @@ export const TASKS: BuildTask[][] = [
       task: 'Under {{if __name__ == \'__main__\':}} in **gravity.py**, run all three steppers for 100 orbits and print the final drifts.',
       goal: 'The honest test: 100 laps of the orbit from (1, 0) at speed 0.8, with the same step dt = 0.01 for all three steppers. One lap is T = **3.9616**, so that is **39,616** steps each.',
       how: [
-        'T = 2π a^1.5 with a = 1 ÷ (2 − 0.8²) = 0.7353: the same lap-time formula as step 5.',
+        'T = 2π a^1.5 with a = 1 ÷ (2 − 0.8²) = 0.7353: the lap time of an ellipse, where a is its average distance from the Sun (its semi-major axis).',
         'The number of steps is {{round(100 * T / 0.01)}} = 39,616.',
         'Call {{drift_history}} once per stepper and print the last number of each list, {{dE[-1]}} and {{dL[-1]}}.',
       ],
@@ -592,9 +574,9 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Add the three final drifts to **README.md**.',
-      goal: 'The guide asks for the drift in your README, as fractions of the start. Writing it now, with the numbers fresh, saves digging later. Step 13 moves it under Verification.',
+      goal: 'The guide asks for the drift in your README, as fractions of the start. Writing it now, with the numbers fresh, saves digging later. Go further: full report moves it under Verification.',
       how: [
-        'Start README.md with a heading {{## Energy drift}} if it does not exist.',
+        'Add a heading {{## Energy drift}} to the README.md you wrote in step 8.',
         'A small table: stepper, energy drift, L drift, after 100 orbits at dt = 0.01.',
         'Add one sentence: Euler gains energy steadily, RK4 drifts slowly, leapfrog swings without a trend. That is the lesson\'s trade-off.',
       ],
@@ -603,21 +585,32 @@ export const TASKS: BuildTask[][] = [
       patternNote: 'A Markdown table: the first row is the heading, the second the dividers. Add rows for RK4 and leapfrog.',
       check: 'On GitHub the table shows three rows: Euler **+0.888**, RK4 **−3.4e-07**, leapfrog about **6e-12** (swinging up to 2.1e-04).',
     },
-    gitSave('Step 7: energy and angular momentum drift', 'git add src/ figures/ README.md'),
+    gitSave('Go further, energy drift: energy and angular momentum drift', 'git add src/ figures/ README.md'),
   ],
-  // Step 8: verify the turn angle before building the flyby
+  // Step 8 (Go further: turn angle): verify the turn angle against its formula
   [
     {
-      task: 'Replace the placeholder with the real {{turn_angle(v, rp, m)}}: the lesson\'s formula, in degrees.',
+      task: 'Paste the guide\'s turn-angle test at the bottom of the test file and run it.',
+      goal: 'You already have **gravity.py** with {{acceleration}} from step 5, and **7 passed** tests after step 6. This Go further step checks the flyby physics against a formula. The new test imports {{turn_angle}}, which does not exist yet, so it must fail first.',
+      how: [
+        'Paste the guide\'s code block for this step under your last test. It has its own import line, {{from src.gravity import turn_angle}}.',
+        'One failed import stops the whole file, so none of the 7 old tests run either. That is expected.',
+      ],
+      where: '**tests/test_ode.py**, at the bottom.',
+      pattern: RUN_TESTS,
+      check: '**1 error**: **ImportError: cannot import name \'turn_angle\' from \'src.gravity\'**.',
+    },
+    {
+      task: 'Write {{turn_angle(v, rp, m)}}: the lesson\'s formula, in degrees.',
       goal: 'The formula gives the turn angle without any simulation: sin(δ/2) = 1 ÷ (1 + r_p v² ÷ m), with G = 1. The test\'s three cases are **92.25°**, **49.64°** and **30.93°**.',
       how: [
         'Work out the right side first: {{1 / (1 + rp * v**2 / m)}}.',
         '{{np.arcsin}} turns a sine back into an angle, in radians. That angle is δ/2, so double it.',
         '{{np.degrees}} converts to degrees, which the test wants. It allows 1° either side of 92.3, 49.6 and 30.9.',
       ],
-      where: '**src/gravity.py**, in place of the placeholder. Then run the tests.',
+      where: '**src/gravity.py**, at the bottom. Then run the tests.',
       pattern: RUN_TESTS,
-      check: 'The three cases give **92.25**, **49.64** and **30.93**. The tests: **6 passed**.',
+      check: 'The three cases give **92.25**, **49.64** and **30.93**. The tests: **8 passed** (your 7 and the new one).',
       hints: ['sin(δ/2) = 1 ÷ (1 + r_p v² ÷ m), so δ = 2 × arcsin(that).', '{{return np.degrees(2 * np.arcsin(1 / (1 + rp * v**2 / m)))}}'],
       mistakes: [['**About 46, 25 and 15**', 'You forgot the 2: arcsin gives δ/2.']],
     },
@@ -660,7 +653,7 @@ export const TASKS: BuildTask[][] = [
       names: [['a, 1.00, 1.02', 'one row per case, such as {{v 0.4, rp 0.121}}, then the two angles']],
       check: 'Three rows: 92.25 / 93.15, 49.64 / 49.94, 30.93 / 31.13.',
     },
-    gitSave('Step 8: turn angle checked', 'git add src/ README.md'),
+    gitSave('Go further, turn angle: turn angle checked', 'git add src/ tests/ README.md'),
   ],
   // Step 9: build the flyby and check the speed gain
   [
@@ -671,7 +664,7 @@ export const TASKS: BuildTask[][] = [
         'Use the same angle as {{planet_position}}: {{phase + t * r**-1.5}}.',
         'The speed is {{r**-0.5}}: 1 ÷ √r, from the lesson.',
         'At right angles to [cos, sin] is [−sin, cos]: at angle 0 the planet is on the +x axis, moving in +y.',
-        'Use {{np.stack(..., axis=-1)}} again, so it works on arrays in step 11.',
+        'Use {{np.stack(..., axis=-1)}} again, so it works on arrays in step 7.',
       ],
       where: '**src/flyby.py**.',
       check: '{{planet_velocity(5.203, 0.0)}} gives **[0, 0.4384]**: Jupiter\'s speed, so the gain limit is **0.877**.',
@@ -744,36 +737,22 @@ export const TASKS: BuildTask[][] = [
       where: 'Bottom of **tests/test_ode.py**.',
       pattern: "from src.flyby import flyby, planet_velocity\n\ndef test_planet_frame_speed_is_unchanged():\n    for b in [0.05, 0.1, 0.2]:\n        r = flyby(w=0.3, b=b)\n        assert abs(r['planet_out'] - r['planet_in']) / r['planet_in'] < 0.05\n\ndef test_gain_is_positive_and_below_twice_the_planet_speed():\n    U = np.linalg.norm(planet_velocity(5.203, 0.0))\n    for b in [0.05, 0.1, 0.2]:\n        r = flyby(w=0.3, b=b)\n        assert 0 < r['sun_out'] - r['sun_in'] < 2 * U",
       patternNote: 'Copy it, then run {{python -m pytest -q tests/test_ode.py}}.',
-      check: '**8 passed** (2 + 4 + your 2), in a few seconds. The planet-frame changes are 0.9%, 2.7% and 1.6%; the gains 0.580, 0.508 and 0.349.',
+      check: '**7 passed** (2 + 3 + your 2), in a few seconds. The planet-frame changes are 0.9%, 2.7% and 1.6%; the gains 0.580, 0.508 and 0.349.',
     },
-    gitSave('Step 9: flyby and speed gain'),
+    gitSave('Step 6: flyby and speed gain'),
   ],
-  // Step 10: search for a launch that reaches the target
+  // Step 10 (Go further: launch window): search for a launch that reaches the target
   [
     {
-      task: 'Make the gravity rules work for many probes at once: a state of shape (n, 4) as well as (4,).',
-      goal: 'This step flies **1271** launches at once. That is fast only if the rules work on a whole table of states, one row per probe, shape (n, 4), as well as on one state, shape (4,).',
-      how: [
-        '{{s[..., :2]}} means "the first two numbers of every row". {{...}} stands for all the rows, however many, so it also works on a single state.',
-        'In {{acceleration}}, start from {{np.zeros_like(r)}}, the same shape as r, instead of {{np.zeros(2)}}.',
-        '{{np.linalg.norm(d, axis=-1, keepdims=True)}} gives one length per row, kept as a column, so each row is divided by its own length.',
-        'Join along each row with {{np.concatenate([a, b], axis=-1)}}. Change {{acceleration}}, {{sun_only}} and {{pull}}.',
-      ],
-      where: '**src/gravity.py** ({{acceleration}}, {{sun_only}}) and **src/flyby.py** ({{pull}}).',
-      pattern: "s[..., :2]                                        # the first two numbers of every row\nnp.linalg.norm(d, axis=-1, keepdims=True)         # one length per row\nnp.concatenate([a, b], axis=-1)                  # join along each row",
-      patternNote: 'These work for one probe too, so nothing else breaks.',
-      check: '{{sun_only(0, np.array([[1.0, 0, 0, 1], [2, 0, 0, 0.5]]))}} gives two rows, **[0, 1, −1, 0]** and **[0, 0.5, −0.25, 0]**. The tests still say **8 passed**.',
-    },
-    {
       task: 'In **search.py**, write {{launch_states(speeds, tilts_deg)}}: one starting state per launch.',
-      goal: 'Turn lists of speeds and tilts into starting states, one row per launch. Every launch starts at Earth\'s place, (1, 0). Tilt 0 means straight sideways, along Earth\'s own motion; a positive tilt leans outward, away from the Sun.',
+      goal: 'You already have gravity rules that fly many probes at once from step 7, and **search.py** with the mission. This Go further step asks a simpler question first: which launches from Earth reach Jupiter\'s distance, and which is the cheapest? Turn lists of speeds and tilts into starting states, one row per launch. Every launch starts at Earth\'s place, (1, 0). Tilt 0 means straight sideways, along Earth\'s own motion; a positive tilt leans outward, away from the Sun.',
       how: [
         'The lesson\'s launch: velocity = speed × (sin tilt, cos tilt). At tilt 0 that is (0, speed), straight along +y.',
         '{{np.radians}} converts degrees to radians, which {{np.sin}} and {{np.cos}} want.',
         'Each row is [1, 0, vx, vy]. {{np.ones_like(a)}} and {{np.zeros_like(a)}} make the 1s and 0s the right length.',
         '{{np.stack([...], axis=-1)}} puts the four columns side by side: shape (n, 4).',
       ],
-      where: '**src/search.py**.',
+      where: '**src/search.py**, under the imports.',
       check: '{{launch_states(np.array([1.3]), np.array([0.0]))}} gives **[[1, 0, 0, 1.3]]**.',
       hints: ['{{a = np.radians(tilts_deg)}}, then {{np.stack([np.ones_like(a), np.zeros_like(a), speeds * np.sin(a), speeds * np.cos(a)], axis=-1)}}.'],
     },
@@ -829,34 +808,48 @@ export const TASKS: BuildTask[][] = [
       where: '**src/search.py**, then call it in the {{if __name__}} block.',
       check: '**1.2952**: the lesson\'s exact answer. The rocket must add 0.295 to Earth\'s own speed.',
     },
-    gitSave('Step 10: launch window search', 'git add src/ figures/'),
+    gitSave('Go further, launch window: launch window search', 'git add src/ figures/'),
   ],
   // Step 11: fly the whole mission
   [
+    {
+      task: 'Make the gravity rules work for many probes at once: a state of shape (n, 4) as well as (4,).',
+      goal: 'This step flies one launch first, then **441** launches at once. That is fast only if the rules work on a whole table of states, one row per probe, shape (n, 4), as well as on one state, shape (4,).',
+      how: [
+        '{{s[..., :2]}} means "the first two numbers of every row". {{...}} stands for all the rows, however many, so it also works on a single state.',
+        'In {{acceleration}}, start from {{np.zeros_like(r)}}, the same shape as r, instead of {{np.zeros(2)}}.',
+        '{{np.linalg.norm(d, axis=-1, keepdims=True)}} gives one length per row, kept as a column, so each row is divided by its own length.',
+        'Join along each row with {{np.concatenate([a, b], axis=-1)}}. Change {{acceleration}}, {{sun_only}} and {{pull}}.',
+      ],
+      where: '**src/gravity.py** ({{acceleration}}, {{sun_only}}) and **src/flyby.py** ({{pull}}).',
+      pattern: "s[..., :2]                                        # the first two numbers of every row\nnp.linalg.norm(d, axis=-1, keepdims=True)         # one length per row\nnp.concatenate([a, b], axis=-1)                  # join along each row",
+      patternNote: 'These work for one probe too, so nothing else breaks.',
+      check: '{{sun_only(0, np.array([[1.0, 0, 0, 1], [2, 0, 0, 0.5]]))}} gives two rows, **[0, 1, −1, 0]** and **[0, 0.5, −0.25, 0]**. The tests still say **7 passed**.',
+    },
     {
       task: 'Put the four outer planets on rails: their masses and their starting angles.',
       goal: 'Four planets on their circles, placed so a four-planet chain exists: a toy version of the 1977 alignment.',
       how: [
         '{{OUTER}} lists the planets in the order the probe meets them.',
-        'The masses are about ten times the real ones, like step 9\'s toy Jupiter.',
+        'The masses are about ten times the real ones, like step 6\'s toy Jupiter.',
         'The angles are in radians, at launch date 0. They were found by working backwards from a launch at 1.33, so a chain exists; your search has to find it.',
         '**The catch:** copy all six decimals. Four flybys in a row magnify a tiny change; round them and the chain breaks.',
       ],
-      where: '**src/search.py**, under the step 10 code.',
+      where: '**src/search.py**, at the top, under {{import numpy as np}}.',
       pattern: "OUTER = ['Jupiter', 'Saturn', 'Uranus', 'Neptune']\nMASSES = {'Jupiter': 0.01, 'Saturn': 0.003, 'Uranus': 0.0004, 'Neptune': 0.0005}\nPHASES = {'Jupiter': 1.861738, 'Saturn': -3.915162, 'Uranus': -3.340990, 'Neptune': -2.901019}",
       patternNote: 'Copy these exactly.',
       check: 'Nothing to run yet.',
     },
     {
-      task: 'Write {{fly_mission(speeds, dates, shift=0.0, t_end=170.0, dt=0.01)}}: each launch\'s closest distance to each planet, and when.',
+      task: 'Write {{fly_mission(speeds, dates, shift=0.0, t_end=170.0, dt=0.01)}}: each launch\'s closest passes, and when.',
       goal: 'Fly many launches together, each from Earth on its own launch date, straight sideways. Record each one\'s closest distance to each of the four planets, and the time. 170 toy units is about 27 years: 17,000 steps.',
       how: [
         'Launch date d (in toy time) puts Earth at angle d. The probe starts at {{[cos d, sin d]}} with velocity {{speed × [−sin d, cos d]}}: along Earth\'s motion.',
         'The clock t starts at 0 at launch. Launching later means every planet has moved on by its rate × (date + shift): that is the phase in the pattern. {{shift}} moves all the planets at once, for the last card.',
         '{{closest}} starts as {{np.full((n, 4), np.inf)}}: infinitely far. Each step, for each planet k, measure the distance to {{planet_position(r, t, ph)}}.',
-        'Keep the smaller with {{np.where}}, as in step 10: {{better = d < closest[:, k]}}, {{closest[:, k] = np.where(better, d, closest[:, k])}}, and the same for {{when[:, k]}} with t. Return {{closest, when}}, both of shape (n, 4).',
+        'Keep the smaller with {{np.where(condition, a, b)}}, which takes a where the condition is true and b elsewhere: {{better = d < closest[:, k]}}, {{closest[:, k] = np.where(better, d, closest[:, k])}}, and the same for {{when[:, k]}} with t. Return {{closest, when}}, both of shape (n, 4).',
       ],
-      where: '**src/search.py**. Import {{RADII}}, {{planet_position}} and {{pull}} from {{src.flyby}}.',
+      where: '**src/search.py**, under {{PHASES}}. Import {{RADII}}, {{planet_position}} and {{pull}} from {{src.flyby}}, and {{rk4_step}} from {{src.solvers}}.',
       pattern: "rails = [(RADII[n], PHASES[n] + RADII[n]**-1.5 * (dates + shift), MASSES[n]) for n in OUTER]\nf = lambda t, s: pull(t, s, rails)",
       patternNote: 'Your rule: copy it. Each phase is a whole array, one per launch; that is why {{planet_position}} uses {{axis=-1}}.',
       names: [['rails', 'the four planets as (radius, phase, mass)'], ['dates + shift', 'how far each launch is from date 0, plus the shift']],
@@ -869,7 +862,7 @@ export const TASKS: BuildTask[][] = [
         'Without the planets, 1.33 only climbs to **7.65** from the Sun, short of Saturn. Reaching Neptune directly would need **1.391**.',
         'To turn toy time into years, divide by 2π: one Earth year is 2π units.',
       ],
-      where: '{{fly_mission(np.array([1.33]), np.array([0.0]))}} in the {{if __name__}} block. A few seconds.',
+      where: 'A new {{if __name__ == \'__main__\':}} block at the bottom of **search.py**: print {{fly_mission(np.array([1.33]), np.array([0.0]))}}. Run {{python -m src.search}}: a few seconds.',
       check: 'Closest: Jupiter **0.346**, Saturn **0.316**, Uranus **0.071**, Neptune under **0.01**, at t = **9.07**, **23.22**, **73.42**, **157.71**: Neptune after **25.1 years** (t ÷ 2π). Without the planets, 1.33 only reaches **7.65**; reaching Neptune alone needs **1.391**.',
       mistakes: [['**Neptune is missed by about 0.6**', 'Your PHASES are rounded. Use all six decimals: four flybys in a row magnify a tiny change.']],
     },
@@ -887,11 +880,23 @@ export const TASKS: BuildTask[][] = [
       hints: ["{{ok = (closest < 0.5).all(axis=1) & (np.diff(when, axis=1) > 0).all(axis=1)}}"],
     },
     {
+      task: 'Write {{energy(s)}} in **gravity.py**: the orbital energy per kilogram, ½v² − 1/r.',
+      goal: 'Speed alone cannot say what a flyby gave, because the Sun slows the probe as it climbs. The orbital energy stays fixed while only the Sun pulls, so it changes only at a flyby. For a circle at r = 5 (speed √0.2) it is **−0.1**; for the launch, at r = 1 moving at 1.33, it is **−0.1155**.',
+      how: [
+        '½v² is the energy of motion: v² is vx² + vy², {{s[2]**2 + s[3]**2}}.',
+        '−1/r is the energy of height in the Sun\'s pull, with r = {{np.hypot(s[0], s[1])}}: the higher the probe climbs, the less negative it is.',
+        'The total is negative while the probe is bound to the Sun: it would take energy to pull it free. Zero means just enough to escape.',
+      ],
+      where: '**src/gravity.py**, at the bottom.',
+      check: '{{energy(np.array([5.0, 0, 0, np.sqrt(0.2)]))}} is **−0.1** (0.1 − 0.2). {{energy(np.array([1.0, 0, 0, 1.33]))}} is about **−0.1155**.',
+      hints: ['{{return 0.5 * (s[2]**2 + s[3]**2) - 1 / np.hypot(s[0], s[1])}}'],
+    },
+    {
       task: 'Measure the orbital energy after each flyby.',
       goal: 'How much did the flybys give? Speed alone misleads, because the Sun slows the probe as it climbs. The orbital energy E = ½v² − 1/r stays fixed between flybys and jumps at each one. At launch E = **−0.1155**.',
       how: [
         'Fly the one launch again with your own {{rk4_step}} loop and the same rule f, and keep the state at t = 16, 48, 115 and 160: each just after a flyby.',
-        '{{energy(s)}} from step 7 gives E.',
+        '{{energy(s)}} from the last card gives E. Import it from {{src.gravity}}.',
         'Turn each E into the launch speed that would have given it: ½v² − 1 = E at r = 1, so v = √(2(E + 1)).',
         'The flybys\' worth is the last of those speeds minus 1.33.',
       ],
@@ -909,13 +914,13 @@ export const TASKS: BuildTask[][] = [
       where: '{{fly_mission(np.array([1.33]), np.array([0.0]), shift=2 * np.pi * 0.25)}} in the same block.',
       check: 'Jupiter still **0.96** away, but Saturn **1.86**, Uranus **9.83**, Neptune **20.99**: the mission fails completely.',
     },
-    gitSave('Step 11: the whole mission'),
+    gitSave('Step 7: the whole mission'),
   ],
   // Step 12: build the 3D viewer
   [
     {
       task: 'In **viewer.py**, under {{if __name__ == \'__main__\':}}, open a window with the Sun, Jupiter and the probe.',
-      goal: 'A separate 3D view of step 9\'s flyby, so you can watch the speeds change. **main.py** keeps using {{build_scene}}; this block runs only with {{python -m src.viewer}}.',
+      goal: 'A separate 3D view of step 6\'s flyby, so you can watch the speeds change. **main.py** keeps using {{build_scene}}; this block runs only with {{python -m src.viewer}}.',
       how: [
         '{{Ursina()}} first, {{app.run()}} last, as in step 1.',
         'The Sun at the origin, Jupiter as a sphere, the probe as a small sphere. Positions go toy x → Ursina x, toy y → Ursina z.',
@@ -928,8 +933,8 @@ export const TASKS: BuildTask[][] = [
       check: 'Run {{python -m src.viewer}}: the Sun, Jupiter and the probe on screen. Nothing moves yet.',
     },
     {
-      task: 'Write {{relaunch()}}: put the probe back at step 9\'s starting point.',
-      goal: 'One function that resets the flight, so the arrow keys can start a new one later. At aim 0 it must give exactly step 9\'s start, {{flyby(0.3, 0.1)}}: 0.5 ahead of Jupiter, 0.1 outside, coming in at 0.3.',
+      task: 'Write {{relaunch()}}: put the probe back at step 6\'s starting point.',
+      goal: 'One function that resets the flight, so the arrow keys can start a new one later. At aim 0 it must give exactly step 6\'s start, {{flyby(0.3, 0.1)}}: 0.5 ahead of Jupiter, 0.1 outside, coming in at 0.3.',
       how: [
         'Position: {{planet_position(5.203, 0.0) + np.array([0.1, 0.5])}}, as in {{flyby}}.',
         'Velocity in the planet\'s frame, turned by the aim: {{0.3 * np.array([np.sin(a), -np.cos(a)])}} with {{a = np.radians(probe.aim)}}. At aim 0 that is [0, −0.3], straight at the planet.',
@@ -941,16 +946,16 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'In {{update()}}, take 20 physics steps of dt = 0.001 per frame and show the new positions.',
-      goal: 'Make it move with exactly the physics you tested: RK4 with dt = 0.001, as in step 9. 20 steps per frame is 0.02 toy time per frame, so the flyby takes a few seconds on screen.',
+      goal: 'Make it move with exactly the physics you tested: RK4 with dt = 0.001, as in step 6. 20 steps per frame is 0.02 toy time per frame, so the flyby takes a few seconds on screen.',
       how: [
-        'The rule is step 9\'s: {{f = lambda t, s: pull(t, s, [(5.203, 0.0, M_PLANET)])}}, made once above {{update()}}.',
+        'The rule is step 6\'s: {{f = lambda t, s: pull(t, s, [(5.203, 0.0, M_PLANET)])}}, made once above {{update()}}.',
         'Each step: {{probe.state = rk4_step(f, probe.t, probe.state, 0.001)}}, then {{probe.t += 0.001}}.',
         'After the 20 steps, copy the position to the screen: toy x → Ursina x, toy y → Ursina z.',
         'Move Jupiter too, with {{planet_position(5.203, probe.t)}}, or the probe flies past an empty spot.',
       ],
       where: 'Same block, above {{app.run()}}.',
       pattern: 'def update():\n    for _ in range(20):\n        ball.state = rk4_step(f, ball.t, ball.state, 0.001)\n        ball.t += 0.001\n    ball.x, ball.z = ball.state[0], ball.state[1]',
-      names: [['ball', '{{probe}}'], ['f', 'step 9\'s rule, made above {{update()}}'], ['ball.x, ball.z = ...', 'the same for Jupiter, from {{planet_position(5.203, probe.t)}}']],
+      names: [['ball', '{{probe}}'], ['f', 'step 6\'s rule, made above {{update()}}'], ['ball.x, ball.z = ...', 'the same for Jupiter, from {{planet_position(5.203, probe.t)}}']],
       check: 'The probe falls towards Jupiter, whips round it and leaves in a few seconds.',
     },
     {
@@ -993,20 +998,36 @@ export const TASKS: BuildTask[][] = [
       names: [["'up arrow'", "{{'left arrow'}}, with a second {{if}} for {{'right arrow'}}"], ['lamp.level += 1', '{{probe.aim += 2}} (or {{-= 2}}), then {{relaunch()}}']],
       check: 'Fifteen presses of one arrow: aim **30°**. Each relaunch shows a different bend and a different Sun-frame gain.',
     },
-    gitSave('Step 12: 3D flyby viewer'),
+    {
+      task: 'Write a short README with the headline results.',
+      goal: 'Finish with the story in numbers, where anyone on GitHub can read it. A launch at **1.33** can only climb to 7.65 on its own, yet it reaches Neptune after **25.1 years**, because four flybys added **0.071** of launch speed (about **2.1 km/s**). Going straight to Neptune would need **1.391**.',
+      how: [
+        'Open with the question in one sentence: can a probe reach Neptune on the fuel for Jupiter, using flybys?',
+        'Why trust it: the measured orders **1.018**, **2.032** and **4.035** from step 4, and **7 passed**, with the command that runs the tests.',
+        'The flyby from step 6, as the viewer shows it: Sun-frame speed **0.138 → 0.647**, planet-frame speed **0.300 → 0.308**.',
+        'The mission from step 7: launch speed, flybys\' worth, travel time, and the three-month shift that misses. Real units: one toy speed unit is Earth\'s speed, 29.78 km/s, so 0.071 is 2.1 km/s.',
+        'Take a screenshot of the viewer mid-flyby (Win + Shift + S), save it as **figures/viewer.png**, link it, and end with one line of limits: planets on rails, on circles, toy units.',
+      ],
+      where: '**README.md**, in the project folder.',
+      pattern: '# Paper plane\n\nHow far does a paper plane glide from 2 m up?\n\n| result | value |\n|---|---|\n| glide distance | 12 m |\n\n![Flight](figures/flight.png)',
+      names: [['Paper plane', 'your project\'s title'], ['How far does ...', 'your question'], ['glide distance | 12 m', 'one row per headline number: the three orders, the flyby speeds, the mission'], ['figures/flight.png', '{{figures/viewer.png}}']],
+      check: 'On GitHub the README shows the question, the orders **1.018**, **2.032**, **4.035**, **7 passed**, the mission (launch **1.33**, Neptune after **25.1 years**, flybys worth **0.071**, about **2.1 km/s**) and the viewer picture.',
+    },
+    gitSave('Step 8: 3D flyby viewer and write-up', 'git add src/ README.md figures/'),
   ],
-  // Step 13: write it up
+  // Step 13 (Go further: full report): write it up
   [
     {
       task: 'Give the README its five sections.',
-      goal: 'A reader should find each part of your report at once. The lesson\'s report shape: Question, Method, Verification, Results, Limits.',
+      goal: 'You already have a short README from step 8: the question, the orders, the flyby, the mission and a screenshot. This Go further step turns it into a full report, where a reader finds each part at once. The lesson\'s report shape: Question, Method, Verification, Results, Limits.',
       how: [
         '{{## }} at the start of a line makes a heading on GitHub.',
-        'Move your **Energy drift** and **Turn angle** notes from steps 7 and 8 under Verification: they are checks that the code is right.',
+        'Sort what you already wrote into the five sections: the question under Question, the orders under Verification, the mission and the screenshot under Results.',
+        'If you did Go further: energy drift or Go further: turn angle, move those notes under Verification too: they are checks that the code is right.',
       ],
       where: '**README.md**.',
       pattern: '## Question\n\nCan a probe reach Neptune on the fuel for Jupiter, using flybys?\n\n## Method\n\n...',
-      check: 'On GitHub each heading shows large and bold, and the turn-angle table (92.25 / 93.15, ...) sits under Verification.',
+      check: 'On GitHub each heading shows large and bold, and every part of your short README sits under one of them.',
     },
     {
       task: 'Under Verification, put the central table: the three measured orders.',
@@ -1014,16 +1035,16 @@ export const TASKS: BuildTask[][] = [
       how: [
         'A Markdown table: heading row, divider row, one row per solver.',
         'Under it, the picture: {{![Convergence](figures/convergence.png)}}. The path is relative to README.md.',
-        'Add one line: all **8 passed** tests, and the command that runs them.',
+        'Add one line: all **7 passed** tests (**8 passed** if you did Go further: turn angle), and the command that runs them.',
       ],
       where: '**README.md**, **Verification**.',
       pattern: '| method | order wanted | slope measured |\n|---|---|---|\n| Euler | 1 | 1.018 |\n\n![Convergence](figures/convergence.png)',
       patternNote: 'Add the midpoint and RK4 rows.',
-      check: 'Three rows: Euler **1.018**, midpoint **2.032**, RK4 **4.035**, then the picture and **8 passed**.',
+      check: 'Three rows: Euler **1.018**, midpoint **2.032**, RK4 **4.035**, then the picture and **7 passed** (or 8).',
     },
     {
       task: 'Under Verification, add a paragraph on the adaptive step.',
-      goal: 'Show the solver reacting to the physics: **150** steps and **1896** calls for one lap, against **20,000** calls for fixed-step RK4 at the same accuracy.',
+      goal: 'Only if you did Go further: adaptive step. Show the solver reacting to the physics: **150** steps and **1896** calls for one lap, against **20,000** calls for fixed-step RK4 at the same accuracy.',
       how: [
         'Link **figures/stepsize.png** the same way as the convergence picture.',
         'Say where the dip is: at perihelion, t ≈ 1.19, where the smallest step is 0.00057.',
@@ -1033,7 +1054,7 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Under Verification, link the drift picture and state the drift result.',
-      goal: 'Energy drift is the honest test of a solver. One picture and one sentence say what the three solvers do over 100 orbits.',
+      goal: 'Only if you did Go further: energy drift. Energy drift is the honest test of a solver. One picture and one sentence say what the three solvers do over 100 orbits.',
       how: [
         'Link **figures/drift.png** under your drift table.',
         'One sentence for each solver, with its number as a fraction of the start.',
@@ -1045,8 +1066,8 @@ export const TASKS: BuildTask[][] = [
       task: 'Under Results: the launch window map and the mission, with real units.',
       goal: 'Give the reader real numbers as well as toy ones. One toy speed unit is Earth\'s speed, **29.78 km/s**; one toy time unit is a year ÷ 2π, **58.1 days**.',
       how: [
-        'Multiply speeds by 29.78: the cheapest launch, 1.2952 × 29.78, is 38.6 km/s.',
-        'Link **figures/window.png** for the launch window.',
+        'Multiply speeds by 29.78: the mission\'s launch, 1.33 × 29.78, is 39.6 km/s; the cheapest launch from Go further: launch window, 1.2952 × 29.78, is 38.6 km/s.',
+        'Link **figures/window.png** for the launch window, if you did Go further: launch window.',
         'For the mission: the launch speed, the flybys\' worth, the travel time, and the three-month shift that fails.',
       ],
       where: '**README.md**, **Results**.',
@@ -1060,17 +1081,7 @@ export const TASKS: BuildTask[][] = [
         'The lesson\'s list is a start: rails, circles, one plane, toy units. Add the ones particular to your code.',
       ],
       where: '**README.md**, **Limits**.',
-      check: 'At least: planets on rails, on circles, in one plane; toy units; planet masses about ten times real; no relativity; the step 9 and 12 flyby has one planet; the alignment was worked out backwards, not taken from real dates.',
-    },
-    {
-      task: 'Add a screenshot of the viewer to the README.',
-      goal: 'The flyby picture is what makes a reader want to read on.',
-      how: [
-        'Run {{python -m src.viewer}} and take a screenshot mid-flyby (Win + Shift + S).',
-        'Save it as **figures/viewer.png** and link it like the other pictures.',
-      ],
-      where: '**README.md**, **Results**.',
-      check: 'The README on GitHub shows the picture.',
+      check: 'At least: planets on rails, on circles, in one plane; toy units; planet masses about ten times real; no relativity; the step 6 and step 8 flyby has one planet; the alignment was worked out backwards, not taken from real dates.',
     },
     {
       task: 'Add a docstring to each solver.',
@@ -1084,6 +1095,6 @@ export const TASKS: BuildTask[][] = [
       names: [['area(r)', 'each solver'], ['the text', 'its inputs ({{f}}, {{y0}}, {{t_end}}, {{dt}}), its output (the state at t_end), and the units']],
       check: '{{python -c "from src.solvers import rk4; help(rk4)"}} prints your docstring.',
     },
-    gitSave('Step 13: README write-up', 'git add README.md figures/ src/'),
+    gitSave('Go further, full report: README report', 'git add README.md figures/ src/'),
   ],
 ];

@@ -6,6 +6,10 @@
  * tests/tasks_n2p2.test.ts. Monte Carlo numbers that depend on the exact order of random draws are given as the
  * reference value plus an honest range.
  *
+ * One week, about ten hours: guide steps 1, 2, 3, 5, 6, 7, 8 are the main path, shown as pages 1 to 7, and every
+ * learner-visible "step N" and commit message uses the page number. Guide step 4 is the optional "Go further: error map"
+ * (error_study, the per-cell relative error and add_wall_strip); nothing on the main path uses its names.
+ *
  * Names used across the steps (keep them the same everywhere):
  *   src/habitat.py    HABITAT (length, radius, wall_mm, shelter_length, shelter_radius, shelter_wall_mm, crew),
  *                     distance_from_axis, is_inside
@@ -41,7 +45,7 @@ export const TASKS: BuildTask[][] = [
       task: 'Make the files from the guide\'s list.',
       where: 'Git Bash, in the project folder.',
       pattern: 'mkdir src tests figures\ntouch src/__init__.py src/habitat.py src/transport.py src/dose.py src/shield.py src/viewer.py src/main.py\ntouch tests/test_shield.py',
-      patternNote: 'Pure setup: a **src** folder with seven files, a **tests** folder with one, and a **figures** folder for plots. The files stay empty until their step. **figures** is not in the guide\'s list, but steps 5 and 7 save plots there.',
+      patternNote: 'Pure setup: a **src** folder with seven files, a **tests** folder with one, and a **figures** folder for plots. The files stay empty until their step. **figures** is not in the guide\'s list, but steps 4 and 6 save plots there.',
       check: '{{ls src}} lists **__init__.py  dose.py  habitat.py  main.py  shield.py  transport.py  viewer.py**.',
     },
     {
@@ -243,7 +247,7 @@ export const TASKS: BuildTask[][] = [
         'The formula from Projects 1 and 2: a fraction p from N trials wobbles by **√(p(1 − p) / N)**.',
         '{{dose}} is an array, and NumPy works on a whole array at once, so one line gives one error per depth.',
         'Return two things, with a comma, only when asked: {{return dose, se}}. Otherwise {{return dose}}, so the first two tests still work.',
-        'The guide asks for this now because the third test needs it. Step 4 rewrites it with the lesson\'s sums.',
+        'The guide asks for this now because the third test needs it. This formula is the one you report: the halving it shows is the 1/√N rule.',
       ],
       where: 'The end of {{attenuate_only}}.',
       pattern: 'p = 0.25                       # a fraction from N trials\nse = np.sqrt(p * (1 - p) / N)  # how much it wobbles',
@@ -340,7 +344,7 @@ export const TASKS: BuildTask[][] = [
   [
     {
       task: 'Rewrite the error in {{attenuate_only}} with the lesson\'s two totals, S1 and S2.',
-      goal: 'The same numbers as before, worked out the general way. In step 5 each particle carries an **energy**, not just 0 or 1, and √(p(1 − p) / N) no longer works. The two totals still do.',
+      goal: 'You already have the standard error from step 3: √(p(1 − p) / N) in {{attenuate_only}}, and the third test shows it halving. This Go further step works it out the general way, cell by cell. Your {{transport}} from step 4 already uses the same two totals, because there each particle carries an **energy**, not just 0 or 1, and √(p(1 − p) / N) no longer works.',
       how: [
         'Each depth is a **cell**. For one cell, each particle gives the value **1** if it got that far and **0** if not: {{x = (s > d).astype(float)}}.',
         '**S1** is the sum of the values and **S2** the sum of their squares. Then mean = S1 ÷ N and standard error = √((S2 ÷ N − mean²) ÷ N): the lesson\'s formula.',
@@ -352,7 +356,7 @@ export const TASKS: BuildTask[][] = [
       names: [['gauges', 'your {{depth}} array'], ['gauge', 'one depth: {{d}}'], ['rain[:, k]', '{{(s > d).astype(float)}}'], ['N', 'your {{n_particles}}'], ['mean', 'store it as {{dose[k]}}']],
       check: 'The same numbers as before, to every digit shown: **0.3673** and **0.003409** at 20 mm with 20,000 particles, seed 2. {{python -m pytest -q tests/test_shield.py}} still says **3 passed**.',
       hints: [
-        'For 0/1 values, S2 equals S1. That is why it agrees with √(p(1 − p)/N). In step 5 the values are energies and S2 is not S1, so keep the general version.',
+        'For 0/1 values, S2 equals S1. That is why it agrees with √(p(1 − p)/N). In {{transport}} the values are energies and S2 is not S1, so keep the general version.',
         'Inside the loop: {{x = (s > d).astype(float)}}, {{S1 = x.sum()}}, {{S2 = (x * x).sum()}}, {{dose[k] = S1 / n_particles}}, {{se[k] = np.sqrt(max(S2 / n_particles - dose[k]**2, 0.0) / n_particles)}}.',
       ],
       mistakes: [['**RuntimeWarning: invalid value in sqrt**', 'Rounding can make {{S2 / N - mean**2}} a tiny bit below 0 when every particle got there (depth 0). Wrap it: {{max(S2 / N - mean**2, 0.0)}}.']],
@@ -435,9 +439,9 @@ export const TASKS: BuildTask[][] = [
         'Where the dose is high, many particles arrive and the error is small: 0.93% at 20 mm.',
         'The deep cells have up to 71% error, but almost no dose reaches them. Their errors are honest, but they say nothing about the crew.',
       ],
-      check: 'Something like: "**0.93%** at 20 mm with 20,000 particles, where the dose is high. The deep cells have huge relative errors because almost nothing reaches them, so they do not matter for the crew." Keep it: step 8 needs it.',
+      check: 'Something like: "**0.93%** at 20 mm with 20,000 particles, where the dose is high. The deep cells have huge relative errors because almost nothing reaches them, so they do not matter for the crew." Add it to your README, under the checks.',
     },
-    gitSave('Step 4: standard error per cell and the 1/sqrt(N) check'),
+    gitSave('Go further, error map: standard error per cell and the 1/sqrt(N) check', 'git add src/ README.md'),
   ],
   // Step 5: add scattering, and find where shielding backfires
   [
@@ -445,12 +449,12 @@ export const TASKS: BuildTask[][] = [
       task: 'In **transport.py**, add the numbers of the teaching model.',
       goal: 'Real nuclear physics is far too big for this project, so we use a small made-up model that still shows the key effect: a shield that **makes** radiation. These numbers define it. Copy them exactly: the numbers on the next cards depend on them.',
       how: [
-        '**Two materials.** When a **hard** particle hits aluminium it makes **4** secondaries. Water, rich in hydrogen, makes only **1**. The densities (kg/m³) are used in step 7 to weigh the shield.',
+        '**Two materials.** When a **hard** particle hits aluminium it makes **4** secondaries. Water, rich in hydrogen, makes only **1**. The densities (kg/m³) are used in step 6 to weigh the shield.',
         '**Two kinds of primary.** 1 in 5 is **hard**, with energy 1.0. The rest are **soft**, with energy 0.3. Hard ones interact less often: {{MU_HARD}} = 0.02 per mm, against your {{MU}} = 0.05 for soft ones.',
         '**Hard means energy 0.5 or more.** So a soft particle can never turn hard.',
         '**Soft particles:** half the time an interaction scatters them, keeping 60% of their energy; otherwise they are absorbed. Below energy 0.1 we stop following them (the lesson).',
       ],
-      where: '**src/transport.py**, under {{error_study}}, outside any function.',
+      where: '**src/transport.py**, under {{attenuate_only}}, outside any function.',
       pattern: "MATERIALS = {\n    'aluminium': {'n_secondaries': 4, 'density': 2700.0},\n    'water':     {'n_secondaries': 1, 'density': 1000.0},   # hydrogen-rich: fewer secondaries\n}\nMU_HARD = 0.02        # per mm: hard particles interact less often than soft ones (MU)\nHARD_FRACTION = 0.2   # 1 primary in 5 is hard\nE_HARD, E_SOFT = 1.0, 0.3\nHARD_LIMIT = 0.5      # energy at or above this counts as hard\nKEEP = 0.6            # a scatter keeps 60% of the energy (the lesson)\nE_MIN = 0.1           # below this, stop following it (the lesson)\nP_SCATTER = 0.5       # a soft interaction scatters half the time; otherwise it is absorbed",
       patternNote: 'These are the model, not the lesson: copy them as they are.',
       check: 'Nothing to run yet. Read the rules once: a **hard** particle that interacts makes secondaries and carries on; a **soft** one scatters or is absorbed.',
@@ -478,7 +482,7 @@ export const TASKS: BuildTask[][] = [
         'For each primary: one draw decides hard or soft, then the stack starts with one particle at the front, going straight in. After that, one draw per flight. Keep that order, so your numbers match.',
         'In the {{while}}: pop a particle, pick its μ (hard or soft), and move it by {{-log(u) / mu}} as in step 3, times {{uz}} for the depth it gains.',
         'Past the back ({{z >= total}}): add its energy to {{out[i]}}. Back out of the front ({{z < 0}}): forget it. Anything else interacted inside: for now, forget that too.',
-        'At the end, the lesson\'s S1 and S2 on {{out}} give the mean energy per primary and its standard error. Return both.',
+        'At the end, two running totals on {{out}} give the mean energy per primary and its standard error: **S1** is the sum of the values, **S2** the sum of their squares. Then mean = S1 ÷ N and standard error = √((S2 ÷ N − mean²) ÷ N). √(p(1 − p) / N) from step 3 only works for values that are 0 or 1; these are energies. Return both.',
       ],
       where: '**src/transport.py**, under {{material_at}}.',
       pattern: "to_do = [('home', 0)]\nwhile to_do:                      # stops when the list is empty\n    folder, depth = to_do.pop()\n    ...                           # do the job; it may append new ones",
@@ -487,7 +491,7 @@ export const TASKS: BuildTask[][] = [
       hints: [
         'Before the loop: {{rng}}, {{total = sum(t for _, t in layers)}}, {{out = np.zeros(n_primaries)}}. For each primary: {{e0 = E_HARD if rng.random() < hard_fraction else E_SOFT}} and {{stack = [(0.0, 1.0, e0)]}}.',
         'In the {{while}}: pop, choose {{mu = MU_HARD if e >= HARD_LIMIT else MU}}, move {{z = z + (-np.log(1.0 - rng.random()) / mu) * uz}}. Then {{if z >= total: out[i] += e; continue}} and {{if z < 0: continue}}.',
-        'After the loop, the lesson\'s totals on {{out}}: {{S1 = out.sum()}}, {{S2 = (out * out).sum()}}, {{mean = S1 / n_primaries}}, {{se = np.sqrt((S2 / n_primaries - mean**2) / n_primaries)}}, and {{return mean, se}}.',
+        'After the loop, the two totals on {{out}}: {{S1 = out.sum()}}, {{S2 = (out * out).sum()}}, {{mean = S1 / n_primaries}}, {{se = np.sqrt((S2 / n_primaries - mean**2) / n_primaries)}}, and {{return mean, se}}.',
       ],
       mistakes: [['**It runs forever**', 'A particle you {{pop}} must never be put back unchanged. Check every branch ends with {{continue}} or a smaller, weaker particle.']],
     },
@@ -565,7 +569,7 @@ export const TASKS: BuildTask[][] = [
       check: 'Run {{python -m src.transport}} (about 10 s), then open **figures/dose_vs_thickness.png**. Aluminium: **0.44** at 0 mm, about **0.33** at 20 mm, then it **flattens** at about **0.25** from 100 mm on. Water falls further and flattens at about **0.21**. Error bars about **0.003**. Write in your README notes: both level off above **0.2** because of the hard particles; aluminium levels off higher (about 0.25 against 0.21) because of its 4 secondaries; past about 100 mm, more aluminium buys nothing, because the shield is making its own radiation.',
       mistakes: [['**Nothing happens with python -m src.main**', 'The sweep lives in transport.py\'s {{__main__}} block, so run {{python -m src.transport}}, as the guide says. The 3D window in main.py stays fast to open.']],
     },
-    gitSave('Step 5: scattering, secondaries and the thickness sweep', 'git add src/ tests/ figures/'),
+    gitSave('Step 4: scattering, secondaries and the thickness sweep', 'git add src/ tests/ figures/'),
   ],
   // Step 6: put the crew in it for a real mission
   [
@@ -669,7 +673,7 @@ export const TASKS: BuildTask[][] = [
       where: 'Your README notes.',
       check: 'Something like: "The bare hull gives **0.968** Sv **by construction**, because I scaled it to RAD. Matching 1.01 Sv checks my mission sums and the surface rate, not my transport code. The transport only decides the **ratios**, like the shelter\'s 0.86."',
     },
-    gitSave('Step 6: mission dose with its uncertainty'),
+    gitSave('Step 5: mission dose with its uncertainty'),
   ],
   // Step 7: spend the mass budget
   [
@@ -693,7 +697,7 @@ export const TASKS: BuildTask[][] = [
       goal: 'For a thin layer, mass = area × thickness × density. 10 mm more aluminium on the whole hull weighs **3,392.9** kg; 50 mm of water round the shelter only **942.5** kg, as in the lesson.',
       how: [
         '**The catch:** thicknesses are in mm, but density is per cubic **metre**. Divide the mm by 1000 first: m² × m × kg/m³ = kg.',
-        'Look up the density in step 5\'s table: {{MATERIALS[material][\'density\']}}, 2,700 for aluminium and 1,000 for water.',
+        'Look up the density in step 4\'s table: {{MATERIALS[material][\'density\']}}, 2,700 for aluminium and 1,000 for water.',
         'The lesson\'s hull board said 2,714 kg: that was the side only. With the two ends it is 3,392.9 kg.',
       ],
       where: '**src/shield.py**, under the two areas.',
@@ -714,17 +718,17 @@ export const TASKS: BuildTask[][] = [
       where: '**src/shield.py**, under {{layer_mass}}.',
       pattern: 'def cost(order):\n    bread, cheese, water = order\n    return 2.0 * bread + 5.0 * cheese      # water from the tap costs nothing',
       names: [['cost', '{{extra_mass}}'], ['order', '{{v}}'], ['bread, cheese, water', '{{hull, shelter, water}}'], ['2.0 * bread + 5.0 * cheese', 'the two {{layer_mass}} calls']],
-      check: '{{WATER_MAX_MM}} is **53.05** mm. {{extra_mass([20, 20, 0])}} is **1017.9** kg (step 6\'s shelter wall), and {{extra_mass([30, 0, 53])}} is **3392.9** kg.',
+      check: '{{WATER_MAX_MM}} is **53.05** mm. {{extra_mass([20, 20, 0])}} is **1017.9** kg (step 5\'s shelter wall), and {{extra_mass([30, 0, 53])}} is **3392.9** kg.',
       hints: ["{{hull, shelter, water = v}}, then {{return layer_mass(HULL_AREA, hull - HABITAT['wall_mm'], 'aluminium') + layer_mass(SHELTER_AREA, shelter, 'aluminium')}}"],
     },
     {
-      task: 'Write {{fit_material(name)}}: fit a smooth curve to a material\'s sweep from step 5.',
+      task: 'Write {{fit_material(name)}}: fit a smooth curve to a material\'s sweep from step 4.',
       goal: 'The optimiser will try hundreds of arrangements. A Monte Carlo run for each is too slow and too noisy, so we replace each material\'s sweep with a smooth curve, **floor + drop × e^(−t / length)**. For aluminium that gives a floor of about **0.251**, a drop of **0.188** and a length of **25.2** mm.',
       how: [
         'The curve has three numbers to find. **floor** is where the dose levels off (the hard particles), **drop** is how far it falls from 0 mm down to the floor, and **length** is how quickly it falls, in mm.',
         'Write the curve as its own function first: {{curve(t, floor, drop, length)}}. {{curve_fit}} wants the input first, then the numbers to find.',
-        'Sweep with {{sweep_thickness(name, np.arange(0.0, 201.0, 10.0))}}: the same 21 thicknesses as step 5.',
-        '{{p0=(0.25, 0.2, 20.0)}} is a starting guess, read off your step 5 plot. {{sigma}} is your error bars, so noisy points count for less.',
+        'Sweep with {{sweep_thickness(name, np.arange(0.0, 201.0, 10.0))}}: the same 21 thicknesses as step 4.',
+        '{{p0=(0.25, 0.2, 20.0)}} is a starting guess, read off your step 4 plot. {{sigma}} is your error bars, so noisy points count for less.',
         '{{curve_fit}} returns the best numbers and how sure it is of them. Return only the numbers, {{p}}.',
       ],
       where: '**src/shield.py**, under {{extra_mass}}.',
@@ -746,7 +750,7 @@ export const TASKS: BuildTask[][] = [
       where: '**src/shield.py**, under {{fit_material}}.',
       pattern: "def make_price(rate):\n    def price(hours):        # a function built inside a function: it remembers rate\n        return rate * hours\n    return price",
       names: [['make_price', '{{make_dose}}'], ['rate', '{{p_al, p_w}}'], ['price(hours)', '{{dose(v)}}'], ['rate * hours', 'the hull ratio, the shelter ratio, then the mission dose']],
-      check: '{{dose([20, 0, 0])}} is exactly **0.968** (the bare hull). {{dose([20, 20, 0])}} is about **0.938**, agreeing with step 6\'s Monte Carlo 0.937. {{dose([20, 0, 53.05])}} is about **0.896**.',
+      check: '{{dose([20, 0, 0])}} is exactly **0.968** (the bare hull). {{dose([20, 20, 0])}} is about **0.938**, agreeing with step 5\'s Monte Carlo 0.937. {{dose([20, 0, 53.05])}} is about **0.896**.',
       hints: ['The swap grows with the water: {{swap = (p_al[0] - p_w[0]) * (1 - np.exp(-water / p_w[2]))}}. Thin water barely changes anything; thick water brings the floor down to water\'s.', '{{shelter_r = (curve(hull + shelter + water, *p_al) - swap) / base}}'],
       mistakes: [['**dose([20, 0, 0]) is not 0.968**', 'Divide by {{base}}, the curve at 20 mm, so the bare hull is ratio 1. Do not divide by the curve at 0 mm.']],
     },
@@ -771,7 +775,7 @@ export const TASKS: BuildTask[][] = [
       goal: 'The smooth curve is a stand-in for the real simulation. Run the real thing on the recommended arrangement: the two should agree to about **1%**.',
       how: [
         'Two runs of 100,000 primaries: the thicker hull alone (seed 22), and the shelter with all three layers, hull then shelter wall then water (seed 21).',
-        'Divide each by step 6\'s bare-hull run (20 mm, seed 11) to get the hull ratio and the shelter ratio.',
+        'Divide each by step 5\'s bare-hull run (20 mm, seed 11) to get the hull ratio and the shelter ratio.',
         'Then {{mission_dose(daily_dose(hull_ratio, shelter_ratio))}}, and compare it with the 0.85 limit.',
       ],
       where: 'The {{__main__}} block of **shield.py**.',
@@ -790,10 +794,10 @@ export const TASKS: BuildTask[][] = [
       where: 'The {{__main__}} block of **shield.py**; save to **figures/mass_vs_dose.png**.',
       pattern: "for lim in np.round(np.arange(0.89, 0.805, -0.01), 2):\n    r = best_arrangement(dose, lim)\n    masses.append(r.fun); doses.append(dose(r.x))",
       names: [['masses, doses', 'two empty lists, made before the loop']],
-      check: 'Least extra mass about **435** kg at 0.89 Sv, **4,296** kg at 0.85 and **11,527** kg at 0.81. The first tonne buys about **0.012 Sv**; past 9 tonnes a tonne buys only about **0.004 Sv**. Nothing reaches below about **0.80** Sv: the floor from step 5.',
+      check: 'Least extra mass about **435** kg at 0.89 Sv, **4,296** kg at 0.85 and **11,527** kg at 0.81. The first tonne buys about **0.012 Sv**; past 9 tonnes a tonne buys only about **0.004 Sv**. Nothing reaches below about **0.80** Sv: the floor from step 4.',
       hints: ['Above 0.89 Sv the water alone is enough, so the mass is 0. The curve starts where the free water runs out.'],
     },
-    gitSave('Step 7: least-mass shielding and the trade curve', 'git add src/ figures/'),
+    gitSave('Step 6: least-mass shielding and the trade curve', 'git add src/ figures/'),
   ],
   // Step 8: render the dose map and write it up
   [
@@ -820,7 +824,7 @@ export const TASKS: BuildTask[][] = [
         'First give every point inside the hull (x from 0 to 8, r < 2) the hull rate, else 0. Then overwrite the points in the shelter (x ≥ 6 and r < 1) with the shelter rate.',
         '**The catch:** on arrays, join tests with {{&}}, not {{and}}, and put brackets round each test.',
       ],
-      where: '**src/viewer.py**, under {{add_wall_strip}}.',
+      where: '**src/viewer.py**, under {{add_tracks}}.',
       pattern: "grid = pv.ImageData(dimensions=(31, 21, 21), spacing=(0.1, 0.1, 0.1), origin=(0.0, -1.0, -1.0))\nx, y, z = grid.points.T\nr = np.hypot(y, z)\nheat = np.where(r < 1.0, 5.0, 0.0)            # 5 inside the can, 0 outside\nheat[(x >= 2.0) & (r < 0.5)] = 2.0            # a cooler room at one end\ngrid.point_data['heat'] = heat",
       patternNote: 'The lesson\'s blob, with regions instead of a formula. Return the grid.',
       names: [
@@ -854,7 +858,7 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'In **main.py**, work out the dose rates of the two arrangements.',
-      goal: 'The final picture compares two arrangements: the bare hull, at 1.8 mSv a day everywhere, and step 7\'s recommendation for 0.85 Sv, about 1.62 in the hull and 1.18 in the shelter.',
+      goal: 'The final picture compares two arrangements: the bare hull, at 1.8 mSv a day everywhere, and step 6\'s recommendation for 0.85 Sv, about 1.62 in the hull and 1.18 in the shelter.',
       how: [
         'Do what **shield.py**\'s {{__main__}} block does: fit both materials with {{fit_material}}, make {{dose}} with {{make_dose}}, and find {{best = best_arrangement(dose, LIMIT)}}. It takes about 10 s.',
         'Then build the dictionary below: name → (hull rate, shelter rate).',
@@ -866,53 +870,43 @@ export const TASKS: BuildTask[][] = [
       check: '{{print(arrangements)}} shows (1.8, 1.8) for the bare hull and about (1.62, 1.18) for the recommended one.',
     },
     {
-      task: 'Draw the final picture: the habitat, the two arrangements and the wall strips.',
-      goal: 'The guide\'s picture: the dose cloud through the habitat, with the shelter and crew visible and a toggle between arrangements. The tracks from step 3 go: 3,000 lines would hide the cloud.',
+      task: 'Draw the final picture: the habitat with the two arrangements.',
+      goal: 'The finish of the project: the dose cloud through the habitat, with the shelter and crew visible and a toggle between the bare hull and your recommended shield. The tracks from step 3 go: 3,000 lines would hide the cloud.',
       how: [
         'Keep {{build_viewer}} first and {{pl.show()}} last.',
-        'Delete the {{add_tracks}} lines. Keep the two wall strips from step 4.',
+        'Delete the {{add_tracks}} lines and their {{sample_path}} line.',
         'Call {{add_arrangements(pl, HABITAT, arrangements)}} before {{pl.show()}}.',
       ],
       where: '**src/main.py**, before {{pl.show()}}.',
       pattern: 'add_arrangements(pl, HABITAT, arrangements)',
       patternNote: 'Pure wiring: copy it, with the import.',
-      check: 'Run {{python -m src.main}} (about 10 s before the window). The tube glows evenly. Click the box in the corner: the shelter turns darker (**1.18** against **1.8** mSv/day) and the rest of the hull slightly darker (**1.62**).',
+      check: 'Run {{python -m src.main}} (about 10 s before the window). The tube glows evenly: **1.8** mSv/day everywhere. Click the box in the corner: the shelter turns darker (**1.18** against **1.8** mSv/day) and the rest of the hull slightly darker (**1.62**). That is your shield working: the crew sleep at about two thirds of the bare-hull dose, for about **4.3 t** of extra aluminium.',
       mistakes: [['**The check-box does nothing**', 'Both volumes were left visible, so the second hides the first. Set the second one invisible before {{pl.show()}}.']],
     },
     {
-      task: 'Write on the picture which colour scale each part uses.',
-      goal: 'Colours mean nothing without their scale. The wall strip spans four powers of ten, so it needs a log scale. The habitat only spans 1.18 to 1.8, so a plain (linear) scale is clearer.',
+      task: 'Write on the picture what the colours mean.',
+      goal: 'Colours mean nothing without their scale. The habitat only spans **1.18** to **1.8** mSv per day, a factor of about 1.5, so a plain (linear) scale is clearest.',
       how: [
-        'A log scale gives every factor of ten the same room. On a range of only 1.5 times it would waste most of the colours.',
-        '{{pl.add_text}} writes on the window. Saying which scale each part uses stops anyone misreading it.',
+        'A log scale gives every factor of ten the same room. It is for numbers that span powers of ten; on a range of only 1.5 times it would waste most of the colours.',
+        '{{pl.add_text}} writes on the window. Saying what the colours are, and in which unit, stops anyone misreading them.',
       ],
       where: 'A title on the plot: {{pl.add_text(...)}}, before {{pl.show()}}.',
-      pattern: "pl.add_text('wall strip: log colour scale.  habitat: linear, mSv per day', font_size=10)",
+      pattern: "pl.add_text('crew dose rate: linear colour scale, mSv per day', font_size=10)",
       patternNote: 'Pure wiring: copy it.',
-      check: 'Log for the strip (from 1 down to about 0.0001). Linear for the habitat: a factor of 1.5 does not need a log scale.',
+      check: 'Run {{python -m src.main}} again: the text sits in the top-left corner of the window. Linear, because 1.18 to 1.8 is a factor of 1.5, not powers of ten.',
     },
     {
-      task: 'Write **README.md** with five checks and their numbers, headed by the mass-against-dose curve.',
-      goal: 'Someone reading your project should see the result first, then why they can trust it.',
+      task: 'Write a short **README.md**: the result, four checks, and the limits.',
+      goal: 'Someone reading your project should see the result first, then why they can trust it, then what it leaves out. Half a page is enough.',
       how: [
         'The **headline** is the mass-against-dose curve with its knee: the result a mission designer would act on.',
-        'Then the five checks, each with its number, and your step 4 sentence about which error you report.',
-        '**Verification** asks "does the code do the maths right?". **Validation** asks "is the model close enough to reality?".',
+        'Then the four checks, each with its number. **Verification** asks "does the code do the maths right?". **Validation** asks "is the model close enough to reality?".',
+        'Then **Limits**, in a few lines: a made-up particle model with no real nuclear physics, one kind of primary in two energies, a steady space environment, a flat-wall calculation for a tube, and a bare hull that is 1.8 mSv a day because you set it so. Real work uses codes like **GEANT4** or **HZETRN**.',
       ],
       where: '**README.md** in the project folder.',
-      check: 'Your README lists: mean path **19.97** mm against 1/μ = 20; no scattering matches e^(−μx) to about **1.6%**; the error halves (**2.00**) when N quadruples; mission **0.937 ± 0.001** Sv against the published **1.01** Sv; and the trade curve, with the knee and **figures/mass_vs_dose.png**. Sort them: the first three are **verification**, the 1.01 Sv one is **validation**.',
+      check: 'Your README has the headline and **figures/mass_vs_dose.png**, then: mean path **19.97** mm against 1/μ = 20; no scattering matches e^(−μx) to about **1.6%**; the error halves (0.003409 to 0.001707, a factor of **2.00**) when N quadruples; mission **0.937 ± 0.001** Sv against the published **1.01** Sv. The first three are **verification**, the 1.01 Sv one is **validation**. Then the Limits.',
       hints: ['Put the headline first: "With all the stored water round the shelter and about 4.3 t more aluminium on the hull, the crew get 0.85 Sv. Below about 0.82 Sv each tonne buys almost nothing."'],
     },
-    {
-      task: 'Add a **Limits** section to the README.',
-      goal: 'Say plainly what this model leaves out, so nobody uses its numbers for a real spacecraft.',
-      how: [
-        'The guide\'s list: simplified particle physics with no real nuclear model, one kind of particle, a steady space environment, and a simple shape.',
-        'Add what you know from building it: the transport is a flat wall, not a tube, and the bare hull is 1.8 mSv a day because you set it so.',
-      ],
-      where: 'The end of **README.md**.',
-      check: 'It says: a made-up particle model with no real nuclear physics; one kind of primary in two energies; a steady space environment; a flat-wall calculation for a tube; a dose that is 1.8 mSv/day for the bare hull by construction; and that real work uses codes like **GEANT4** or **HZETRN**.',
-    },
-    gitSave('Step 8: dose map, README and limits', 'git add src/ figures/ README.md'),
+    gitSave('Step 7: dose map through the habitat and README', 'git add src/ figures/ README.md'),
   ],
 ];

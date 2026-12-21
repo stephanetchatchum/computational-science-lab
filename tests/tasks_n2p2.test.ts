@@ -7,7 +7,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { TASKS } from '../src/content/v3/tasks/n2p2';
-import { GUIDES_V3 } from '../src/content/v3/index';
+import { GUIDES_V3, PROJECTS_V3 } from '../src/content/v3/index';
+import { EXTRAS } from '../src/content/v3/extras/n2p2';
 
 const near = (a: number, b: number, tol: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
 const stepText = (i: number) => JSON.stringify(TASKS[i]);
@@ -49,7 +50,7 @@ describe('n2p2 tasks: structure', () => {
     expect(all).not.toContain('ModuleNotFoundError: No module named \'src.transport\'');
   });
   it('the step 2 card says ImportError, since step 1 made transport.py', () => { has(1, "ImportError: cannot import name 'sample_path' from 'src.transport'"); has(1, '**1 error**'); });
-  it('test counts include the test the learner adds in step 5', () => { has(2, '**3 passed**'); has(3, '**3 passed**'); has(4, '**4 passed**'); });
+  it('test counts include the test the learner adds in step 5 (page 4)', () => { has(2, '**3 passed**'); has(3, '**3 passed**'); has(4, '**4 passed**'); });
 });
 
 describe('step 1: geometry', () => {
@@ -91,7 +92,7 @@ describe('step 3: sampling', () => {
   });
 });
 
-describe('step 4: uncertainty', () => {
+describe('step 4 (Go further: error map): uncertainty', () => {
   it('error study halves', () => {
     near(REF.err[0].se / REF.err[1].se, 2.0, 0.005); near(REF.err[1].se / REF.err[2].se, 2.0, 0.005);
     has(3, '**0.003409**'); has(3, '**0.001707**'); has(3, '**0.000853**'); has(3, '**2.00**');
@@ -105,7 +106,7 @@ describe('step 4: uncertainty', () => {
   });
 });
 
-describe('step 5: scattering and secondaries', () => {
+describe('step 5 (page 4): scattering and secondaries', () => {
   it('paper values', () => {
     const skel = 0.2 * Math.exp(-0.02 * 20) + 0.8 * 0.3 * Math.exp(-1);
     near(skel, 0.2224, 5e-5); has(4, '**0.2224**'); near(REF.skeletonAl20, skel, 3 * 0.0024); expect(REF.skeletonAl20).toBeGreaterThan(0.217); expect(REF.skeletonAl20).toBeLessThan(0.229);
@@ -126,7 +127,7 @@ describe('step 5: scattering and secondaries', () => {
   });
 });
 
-describe('step 6: mission dose', () => {
+describe('step 6 (page 5): mission dose', () => {
   it('mission sums', () => {
     expect(180 + 500 + 180).toBe(860); has(5, '**860**');
     near(daily(1, 0.5), 1.5, 1e-12); has(5, '**1.5**');
@@ -147,7 +148,7 @@ describe('step 6: mission dose', () => {
   });
 });
 
-describe('step 7: mass budget', () => {
+describe('step 7 (page 6): mass budget', () => {
   it('areas and masses', () => {
     near(HULL, 125.66, 0.005); near(SHELTER, 18.85, 0.005); near(2 * Math.PI * 2 * 8, 100.53, 0.005);
     near(HULL * 10 / 1000 * 2700, 3392.9, 0.05); near(SHELTER * 50 / 1000 * 1000, 942.5, 0.05); near(SHELTER * 20 / 1000 * 2700, 1017.9, 0.05);
@@ -184,7 +185,7 @@ describe('step 7: mass budget', () => {
   });
 });
 
-describe('step 8: the picture', () => {
+describe('step 8 (page 7): the picture', () => {
   it('rates and grid', () => {
     const base = curve(20, REF.pAl), b = REF.best;
     const swap = (REF.pAl[0] - REF.pW[0]) * (1 - Math.exp(-b.water / REF.pW[2]));
@@ -195,5 +196,79 @@ describe('step 8: the picture', () => {
   });
   it('README numbers match the earlier steps', () => {
     has(7, '**19.97**'); has(7, '**1.6%**'); has(7, '**2.00**'); has(7, '**0.937 ± 0.001**'); has(7, '**1.01**');
+  });
+});
+
+/* ------------------------------------------------------------------ the one-week main path */
+// Main path: guide steps 1, 2, 3, 5, 6, 7, 8, shown as pages 1 to 7. Guide step 4 is "Go further: error map", called by name.
+
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 5: 4, 6: 5, 7: 6, 8: 7 };
+const EXTRA_NAME: Record<number, string> = { 4: 'error map' };
+const MAIN = Object.keys(PAGE).map(Number);
+const COMMIT = (n: number) => (PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `);
+const steps = () => GUIDES_V3.n2p2.steps;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' || k === 'lessons' ? undefined : v));
+
+describe('n2p2 is one week: the main path', () => {
+  it('the guide marks guide step 4 as Go further, and nothing else', () => {
+    expect(Object.keys(EXTRAS).map(Number)).toEqual([4]);
+    steps().forEach((st, i) => expect(!!st.extra, `guide step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(steps().filter(st => !st.extra).length).toBe(7);
+  });
+  it('main steps have 2 to 9 cards, 57 in all, and page-numbered commits; the extra commits by name', () => {
+    for (let n = 1; n <= 8; n++) {
+      const t = TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeGreaterThanOrEqual(2); expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(t[t.length - 1].task, `step ${n}`).toBe('Save your work to Git.');
+      expect(t[t.length - 1].pattern, `step ${n}`).toContain(COMMIT(n));
+    }
+    const total = MAIN.reduce((a, n) => a + TASKS[n - 1].length, 0);
+    expect(total).toBe(57); expect(8 + 6 + 9 + 9 + 8 + 9 + 8).toBe(57);
+    expect(total).toBeGreaterThanOrEqual(50); expect(total).toBeLessThanOrEqual(75);
+    expect(TASKS[7].at(-1)!.pattern).toContain('"Step 7: ');
+    expect(TASKS[3].at(-1)!.pattern).toContain('"Go further, error map: ');
+  });
+  it('the main path never leans on the extra: no error_study, add_wall_strip or relative-error map', () => {
+    for (const n of MAIN) {
+      const all = strip(TASKS[n - 1]) + strip({ ...steps()[n - 1], tasks: undefined, extra: undefined });
+      expect(all, `guide step ${n}`).not.toMatch(/error_study|add_wall_strip|wall strip|relative error strip|for every cell|per cell|0\.000853|31\.6%|71%|16N/);
+    }
+    // the two totals S1 and S2 are explained where transport() first uses them, not left to the extra's lesson
+    expect(strip(TASKS[4])).not.toMatch(/lesson\\'s (S1|totals)/);
+    expect(strip(TASKS[4])).toContain('√((S2 ÷ N − mean²) ÷ N)');
+  });
+  it('every learner-visible "step N" is a page number (1 to 7); the extra is called by name', () => {
+    for (const [i, st] of steps().entries()) {
+      for (const m of (strip(TASKS[i]) + strip({ ...st, tasks: undefined })).matchAll(/[Ss]teps? (\d+)/g)) {
+        expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(7);
+      }
+    }
+    expect(TASKS[3][0].goal).toMatch(/^You already have the standard error from step 3/);
+    expect(steps()[3].do[0]).toMatch(/^You already have/);
+    has(3, 'Go further step');
+  });
+  it('test counts: 3 on page 3, 4 from page 4 on; the extra adds none', () => {
+    expect(3 + 1).toBe(4);
+    has(2, '**3 passed**'); has(4, '**4 passed**'); has(3, '**3 passed**');
+    expect(steps()[2].see).toContain('**3 passed**');
+  });
+  it('the finish: page 7 ends on the dose cloud, then a short write-up', () => {
+    const last = TASKS[7];
+    expect(last.at(-4)!.task).toMatch(/Draw the final picture/);
+    expect(last.at(-2)!.task).toMatch(/README/);
+    expect(last.filter(t => /README/.test(t.task)).length).toBe(1);
+    has(7, '**4.3 t**'); has(7, '**1.18**'); has(7, '**1.62**');
+    const see = steps()[7].see;
+    for (const s of ['1.8 mSv/day', '4.3 t', '0.85 Sv', '1.62', '1.18']) expect(see).toContain(s);
+    near(1.18 / 1.8, 2 / 3, 0.02); near(1.8 / 1.18, 1.5, 0.03);
+  });
+  it('the spec promises one week and marks extra-only items', () => {
+    const p = PROJECTS_V3.find(x => x.id === 'n2p2')!;
+    expect(p.time).toBe('1 week, about 10 h'); expect(p.time).toMatch(/week/);
+    const s = JSON.stringify(p);
+    expect(s).not.toMatch(/"Per-cell standard error/);
+    for (const k of ['milestones', 'validation'] as const) expect((p as any)[k].filter((x: string) => /per-cell/i.test(x)).every((x: string) => x.startsWith('Go further'))).toBe(true);
+    expect(p.concepts.math.filter(x => /per cell/.test(x)).every(x => x.startsWith('Go further'))).toBe(true);
+    expect(GUIDES_V3.n2p2.done?.at(-1)).toMatch(/^Go further/);
   });
 });

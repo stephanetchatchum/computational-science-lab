@@ -90,6 +90,12 @@ describe('n3p2 lesson numbers', () => {
     close(m.arcFor(1650, 1), 28.8, 0.05);
     close(25 / 37, 0.68, 0.005); close(40 / 20, 2, 0); close(37 * 2, 74, 0);
   });
+  it('step 8 (page 7): the write-up headline is the landing that stays', () => {
+    close(50 - 27.9, 22.1, 1e-9);
+    const text = JSON.stringify(LESSONS[7]);
+    expect(text).toContain('**22.1 m**'); expect(text).toContain('the release that lands and stays');
+    expect(text).not.toContain('per mm/s');
+  });
   it('step 7: release 10 km out is more sensitive still', () => {
     const v = m.shootBracket(40, 10000, 0, 120).reduce((a, b) => a + b) / 2;
     close(m.sensitivity(v, 1, 10000), 19.5, 0.05);

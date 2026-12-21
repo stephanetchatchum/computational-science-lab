@@ -57,10 +57,17 @@ const PI_FREE = 0.30 / 0.35, FACTOR = PI_FREE + (1 - PI_FREE) * 2.5;
 const REF = {
   sim: 0.8570455, simOther: 0.858379, calls17: 53, call0: [1127.1, 581, 934.6], total500: 23049,
   job0: ['1684.2', '2618.9', '2916.4', '3176.0'], night17: ['0.396', '14.63 min', '40.3 min', '2007.8 s'],
-  table: ['nearest 0.459 ± 0.008, mean 10.63 ± 0.23, p95 25.04 ± 0.94', 'protect 0.462 ± 0.008, mean 10.62 ± 0.23, p95 24.96 ± 0.94', 'weigh_next 0.464 ± 0.008, mean 10.54 ± 0.23, p95 24.71 ± 0.92'],
-  diffs: ['+0.0048 ± 0.0029', '−0.090 ± 0.047 min', '−0.33 ± 0.21 min', '+0.0031 ± 0.0019'],
-  newSt: ['0.571 ± 0.008', '9.11 ± 0.20', '21.92 ± 0.86', '+0.107 ± 0.008', '−1.42 ± 0.13 min', '−2.79 ± 0.49 min'],
-  pooled: ['0.456', '0.563', '26.84', '23.55'],
+  // Go further: dispatch policies (old stations). Recomputed Dec 2026 with the cards' own code: nearest's p95 is 25.03, not 25.04.
+  table: ['nearest 0.459 ± 0.008, mean 10.63 ± 0.23, p95 25.03 ± 0.94', 'protect 0.462 ± 0.008, mean 10.62 ± 0.23, p95 24.96 ± 0.94', 'weigh_next 0.464 ± 0.008, mean 10.54 ± 0.23, p95 24.71 ± 0.92'],
+  diffs: ['+0.0046 ± 0.0030', '−0.088 ± 0.048 min', '−0.32 ± 0.21 min', '+0.0029 ± 0.0020'],
+  newWeigh: '+0.0035 ± 0.0040',
+  // Main path, page 6: nearest dispatch, old stations then greedy's six, the same 500 nights.
+  oldNear: 'nearest 0.459 ± 0.008, mean 10.63 ± 0.23, p95 25.03 ± 0.94',
+  newNear: 'nearest 0.567 ± 0.008, mean 9.13 ± 0.19, p95 21.75 ± 0.84',
+  paired: ['+0.108 ± 0.008', '−1.49 ± 0.13 min', '−3.28 ± 0.49 min'],
+  pooled: ['0.452', '0.560', '27.11', '23.18'],
+  // Page 7: seed 17 with greedy's six stations.
+  night17new: ['**0.415**', '22 of 53', '**11.83 min**', '**29.1 min**', '**54.1**', '**40.9 min**'],
 };
 
 describe('n2p4 tasks: structure', () => {
@@ -159,16 +166,18 @@ describe('step 5: a night', () => {
   });
 });
 
-describe('step 6: policies', () => {
-  it('hand costs and interval', () => {
+describe('step 6 (Go further: dispatch policies)', () => {
+  it('hand costs and the policy table', () => {
     near(445.9 + (1 - 0.7727) * 600, 582.3, 0.1); near(419.7 + (1 - 0.6550) * 600, 626.7, 0.1);
-    const x = [1, 2, 3, 4, 5], m = 3, sd = Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / 4);
-    near(1.96 * sd / Math.sqrt(5), 1.386, 5e-4);
-    for (const s of ['**582.3**', '**626.7**', '(3.0, 1.386)', '**0.8439**', ...REF.table, ...REF.diffs]) has(5, s);
+    for (const s of ['**582.3**', '**626.7**', '**0.8439**', ...REF.table, ...REF.diffs, REF.newWeigh]) has(5, s);
+    // none of the paired intervals crosses 0; the one with the new stations does
+    for (const [m, h] of [[0.0046, 0.0030], [-0.088, 0.048], [-0.32, 0.21], [0.0029, 0.0020]]) expect(Math.abs(m)).toBeGreaterThan(h);
+    expect(0.0035).toBeLessThan(0.0040);
+    near(0.108 / 0.0046, 23, 0.5); has(5, '0.108 ÷ 0.0046 ≈ 23');
   });
 });
 
-describe('step 7: stations', () => {
+describe('step 7 (page 6): stations', () => {
   const COVER_HOUR = 22;
   const LINES = [5, 15, 25, 35, 45];
   const CAND = LINES.flatMap(r => LINES.map(c => node(r, c)));
@@ -191,15 +200,103 @@ describe('step 7: stations', () => {
     near((0.7447 - 0.6975) * 100, 4.72, 0.005);
     const comb = (n: number, k: number) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); };
     expect(comb(25, 6)).toBe(177100); has(6, '**177,100**'); expect(CAND[12]).toBe(node(25, 25));
-    for (const s of ['0.449, 0.579, 0.704, 0.823, 0.937, 0.955', '**220**', '**0.6975**', '**0.7447**', '4.72 percentage points', ...REF.newSt]) has(6, s);
-    near(0.107 / 0.0048, 22, 1);
+    for (const s of ['0.449, 0.579, 0.704, 0.823, 0.937, 0.955', '**220**', '**0.6975**', '**0.7447**', '4.72 percentage points']) has(6, s);
   });
-  it('step 8 figures', () => {
+  it('night figures, interval and the 500-night comparison', () => {
+    const x = [1, 2, 3, 4, 5], m = 3, sd = Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / 4);
+    near(1.96 * sd / Math.sqrt(5), 1.386, 5e-4);
+    for (const s of ['(3.0, 1.386)', '(0.396, 14.63, 40.30)', '**23,049**', REF.oldNear, REF.newNear, ...REF.paired]) has(6, s);
+    // the old-stations row is the dispatch extra's nearest row: the same nights and the same policy
+    expect(REF.table[0]).toBe(REF.oldNear);
+    // per-night means behind the paired difference: 0.567 − 0.459
+    near(0.5670648 - 0.4592389, 0.108, 5e-4);
+  });
+  it('step 8 (page 7): the finish', () => {
     let n = 0; const newR = reach([node(25, 25), node(15, 5), node(5, 35), node(45, 15), node(35, 45), node(5, 15)]);
     for (let j = 0; j < N * N; j++) if (newR.some(r => r[j])) n++;
-    expect(n).toBe(2349);
+    expect(n).toBe(2349); expect(coveredCount(STATIONS, 3, FACTOR)).toBe(2178);
+    // the same at 03:00 (colours in main.py) as at 22:00: both hours have slowdown 1.0
+    expect(SLOW[3]).toBe(1); expect(SLOW[22]).toBe(1);
     has(7, 'test tolerance 0.002'); expect(stepText(7)).not.toContain('tolerance 0.001');
-    for (const s of ['**2,178**', '**2,349**', '57.1% ± 0.8%', '21.9 ± 0.9 min', '**4.72 points**', '+10.7 points', '0.857046', ...REF.pooled]) has(7, s);
+    for (const s of ['**2,178**', '**2,349**', '2,178 → 2,349', '**45.9% ± 0.8%**', '**56.7% ± 0.8%**', '**+10.8 ± 0.8 points**', '**25.0 ± 0.9**', '**21.7 ± 0.8 min**', '**4.72 points**', '0.857046', ...REF.pooled, ...REF.night17new]) has(7, s);
     near(Math.abs(0.857046 - PI_FREE), 0.0001, 5e-5);
+    near(22 / 53, 0.415, 5e-4); expect(22).toBe(21 + 1);
+    expect(810).toBeGreaterThan(799.96);   // seed 17 with the new stations: last crew home at minute 799.96
+  });
+});
+
+/* ------------------------------------------------------------------ the one-week main path */
+// Main path: guide steps 1 to 5, 7 and 8, shown as pages 1 to 7. Guide step 6 is Go further: dispatch policies.
+const MAIN = [1, 2, 3, 4, 5, 7, 8];
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 7: 6, 8: 7 };
+const EXTRA_NAME: Record<number, string> = { 6: 'dispatch policies' };
+const COMMIT = (n: number) => (PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `);
+const steps = () => GUIDES_V3.n2p4.steps;
+
+describe('n2p4 is one week: the main path', () => {
+  it('main steps and extras are marked, and the main path is 50 to 75 cards', () => {
+    for (const n of MAIN) expect(steps()[n - 1].extra, `step ${n}`).toBeFalsy();
+    expect(steps()[5].extra).toBeTruthy();
+    expect(steps().filter(s => !s.extra).length).toBe(7);
+    const cards = MAIN.reduce((sum, n) => sum + TASKS[n - 1].length, 0);
+    expect(cards).toBe(57); expect(cards).toBeGreaterThanOrEqual(50); expect(cards).toBeLessThanOrEqual(75);
+    expect(9 + 8 + 8 + 8 + 9 + 9 + 6).toBe(57);
+  });
+  it('every step has 2 to 9 cards and ends with a page-numbered Git commit; the extra commits by name', () => {
+    for (let n = 1; n <= 8; n++) {
+      const t = TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeGreaterThanOrEqual(2); expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(t[t.length - 1].task).toBe('Save your work to Git.');
+      expect(t[t.length - 1].pattern, `step ${n}`).toContain(COMMIT(n));
+    }
+    expect(TASKS[6].at(-1)!.pattern).toContain('"Step 6: ');
+    expect(TASKS[7].at(-1)!.pattern).toContain('"Step 7: ');
+    expect(TASKS[5].at(-1)!.pattern).toContain('"Go further, dispatch policies: ');
+  });
+  it('every main card has a goal or is pure setup, and a check or a pattern', () => {
+    for (const n of MAIN) for (const t of TASKS[n - 1]) {
+      expect(t.check ?? t.pattern, t.task).toBeTruthy();
+      if (!/Git|Paste|Set up|Choose where|Run /.test(t.task)) expect(t.goal, t.task).toBeTruthy();
+    }
+  });
+  it('the main path never leans on the extra: no dispatch.py, coverage_left, protect, weigh_next or PENALTY', () => {
+    // (the setup card makes every file in the guide's list, the extra's empty dispatch.py included)
+    for (const n of MAIN) {
+      const text = JSON.stringify(TASKS[n - 1].slice(n === 1 ? 1 : 0)) + JSON.stringify({ ...steps()[n - 1], tasks: undefined, lessons: undefined });
+      expect(text, `step ${n}`).not.toMatch(/dispatch\.py|src\.dispatch|coverage_left|\{\{protect|weigh_next|PENALTY/);
+    }
+    // the names the main path does use are all made on it
+    const main = MAIN.map(n => JSON.stringify(TASKS[n - 1])).join(' ');
+    for (const name of ['night_figures(r)', 'interval(x)', 'compare(stations, policies', 'coverage(chosen']) expect(main).toContain(name);
+    expect(JSON.stringify(TASKS[5])).not.toContain('Write {{night_figures');
+    expect(JSON.stringify(TASKS[5])).not.toContain('Write {{interval');
+  });
+  it('every learner-visible "step N" is a page number (1 to 7); the extra is called by name', () => {
+    const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+    for (const [i, st] of steps().entries()) {
+      for (const m of (strip(TASKS[i]) + strip({ ...st, tasks: undefined, lessons: undefined })).matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(7);
+    }
+    expect(stepText(4)).toContain('Go further: dispatch policies');
+  });
+  it('the extra says first what it builds on', () => {
+    expect(TASKS[5][0].goal).toMatch(/^You already have/);
+    expect(TASKS[5][0].goal).toContain('step 6');
+    expect(steps()[5].do[0]).toMatch(/^You already have/);
+  });
+  it('test counts: 2 after page 2, 3 from page 4 to the finish', () => {
+    expect(2 + 1).toBe(3);
+    has(1, '1 failed, 2 passed'); has(3, '**3 passed**'); has(7, '**3 passed**');
+    expect(steps()[3].see).toContain('**3 passed**');
+  });
+  it('the finish: the last main step ends with the new stations on screen, then a short README', () => {
+    const last = steps()[7];
+    expect(last.t).toMatch(/Watch the holes close/);
+    expect(last.run).toBe('python -m src.main');
+    expect(last.see).toContain('**2,178 → 2,349**'); expect(last.see).toContain('**40.3** to **29.1 min**');
+    expect(last.see).toContain('**56.7% ± 0.8%**'); expect(last.see).toContain('**21.7 ± 0.8 min**');
+    expect(TASKS[7][2].task).toMatch(/watch night 17 again/);
+    expect(TASKS[7].at(-3)!.task).toMatch(/README/);
+    expect(steps()[6].see).toContain('**+0.108 ± 0.008**'); expect(steps()[6].see).toContain('**4.72 points**');
+    expect(steps()[5].see).toContain('**+0.0046 ± 0.0030**'); expect(steps()[5].see).toContain(REF.newWeigh);
   });
 });

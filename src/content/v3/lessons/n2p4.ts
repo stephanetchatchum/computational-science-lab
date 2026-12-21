@@ -247,7 +247,7 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'What the README must say', subject: 'Science', screens: [
       recall('From Project 1, step 19', 'A report gives the question, the model and its assumptions, verification, validation, results with uncertainty, and limits.'),
-      word('Verification here', 'Two checks show the code does what you claim: your Dijkstra matches SciPy on 100 random graphs, and the Markov steady state agrees two ways, eigenvector and simulation, to 1e-3.'),
+      word('Verification here', 'Two checks show the code does what you claim: your Dijkstra matches SciPy on 100 random graphs, and the Markov steady state agrees two ways, eigenvector and simulation, to 2e-3.'),
       word('Limits', 'Name what the model leaves out: hospitals never full, one kind of call, simplified traffic, call rates from published averages. And name the **city** and the **data**: a coverage number belongs to one place.'),
       turnR('Your headline is "84% reached within 8 minutes". What should sit right next to it?', 'Its 95% interval, and the **95th percentile** response time with its interval: the average hides the patients who waited longest. And which city and data it is about.'),
     ] },

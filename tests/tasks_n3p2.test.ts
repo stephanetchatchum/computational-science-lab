@@ -31,6 +31,9 @@ const REF = {
   arrive: { 3500: 0.658, 2000: 0.4292, 1800: 0.3505, 1700: 0.2956 }, rest1700: 49.0,
   sens1600: { v: 0.745, pos: 0.957, spin: 8.38 }, sens3500: { v: 5.73 }, land1600z: -0.905,
   dropNoLine: { t: 90.72, h: -0.0186 }, adaptive: { y: 0.76751, used: 0.26460, next: 0.25946 }, philaeSettle: 6000.9,
+  // page 7 (guide step 8): main.py flies the step 6 answer with fly_bounces(log=path); SPEED_UP = path[-1][0] / 20
+  finish: { flights: 15, pathEnd: 2539.67, hop2Top: 24.70, hit1Dist: 0.905 },
+  high3500: { push: -22.391, n: 10, rest: 482.6, v1: 0.658, hit1Dist: 11.6, hop2Top: 266.8, pathEnd: 13519.8, t1: 7190.4 },
 };
 
 describe('n3p2 tasks: structure', () => {
@@ -148,5 +151,108 @@ describe('step 7: sensitivity', () => {
     near(500 * Math.PI / 180, 8.73, 0.005); near(REF.sens1600.spin, 8.73, 0.5);
     expect(REF.sens3500.v).toBeGreaterThan(REF.sens1600.v);
     has(6, '**0.75 m per mm/s**'); has(6, '**5.7 m per mm/s**'); has(6, '**0.96 m per m**'); has(6, '**8.4 m per degree**'); has(6, '8.7 m'); has(6, '**0.9 m**'); near(Math.abs(REF.land1600z), 0.9, 0.01);
+  });
+});
+
+describe('step 8 (page 7): the finish, the landing that stays', () => {
+  it('the mission run, the 20-second replay and the green target', () => {
+    // bisection over [-50, 50] to a gap under 0.01: 14 halvings plus f(lo)
+    let w = 100, k = 0; while (w > 0.01) { w /= 2; k++; } expect(k + 1).toBe(REF.finish.flights);
+    has(7, '**15**'); has(7, '**−4.526**'); has(7, '**−4.53 mm/s**'); near(REF.push1600, -4.526, 0.0005);
+    expect(REF.mission.n).toBe(8); has(7, '**8**');
+    near(dist(REF.mission.rest, TARGET), 27.9, 0.05); expect(dist(REF.mission.rest, TARGET)).toBeLessThan(50); has(7, '**27.9 m**'); has(7, '**27.9**');
+    near(REF.finish.pathEnd, REF.mission.settleT, 1); has(7, '**2,540 s**');
+    const su = REF.finish.pathEnd / 20; near(su, 127, 0.5); has(7, '**127**'); has(7, '**20 s**');
+    near(REF.mission.t1 / su, 6, 0.1); has(7, '**6 s**'); near(REF.finish.hop2Top, 25, 0.5); has(7, '**25 m**');
+    near(REF.finish.pathEnd / 1000, 2.5, 0.05); has(7, 'about 2.5 s');
+    has(7, '**0.219 m/s**'); near(REF.mission.v1, 0.219, 0.0005); expect(REF.finish.hit1Dist).toBeLessThan(50);
+  });
+  it('the same aim from 2 km up bounces away', () => {
+    has(7, '**−22.39 mm/s**'); has(7, '**−22.39**'); near(REF.high3500.push, -22.39, 0.005);
+    near(REF.high3500.v1, REF.arrive[3500], 0.001); has(7, '**0.658 m/s**');
+    expect(REF.high3500.hit1Dist).toBeLessThan(50); expect(REF.high3500.rest).toBeGreaterThan(50);
+    has(7, '**267 m**'); near(REF.high3500.hop2Top, 267, 0.5); has(7, '**483 m**'); has(7, '**483**'); near(REF.high3500.rest, 483, 0.5);
+    has(7, '**10** touchdowns'); has(7, '**10**');
+    has(7, '**13,520 s**'); near(REF.high3500.pathEnd, 13520, 0.5); has(7, '**676**'); near(REF.high3500.pathEnd / 20, 676, 0.5);
+    near(REF.high3500.t1 / (REF.high3500.pathEnd / 20), 11, 0.4); has(7, '**11 s**');
+    near(3500 - 1500, 2000, 0); has(7, '**2,000 m**');
+  });
+  it('the write-up quotes the main-path numbers only', () => {
+    for (const s of ['**3 passed**', '89.9 s', '90.4 s', '0.2498 m', '0.0624 m', '2.447e-4', '0.899 m/s', '**200 m**', 'qualitative reference, not a validation']) has(7, s);
+    expect(TASKS[7].at(-3)!.task).toMatch(/README/);
+  });
+});
+
+/* ------------------------------------------------------------------ the one-week main path */
+// Main path: guide steps 1 to 6 and 8, shown as pages 1 to 7. Guide step 7 is the Go further extra "sensitivity", called by name.
+const MAIN = [1, 2, 3, 4, 5, 6, 8];
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 8: 7 };
+const EXTRA_NAME: Record<number, string> = { 7: 'sensitivity' };
+const COMMIT = (n: number) => (PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `);
+const steps = () => GUIDES_V3.n3p2.steps;
+
+describe('n3p2 is one week: the main path', () => {
+  it('main steps and the extra are marked, and the main path is 50 to 75 cards', () => {
+    for (const n of MAIN) expect(steps()[n - 1].extra, `step ${n}`).toBeFalsy();
+    expect(steps()[6].extra).toBeTruthy();
+    expect(steps().filter(s => !s.extra).length).toBe(7);
+    const cards = MAIN.reduce((sum, n) => sum + TASKS[n - 1].length, 0);
+    expect(cards).toBe(51); expect(cards).toBeGreaterThanOrEqual(50); expect(cards).toBeLessThanOrEqual(75);
+    expect(9 + 8 + 5 + 8 + 7 + 7 + 7).toBe(51); expect(TASKS[7].length).toBe(7);
+  });
+  it('every step has 2 to 9 cards and ends with a page-numbered Git commit; the extra commits by name', () => {
+    for (let n = 1; n <= 8; n++) {
+      const t = TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeGreaterThanOrEqual(2); expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(t[t.length - 1].pattern, `step ${n}`).toContain(COMMIT(n));
+    }
+    expect(TASKS[7].at(-1)!.pattern).toContain('"Step 7: ');
+    expect(TASKS[6].at(-1)!.pattern).toContain('"Go further, sensitivity: ');
+    expect(JSON.stringify(TASKS)).not.toContain('"Step 8: ');
+  });
+  it('the main path never leans on the extra: no sensitivity functions, numbers or commands', () => {
+    for (const n of MAIN) {
+      const text = JSON.stringify(TASKS[n - 1]) + JSON.stringify({ ...steps()[n - 1], tasks: undefined, lessons: undefined });
+      expect(text, `step ${n}`).not.toMatch(/\bland\(|\bper\(|\bspin\(|python -m src\.sensitivity|m per mm\/s|per degree|0\.75 m|0\.96 m|8\.4 m|5\.7 m|sensitivity table/);
+    }
+  });
+  it('every learner-visible "step N" is a page number (1 to 7); the extra is called by name', () => {
+    const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+    for (const [i, st] of steps().entries()) {
+      for (const m of (strip(TASKS[i]) + strip({ ...st, tasks: undefined, lessons: undefined })).matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(7);
+    }
+    expect(JSON.stringify(steps()[7])).toContain('Go further: sensitivity');
+  });
+  it('the extra that builds on main-path work says so first', () => {
+    expect(TASKS[6][0].goal).toMatch(/^You already have/); expect(TASKS[6][0].goal).toContain('step 6'); expect(TASKS[6][0].goal).toContain('step 7');
+    expect(steps()[6].do[0]).toMatch(/^You already have/);
+  });
+  it('test counts: 3 on the main path, and the extra adds none', () => {
+    has(2, '**3 passed**'); has(7, '**3 passed**');
+    expect(JSON.stringify(TASKS)).not.toMatch(/[4-9] passed/);
+    expect((GUIDES_V3.n3p2.steps[2].see ?? '')).toContain('**3 passed**');
+  });
+  it('the finish: the guide\'s last main step ends on the landing that stays', () => {
+    const last = steps()[7];
+    expect(last.t).toMatch(/Land on the target/);
+    expect(last.run).toBe('python -m src.main');
+    for (const s of ['−4.53 mm/s', '757 s', '0.219 m/s', '27.9 m', 'turns green', '0.658 m/s', '483 m']) expect(last.see).toContain(s);
+    const done = (GUIDES_V3.n3p2.done ?? []).join(' ');
+    expect(done).toContain('27.9 m'); expect(done).toContain('Go further (optional): sensitivity');
+    expect(TASKS[7][2].task).toMatch(/green/);
+  });
+});
+
+describe('n3p2 spec: one week', () => {
+  it('time, and extra-only promises marked Go further', async () => {
+    const { PROJECTS_V3 } = await import('../src/content/v3/index');
+    const p = PROJECTS_V3.find(x => x.id === 'n3p2')!;
+    expect(p.time).toBe('1 week, about 10 h'); expect(p.time).toContain('week');
+    for (const m of p.milestones ?? []) if (/[Ss]ensitivity/.test(m)) expect(m).toMatch(/^Go further/);
+    for (const c of p.concepts.math) if (/[Ss]ensitivity/.test(c)) expect(c).toMatch(/^Go further/);
+    for (const v of p.validation ?? []) expect(v).not.toMatch(/[Ss]ensitivity|per mm\/s/);
+    expect(p.problem).toContain('Go further (optional): report sensitivity');
+    expect(p.deliverableType).not.toMatch(/sensitivity/);
+    for (const s of ['27.9 m', '0.219 m/s', '0.658 m/s', '483 m']) expect(p.problem).toContain(s);
   });
 });

@@ -465,12 +465,13 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 2,
     domain: 'Space Medicine and Monte Carlo',
     difficulty: 'Advanced',
-    time: '3-4 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n2p1'],
     concepts: {
       math: [
         'Monte Carlo integration, and sampling from a distribution you can invert',
-        'Standard error per cell, and why a noisy dose map is a useless dose map',
+        'The standard error of a Monte Carlo answer, and why it halves when the particle count quadruples',
+        'Go further: standard error per cell, and why a noisy dose map is a useless dose map',
         'Constrained optimisation: minimise mass subject to a dose limit',
       ],
       physics: [
@@ -487,31 +488,34 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       "Curiosity's RAD instrument measured about 1.8 mSv per day on the cruise to Mars, and a reference mission of 180 days out, 500 on the surface and 180 back comes to roughly 1 sievert in total. ESA uses 1 sievert as a career limit, and a dose that size carries about a 5% increase in lifetime fatal cancer risk. Shielding is mass, mass is fuel, and fuel is the whole mission, so this is an optimisation with a person's life on one side of it.",
     explain:
-      'A crew is going to Mars and cosmic rays are going through the hull the whole way. You fire millions of simulated particles at a habitat and watch where they stop, because there is no formula for this: the particles scatter, split and make new particles inside the walls. Then you have a budget. Every kilogram of shielding is a kilogram that does not fly, so you have to find the least mass that keeps the crew under the limit, and discover that in some places adding shielding makes the dose worse.',
+      'A crew is going to Mars and cosmic rays are going through the hull the whole way. You fire millions of simulated particles at a habitat and watch where they stop, because there is no formula for this: the particles scatter, split and make new particles inside the walls. Then you have a budget. Every kilogram of shielding is a kilogram that does not fly, so you have to find the least mass that keeps the crew under the limit, and discover that in some places adding shielding makes the dose worse. You finish with the dose glowing through the habitat in 3D, and a click that swaps the bare hull for your lightest safe shield. Go further, if you want more: map the error in every millimetre of the wall.',
     firstWin:
       'Early win: a 3D habitat with a few thousand particle tracks drawn through it, and a bright patch where the dose is piling up on the sleeping quarters.',
     problem:
-      'Write a Monte Carlo transport engine: sample path lengths from the exponential attenuation law, scatter, deposit energy on a 3D grid. Validate: with scattering off, the depth profile must match exp(-mu x) within Monte Carlo error, and the mean sampled path must be 1/mu. Report the standard error per cell and show it halves when the particle count quadruples. Build a habitat geometry with a sleeping shelter, and compute crew dose over a reference mission. Then optimise: find the lightest shield arrangement that keeps the dose under a stated limit, including the option of putting water or supplies in the right places. Report dose against mass as a curve, and identify where adding mass stops helping.',
+      'Write a Monte Carlo transport engine: sample path lengths from the exponential attenuation law, scatter, deposit energy on a 3D grid. Validate: with scattering off, the depth profile must match exp(-mu x) within Monte Carlo error, and the mean sampled path must be 1/mu. Report the standard error and show it halves when the particle count quadruples. Build a habitat geometry with a sleeping shelter, and compute crew dose over a reference mission. Then optimise: find the lightest shield arrangement that keeps the dose under a stated limit, including the option of putting water or supplies in the right places. Report dose against mass as a curve, identify where adding mass stops helping, and render the dose through the habitat for the bare hull and the recommended shield. Go further (optional): the standard error in every cell through the wall with N, 4N and 16N particles, and a map of where the dose is too noisy to trust.',
     deliverableType: '3D habitat with a rendered dose map, plus a Monte Carlo engine and a mass-dose trade curve',
     deliverableWhy:
-      'The dose-against-mass curve with its uncertainty is what a mission designer would read, and it is only meaningful because the engine was validated against the exact exponential first.',
+      'The dose-against-mass curve is what a mission designer would read: about 4.3 t of extra aluminium, with all the stored water round the shelter, brings the mission to 0.85 Sv. It is only meaningful because the engine was validated against the exact exponential first, and every Monte Carlo number carries its standard error.',
     dataSource:
       'Published RAD measurements for the deep-space dose rate, and published attenuation data for aluminium, polyethylene and water, all cited.',
     milestones: [
       'Path length sampling validated against a mean of 1/mu.',
-      'No-scatter attenuation matching exp(-mu x) within Monte Carlo error.',
-      'Per-cell standard error, shown to halve when the count quadruples.',
-      'A 3D habitat and a crew dose over a reference mission.',
+      'No-scatter attenuation matching exp(-mu x) within Monte Carlo error, with a standard error that halves when the count quadruples.',
+      'Scattering and secondaries, and a thickness sweep where more aluminium stops helping.',
+      'A 3D habitat and a crew dose over a reference mission: about 0.937 ± 0.001 Sv.',
       'Mass-dose trade curve, with the point where more mass stops helping.',
-      'A 3D dose map rendered through the habitat.',
+      'A 3D dose map rendered through the habitat, toggled between the bare hull and the recommended shield, and a short write-up.',
+      'Go further: per-cell standard error through the wall, and a map of where the dose is too noisy to trust.',
     ],
     validation: [
       'The mean sampled path length equals 1/mu within statistical error.',
       'With scattering disabled, the simulated depth dose matches exp(-mu x) to within the error bars.',
-      'Per-cell standard error halves when the particle count is multiplied by four, and the reported dose is quoted with its uncertainty.',
+      'The standard error halves when the particle count is multiplied by four, and the mission dose is quoted with its uncertainty.',
+      'Go further: the per-cell standard error halves in every cell of the wall when the particle count is multiplied by four.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy optimize', 'PyVista', 'pytest'],
     extensions: [
+      'Go further (optional step in the build guide): the error map, with the standard error in every 1 mm cell of the wall.',
       'Add a solar particle event and ask how fast the crew has to reach the shelter.',
       'Compare water, polyethylene and aluminium per kilogram.',
       'Optimise the shape of the shelter rather than its thickness.',
@@ -585,7 +589,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 2,
     domain: 'Emergency Response',
     difficulty: 'Intermediate',
-    time: '3 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n2p1'],
     concepts: {
       math: [
@@ -596,39 +600,41 @@ export const PROJECTS_V3_03: LegacyProject[] = [
       ],
       physics: [
         'Travel time rather than distance: speed depends on the road and the hour',
-        'Why the nearest ambulance is not always the right one to send',
+        'Go further: why the nearest ambulance is not always the right one to send',
       ],
       programming: [
         'Your own binary heap, and the complexity you can measure',
-        'Discrete event simulation: calls arriving, crews committing, hospitals filling',
+        'Discrete event simulation: calls arriving, crews committing, travelling and returning',
         'A 3D city with ambulances moving and calls flashing',
       ],
     },
     context:
       'Eight minutes is the response-time target most services are measured against for life-threatening calls, and whether you make it depends on where the ambulances were parked when the phone rang. Dispatch and station placement are optimisation problems that every ambulance service in the world solves, badly or well, and the difference is measured in survival.',
     explain:
-      'Calls come in across a city, at random, all night. You have six ambulances and a map. Each call takes a crew out of service for forty minutes, so the ambulance you send now is the one you do not have for the next call two streets away. Your dispatcher starts by always sending the nearest, which works beautifully until the night it does not, and the whole east side is left uncovered because every crew is at the same incident.',
+      'Calls come in across a city, at random, all night. You have six ambulances and a map. Each call takes a crew out of service for forty minutes, so the ambulance you send now is the one you do not have for the next call two streets away. Your dispatcher always sends the nearest, which works beautifully until the night it does not, and part of the city is left uncovered because every crew is out. Then you move the stations and watch the same night go better.',
     firstWin:
       'Early win: a 3D city at night with calls flashing red and your first ambulance moving along real roads toward one.',
     problem:
-      'Build a road network over a real street map with travel times that vary by road type and hour. Write your own binary heap and Dijkstra, and validate it against SciPy on 100 random graphs. Model traffic as a Markov chain over road states and compute the steady state two ways, by eigenvector and by long simulation, requiring agreement to 1e-6. Then build a discrete-event simulation: calls arrive by a Poisson process, the dispatcher assigns a crew, the crew travels, treats, transports and returns. Compare dispatch policies (nearest, nearest-with-coverage, and one that learns from experience) and station placements (greedy against exhaustive for small cases), reporting the fraction of calls reached within eight minutes with confidence intervals over 500 simulated nights.',
-    deliverableType: '3D city with live dispatch, plus graph algorithms written by hand and a policy comparison',
+      'Build a road network over a grid city (or a real street map) with travel times that vary by road type and hour. Write your own binary heap and Dijkstra, and validate it against SciPy on 100 random graphs. Model traffic as a Markov chain over road states and compute the steady state two ways, by eigenvector and by long simulation, requiring agreement to 2e-3. Then build a discrete-event simulation: calls arrive by a Poisson process, the nearest free crew is sent, travels, treats, transports and returns. Choose station placements (greedy against exhaustive for small cases) and compare old and new stations on the same 500 simulated nights, reporting the fraction of calls reached within eight minutes with confidence intervals. Go further: compare dispatch policies (nearest, nearest-with-coverage, and one that prices the next call) on the same nights.',
+    deliverableType: '3D city with live dispatch, plus graph algorithms written by hand and a station recommendation',
     deliverableWhy:
       'The deliverable is a response-time distribution and a station recommendation, both of which a service would actually use, and both of which depend on a shortest-path implementation you can defend.',
     dataSource:
       'OpenStreetMap roads for the network, or a generated grid offline. Call arrival rates and service times from published emergency-service statistics, cited.',
     milestones: [
       'Your own binary heap and Dijkstra, matching SciPy exactly on random graphs.',
-      'Travel times that vary by road type and hour, over a real street network.',
+      'Travel times that vary by road type and hour, over a street network.',
       'Markov traffic with the steady state computed two ways and agreeing.',
       'A discrete-event night: calls, assignment, travel, service, return.',
-      'Three dispatch policies compared on identical nights with confidence intervals.',
       'Station placement, greedy against exhaustive, with the optimality gap reported.',
+      'Old and new stations compared on identical nights with confidence intervals, and the new city on screen.',
+      'Go further: three dispatch policies compared on identical nights with confidence intervals.',
     ],
     validation: [
       'Your Dijkstra matches scipy.sparse.csgraph.dijkstra on 100 random graphs exactly.',
-      'The Markov steady state from the eigenvector matches long simulation to within 1e-6.',
-      'Every dispatch policy is run on the same 500 seeded nights, and the eight-minute fraction is reported with a confidence interval.',
+      'The Markov steady state from the eigenvector matches long simulation to within 2e-3.',
+      'Old and new stations are run on the same 500 seeded nights, and the eight-minute fraction is reported with a confidence interval.',
+      'Go further: every dispatch policy is run on the same 500 seeded nights.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina or PyVista', 'osmnx or a generated grid', 'pytest'],
     extensions: [
@@ -645,56 +651,60 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 3,
     domain: 'Orbital Mechanics',
     difficulty: 'Intermediate',
-    time: '3-4 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n1p1'],
     concepts: {
       math: [
         'Ordinary differential equations as a state vector and a derivative function',
         'Euler, midpoint, RK4: order of accuracy, measured not asserted',
-        'Adaptive stepping: error estimates and step control',
+        'Go further: adaptive stepping: error estimates and step control',
       ],
       physics: [
         "Newton's law of gravity and the two-body problem",
-        'Energy and angular momentum conservation as a test of your solver',
+        'Orbital energy: fixed while only the Sun pulls, changed by each flyby',
+        'Go further: energy and angular momentum drift as a test of your solver',
         'The slingshot as a change of reference frame, not free energy',
       ],
       programming: [
         'A reusable solver interface that any system can plug into',
         'Convergence studies and log-log error plots',
+        'Flying hundreds of probes at once as NumPy arrays',
         'A 3D solar system viewer with trajectory trails',
       ],
     },
     context:
       'Voyager 2 reached Neptune only because Jupiter, Saturn and Uranus each threw it faster, and every outer-planet mission since has been designed with the same manoeuvre. The solver you write here is the one you reuse for the rest of the curriculum, which is why its accuracy has to be proved rather than hoped for.',
     explain:
-      "You have a probe, a launcher that cannot possibly throw it as far as Neptune, and a row of planets. The trick is that a planet cannot give you speed, but a moving planet can: seen from the planet the probe arrives and leaves at the same speed, just turned, and seen from the Sun that turn adds the planet's own motion. You get a few kilometres per second each time, for free, and you have to find a launch that threads all of them. First you need an integrator you can trust, so you build four and measure which ones are lying to you.",
+      "You have a probe, a launcher that cannot possibly throw it as far as Neptune, and a row of planets. The trick is that a planet cannot give you speed, but a moving planet can: seen from the planet the probe arrives and leaves at the same speed, just turned, and seen from the Sun that turn adds the planet's own motion. You get a few kilometres per second each time, for free, and you have to find a launch that threads all of them. First you need an integrator you can trust, so you build three and measure which ones are lying to you. Then a launch at 1.33 that could never reach Neptune on its own gets there in 25 years, and you watch a flyby on screen. Go further, if you want more: an adaptive step, energy drift over 100 orbits, the turn angle checked against its formula, and a map of the launch window.",
     firstWin:
-      'Early win: Euler and RK4 racing the same orbit, with Euler spiralling off the screen while RK4 holds the circle exactly.',
+      'Early win: a 3D solar system on screen in the first session, the planets going round at their real relative speeds, with your probe parked at Earth.',
     problem:
-      'Build a general ODE solver suite: Euler, midpoint, RK4 and an adaptive RK45, all behind one interface. Measure the order of each on a problem with an exact solution and confirm the slopes (1, 2, 4) on a log-log plot. Apply it to the two-body problem and show energy and angular momentum conservation as a function of step size. Then build a 3D slingshot: Sun, a planet on rails, and a probe, and find launch conditions that reach a target using the flyby. Verify the velocity gain against the reference-frame argument (gain is at most twice the planet speed) and verify the turn angle against the analytic hyperbolic formula. Finish with a 3D viewer and an energy-drift plot.',
+      'Build a small ODE solver suite: Euler, midpoint and RK4, all behind one interface. Measure the order of each on a problem with an exact solution and confirm the slopes (1, 2, 4) on a log-log plot. Apply it to the two-body problem and test that the exact circular speed holds the radius. Then build a slingshot: Sun, a planet on rails, and a probe, and verify the velocity gain against the reference-frame argument (gain is at most twice the planet speed, and the planet-frame speed barely changes). Put the four outer planets on rails, fly a launch that reaches Neptune on flybys alone, measure what the flybys gave as orbital energy, and show the same launch failing three months late. Finish with a 3D flyby viewer showing both speeds, and a short README. Go further (optional): an adaptive step with a step-size history, energy and angular momentum drift for Euler, RK4 and leapfrog, the turn angle against the analytic hyperbolic formula, a launch window map with the cheapest launch, and a full report.',
     deliverableType: '3D solar system viewer (Ursina) plus a validated ODE solver suite',
     deliverableWhy:
-      'The solver is infrastructure for Stage 4, so its measured convergence orders are the real deliverable; the 3D flyby is what makes it worth building.',
+      'The solver is infrastructure for Stage 4, so its measured convergence orders are the real deliverable; the four-flyby mission and the 3D flyby are what make it worth building.',
     dataSource:
       'Self-generated in toy units, with the turn angle checked against the analytic hyperbolic deflection formula.',
     milestones: [
       'A solver interface and Euler, with a tested exact-solution comparison.',
       'Midpoint and RK4, with measured convergence orders on a log-log plot.',
-      'Adaptive RK45 with error control, and a step-size history plot.',
-      'Two-body orbits, with energy and angular momentum drift against step size.',
-      'The 3D slingshot: planet on rails, probe, flyby, velocity gain checked against theory.',
-      '3D viewer with trails, and a target-reaching search over launch conditions.',
+      'Two-body orbits, with a test that the exact circular speed holds the radius.',
+      'The slingshot: planet on rails, probe, flyby, velocity gain checked against theory.',
+      'The four-planet mission: a launch that reaches Neptune on flybys alone, and fails three months late.',
+      '3D flyby viewer with a trail and both speeds on screen, with a short README.',
+      'Go further: an adaptive step with a step-size history, energy drift for three solvers, the turn angle checked, a launch window map, and a full report.',
     ],
     validation: [
       'Measured convergence slopes are 1.0, 2.0 and 4.0 within 0.05 for Euler, midpoint and RK4.',
       'For a circular orbit at radius 5 in toy units (G = M = 1), the exact circular speed sqrt(0.2) keeps the radius constant to under 1e-10 over a full orbit with RK4 at dt = 0.01.',
-      'The measured speed gain from a flyby never exceeds twice the planet speed, and the turn angle matches sin(delta/2) = 1/(1 + r_p v^2 / (G m)) within 2 degrees.',
+      'The measured speed gain from a flyby never exceeds twice the planet speed, and the planet-frame speed changes by under 5%.',
+      'Go further: the turn angle matches sin(delta/2) = 1/(1 + r_p v^2 / (G m)) within 2 degrees.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina', 'pytest', 'Matplotlib'],
     extensions: [
-      'Add a second planet and plan a double flyby.',
+      'Go further (optional steps in the build guide): an adaptive step, energy drift for Euler, RK4 and leapfrog over 100 orbits, the turn angle against its formula, a launch window map with the cheapest launch, and a full report.',
+      'Put the planets on their real ellipses with real phases, and search for a real launch date.',
       'Port the solver to Julia and compare speed.',
-      'Add a symplectic integrator (leapfrog) and compare long-term energy behaviour.',
     ],
   },
   {
@@ -703,12 +713,12 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 3,
     domain: 'Small-Body Missions',
     difficulty: 'Advanced',
-    time: '3 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n3p1'],
     concepts: {
       math: [
         'Shooting methods: adjust the input until the simulation lands where you want',
-        'Sensitivity to initial conditions, and why a millimetre per second matters here',
+        'Go further: sensitivity to initial conditions, and why a millimetre per second matters here',
         'Gravity from a shape rather than a point: summing over mass elements',
       ],
       physics: [
@@ -726,14 +736,14 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       "Rosetta dropped Philae onto comet 67P in November 2014. The harpoons failed, and because 67P's escape speed is about 0.9 m/s, the lander bounced: it touched down, rose for nearly two hours, bounced again, and came to rest in a shaded crack where its solar panels could not keep it alive. Sample return and asteroid deflection both need you to arrive at a small body and stay there, and this is why that is hard.",
     explain:
-      'A lump of ice and dust the size of a mountain, spinning, with gravity so weak that a person could jump off it. You have to put a lander on it. Touch down a few centimetres per second too fast and it bounces away for an hour before coming down somewhere you did not choose, probably in shadow, where it dies. The pull does not even point at the centre, because the body is not a sphere, so the trajectory curves in ways your intuition from orbits will get wrong.',
+      'A lump of ice and dust the size of a mountain, spinning, with gravity so weak that a person could jump off it. You have to put a lander on it. Touch down a few centimetres per second too fast and it bounces away for an hour before coming down somewhere you did not choose, probably in shadow, where it dies. The pull does not even point at the centre, because the body is not a sphere, so the trajectory curves in ways your intuition from orbits will get wrong. You solve it backwards: find the release that comes down on the target slowly enough to stay, and watch it settle there. Go further, if you want more: measure how precisely that release has to be flown.',
     firstWin:
       'Early win: a 3D lumpy comet with your lander drifting in and bouncing off, exactly as Philae did.',
     problem:
-      'Model gravity from a shape rather than a point: build the comet as a cloud of mass elements and sum their pull, then verify it reduces to GM/r² far away. Use published 67P figures and check the derived surface gravity and escape speed. Propagate the lander with your Stage 3 adaptive solver. Model touchdown as an inelastic collision with a coefficient of restitution and verify the bounce height analytically. Then solve the mission: find release conditions that put the lander inside a target region at under a stated touchdown speed, by a shooting method, and verify by feeding the answer back through the forward simulation. Report sensitivity: how much does the landing site move per millimetre per second of release error, and per degree of spin phase.',
-    deliverableType: '3D comet with the lander trajectory and bounces, plus a shooting solver and a sensitivity study',
+      'Model gravity from a shape rather than a point: build the comet as a cloud of mass elements and sum their pull, then verify it reduces to GM/r² far away. Use published 67P figures and check the derived surface gravity and escape speed. Propagate the lander with your Stage 3 adaptive solver. Model touchdown as an inelastic collision with a coefficient of restitution and verify the bounce height analytically. Then solve the mission: find release conditions that put the lander inside a target region at under a stated touchdown speed, by a shooting method, and verify by feeding the answer back through the forward simulation. Finish in the 3D view: released 100 m above the target, the lander touches down at 0.219 m/s, hops, and settles 27.9 m from the centre of a 50 m target, while the same aim from 2 km up arrives at 0.658 m/s and bounces 483 m away. Go further (optional): report sensitivity, how much the landing site moves per millimetre per second of release error, and per degree of spin phase.',
+    deliverableType: '3D comet with the lander trajectory and bounces, plus a shooting solver that finds a release that lands and stays',
     deliverableWhy:
-      'The sensitivity number is the result a mission planner would read: it says how precisely the release has to be executed, and it is the reason Philae needed working harpoons.',
+      'A release that lands on the target and stays is the answer a mission planner needs, and seeing a higher release bounce away shows why Philae needed working harpoons. Go further: the sensitivity number says how precisely that release has to be executed.',
     dataSource:
       'Published 67P mass, radius and rotation period; the Philae bounce sequence as a qualitative reference, not a validation.',
     milestones: [
@@ -742,15 +752,18 @@ export const PROJECTS_V3_03: LegacyProject[] = [
       'Propagation with the adaptive solver, and a touchdown detector.',
       'Bouncing with a restitution coefficient, verified against the analytic bounce height.',
       'A shooting method for release conditions, verified through the forward model.',
-      'A sensitivity study in landing-site movement per mm/s and per degree of spin.',
+      'The solved release replayed in 3D: it settles inside the target, which turns green, and a release from 2 km up bounces away.',
+      'Go further: a sensitivity study in landing-site movement per mm/s and per degree of spin.',
     ],
     validation: [
       'At ten body radii, the summed gravity matches GM/r² to within 1%.',
       'Published 67P figures give a surface gravity of about 2.45e-4 m/s² and an escape speed of about 0.90 m/s, which is 3.2 km/h; a 100 kg lander weighs about 24 grams-force on it.',
       'A drop from 1 m takes about 90 s and arrives at about 0.022 m/s, and the simulated bounce height matches the restitution coefficient squared times the drop height.',
+      'The release found by bisection, about −4.53 mm/s sideways from 100 m up, touches down at 0.219 m/s and is still within 50 m of the target an hour later, confirmed by a fresh forward run.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy optimize', 'Ursina or PyVista', 'pytest'],
     extensions: [
+      'Go further (optional step in the build guide): the sensitivity of the landing, in metres per mm/s of aim, per metre of release position, and per degree of spin.',
       'Add the harpoons as an impulse and find the minimum anchoring force that prevents a bounce.',
       'Add sunlight and work out which landing sites keep a solar-powered lander alive.',
       'Model outgassing jets as a thrust that varies with the comet day.',
