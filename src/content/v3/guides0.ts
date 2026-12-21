@@ -350,6 +350,13 @@ export const LAND_GUIDE: Guide = {
   ],
 };
 // The lessons taught before each of the first ten build steps.
+// Four parts of about ten hours each, so there is a finish line every week.
+LAND_GUIDE.parts = [
+  { t: 'Make it fly', to: 6, finish: 'Your aircraft flies level on its own lift, with the force arrows on screen.' },
+  { t: 'Watch it crash', to: 11, finish: 'Your aircraft flies the approach and hits the runway at about 9 m/s, and the readout shows it.' },
+  { t: 'Make it land itself', to: 15, finish: 'A controller you wrote, then one that learned, lands the aircraft without you.' },
+  { t: 'Make it honest', to: 19, finish: 'It lands in wind, with one engine out, on a runway it has never seen, and the write-up shows it.' },
+];
 LAND_GUIDE.steps.forEach((st, i) => { if (LAND_LESSONS[i]) st.lessons = LAND_LESSONS[i]; if (LAND_TASKS[i]) st.tasks = LAND_TASKS[i]; });
 
 /* ====================================================== n0p2 The Edge of Grip */

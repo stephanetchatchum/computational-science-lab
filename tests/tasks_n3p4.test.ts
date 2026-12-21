@@ -264,6 +264,30 @@ describe('step 7: predator and prey', () => {
   });
 });
 
+describe('numbers added when the cards were rewritten (goal and how)', () => {
+  it('step 2 to 5: paper numbers, toy checks and the drip model', () => {
+    near(Math.exp(8), 2981, 0.5); has(1, '2,981');
+    // time_above on a toy series: samples 3, 3, 0 (last left out) above 1, gaps of 0.5 h
+    const ts = [0, 0.5, 1, 1.5], cs = [3, 3, 0, 0];
+    expect(cs.slice(0, -1).filter(c => c > 1).length * (ts[1] - ts[0])).toBe(1); has(3, 'is **1.0**: two gaps');
+    near(4 * Math.log2(2.5), 5.29, 0.005); near(4 * Math.log2(2.625), 5.57, 0.005); has(3, '(5.29 h)'); has(3, '(5.57 h)');
+    expect(doseTimes(720).length).toBe(90); has(3, '**90** doses');
+    near(0.8 ** 200, 4.15e-20, 0.005e-20); near(1 - 1000 * 0.0018, -0.8, 1e-12);
+    // euler_run(0.0021): the drug goes 0, 4.2, -0.42
+    let c = 0; c += 0.0021 * (2000 - 1000 * c); near(c, 4.2, 1e-12); c += 0.0021 * (2000 - 1000 * c); near(c, -0.42, 1e-12); has(4, '**−0.42**');
+    let n = 0, gap = 0.004; while (gap > 1e-6) { gap /= 2; n++; } expect(n).toBe(12); has(4, '**12** halvings');
+  });
+  it('step 6 to 8: implicit drug level, Euler step, plans and final numbers', () => {
+    near(2000 / 1001, 1.998, 0.0005); has(5, '2,000 ÷ 1,001 = 1.998');
+    expect(Math.round(0.1 / 1e-6)).toBe(100000);
+    near(eulerStep((_t, y) => [-y[0]], 0, [1], 0.1)[0], 0.9, 1e-12); has(6, '**[0.9]**');
+    near(V(20, 10), -4.30, 0.005);
+    expect(DE * 20 - GA * Math.log10(20) + BE * 10 - AL * Math.log10(10)).toBeCloseTo(-0.45, 2); has(6, 'about −0.45');
+    expect(mono(24)[0]).toEqual([0, 8, 16]); expect(mono(24)[2]).toEqual([]);
+    const end = [1, 2, 1], tot = end.reduce((a, b) => a + b, 0); expect(tot).toBe(4); expect((end[1] + end[2]) / tot).toBe(0.75); has(7, '**4.0** and **0.75**');
+  });
+});
+
 describe('step 8 to 10: schedules, map and viewer', () => {
   const res: Record<string, { end: Vec; rows: Vec[] }> = {};
   const plans: [string, Plan][] = [['monotherapy', mono], ['cycle 1 day', cyc(24)], ['cycle 3 days', cyc(72)], ['cycle 7 days', cyc(168)], ['combination', combo]];

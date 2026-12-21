@@ -17,7 +17,7 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 0,
     domain: 'Aviation Safety',
     difficulty: 'Beginner',
-    time: '3 weeks',
+    time: '4 parts of about 10 h, one a week',
     prereqs: [],
     concepts: {
       math: [

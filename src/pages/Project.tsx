@@ -5,7 +5,7 @@ import { useApp } from '../state/AppState';
 import { GUIDES_2D, isUnlocked, milestonesFor, revisionsFor, type Project as P } from '../content/curriculum';
 import { FINDINGS, DECISIONS } from '../content/audit';
 import type { Lesson, LessonScreen, BuildTask } from '../content/legacy/curriculum.js';
-import { effectiveGuide, specText, validationText, type EffGuide, type EffStep } from '../content/guides';
+import { effectiveGuide, specText, validationText, stepParts, type EffGuide, type EffStep } from '../content/guides';
 import { HERO_VIZ, guideMarkdown, comeBackCommands } from '../content/legacy/guideExtras.js';
 import { REDESIGNED_HERO } from '../content/redesigned';
 import { Md, Html, paragraphs, stripMarkup } from '../components/Markup';
@@ -225,12 +225,19 @@ function BuildTab({ p, eg, guideKey }: { p: P; eg: EffGuide; guideKey: string })
   const [all, setAll] = useState(false);
   const go = (n: number) => { params.set('step', String(Math.max(0, Math.min(steps.length - 1, n)))); setParams(params, { replace: true }); window.scrollTo({ top: 0, behavior: state.settings.reducedMotion ? 'auto' : 'smooth' }); };
   const toggle = (i: number) => toggleStep(guideKey, steps[i].key, `${p.id} step ${i}: ${stripMarkup(steps[i].t)}`);
-  const doneN = steps.filter(s => prog[s.key] && !s.optional).length, req = steps.filter(s => !s.optional).length;
+  // Long projects come in parts of about ten hours; only the current part's steps are shown.
+  const parts = eg.guide.parts ?? [];
+  const partOf = stepParts(eg);
+  const curPart = Math.max(0, partOf[cur] ?? 0);
+  const inPart = (i: number) => !parts.length || partOf[i] === curPart;
+  const partDone = (pi: number) => steps.every((s, i) => partOf[i] !== pi || s.optional || prog[s.key]);
+  const shown = steps.map((_, i) => i).filter(inPart);
+  const doneN = shown.filter(i => prog[steps[i].key] && !steps[i].optional).length, req = shown.filter(i => !steps[i].optional).length;
   useEffect(() => { if (all && want !== null) document.getElementById(`step-${want}`)?.scrollIntoView(); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        <span className="faint" style={{ fontSize: '.85rem' }}>{doneN} of {req} steps done</span>
+        <span className="faint" style={{ fontSize: '.85rem' }}>{parts.length ? `Part ${curPart + 1} of ${parts.length} · ` : ''}{doneN} of {req} steps done</span>
         <span className="spacer" />
         <div className="seg" role="group" aria-label="Commands for">{(['win', 'gitbash', 'unix'] as const).map(o => <button key={o} className={state.settings.os === o ? 'on' : ''} onClick={() => setSettings({ os: o })}>{OS_LABEL[o]}</button>)}</div>
         <select aria-label="Help level" value={state.settings.assistance} onChange={e => setSettings({ assistance: e.target.value as 'full' | 'guided' | 'independent' })} style={{ width: 'auto' }}>
@@ -238,13 +245,23 @@ function BuildTab({ p, eg, guideKey }: { p: P; eg: EffGuide; guideKey: string })
         </select>
         <button className="btn small ghost" onClick={() => setAll(a => !a)}>{all ? 'One step at a time' : 'Show all steps'}</button>
       </div>
+      {parts.length > 0 && <nav className="parts" aria-label="Parts">
+        {parts.map((pt, pi) => <button key={pi} className={`${pi === curPart ? 'on' : ''} ${partDone(pi) ? 'done' : ''}`} aria-current={pi === curPart ? 'true' : undefined}
+          onClick={() => { setAll(false); const first = partOf.indexOf(pi); const open = steps.findIndex((s, i) => partOf[i] === pi && !prog[s.key] && !s.optional); go(open >= 0 ? open : first); }}>
+          <span className="part-n">{partDone(pi) ? '✓ ' : ''}Part {pi + 1}</span> {pt.t}</button>)}
+      </nav>}
+      {parts.length > 0 && <p className="part-goal"><b>By the end of Part {curPart + 1}:</b> {parts[curPart].finish}</p>}
+      {parts.length > 0 && partDone(curPart) && <div className="part-done" role="status">
+        <b>Part {curPart + 1} done.</b> {parts[curPart].finish}
+        {curPart < parts.length - 1 && <> <button className="btn small primary" onClick={() => go(partOf.indexOf(curPart + 1))}>Start Part {curPart + 2}: {parts[curPart + 1].t} →</button></>}
+      </div>}
       <nav className="stepper" aria-label="Steps">
-        {steps.map((s, i) => <button key={s.key} title={stripMarkup(s.t)} aria-label={`Step ${i}${prog[s.key] ? ' (done)' : ''}`} aria-current={i === cur ? 'step' : undefined}
+        {steps.map((s, i) => !inPart(i) ? null : <button key={s.key} title={stripMarkup(s.t)} aria-label={`Step ${i}${prog[s.key] ? ' (done)' : ''}`} aria-current={i === cur ? 'step' : undefined}
           className={`${prog[s.key] ? 'done' : ''} ${i === cur ? 'on' : ''} ${s.origin === 'added' ? 'added' : ''} ${s.optional ? 'opt' : ''}`} onClick={() => { setAll(false); go(i); }}>{prog[s.key] ? '✓' : i}</button>)}
       </nav>
       {cur === 0 && !all && startEpisode(p.id) && !state.guideProgress[p.id]?.['ep:' + startEpisode(p.id)!.id] && <EpisodeCard ep={startEpisode(p.id)!} />}
-      {(all ? steps.map((_, i) => i) : [cur]).map(i => (
-        <StepView key={steps[i].key} n={i} total={steps.length} st={steps[i]} pid={p.id} guideKey={guideKey} done={!!prog[steps[i].key]} onToggle={() => toggle(i)} onPrev={() => go(i - 1)} onNext={() => go(i + 1)} />
+      {(all ? shown : [cur]).map(i => (
+        <StepView key={steps[i].key} n={i} total={steps.length} st={steps[i]} pid={p.id} guideKey={guideKey} done={!!prog[steps[i].key]} onToggle={() => toggle(i)} onPrev={() => go(i - 1)} onNext={() => (parts.length && partOf[i + 1] !== partOf[i] ? window.scrollTo({ top: 0, behavior: state.settings.reducedMotion ? 'auto' : 'smooth' }) : go(i + 1))} />
       ))}
       {SNAPSHOTS[p.id] && <details style={{ marginTop: 16 }}>
         <summary className="muted" style={{ fontSize: '.88rem' }}>API down? Backup data for this project</summary>

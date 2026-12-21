@@ -29,7 +29,8 @@ const REF = {
   miss1600: { lo: -33.9, hi: 40.9 }, halvings: [[0, 3.38], [-25, -15.25], [-12.5, -5.94], [-6.25, -1.28]], push1600: -4.526,
   mission: { t1: 757.4, v1: 0.2187, n: 8, settleT: 2540.4, rest: [-484.54, 1499.74, -23.21] },
   arrive: { 3500: 0.658, 2000: 0.4292, 1800: 0.3505, 1700: 0.2956 }, rest1700: 49.0,
-  sens1600: { v: 0.745, pos: 0.957, spin: 8.38 }, sens3500: { v: 5.73 },
+  sens1600: { v: 0.745, pos: 0.957, spin: 8.38 }, sens3500: { v: 5.73 }, land1600z: -0.905,
+  dropNoLine: { t: 90.72, h: -0.0186 }, adaptive: { y: 0.76751, used: 0.26460, next: 0.25946 }, philaeSettle: 6000.9,
 };
 
 describe('n3p2 tasks: structure', () => {
@@ -50,6 +51,7 @@ describe('step 1 and 2: the comet and its weak gravity', () => {
     near(360 / (12.4 * 3600) * 1000, 8.06, 0.005); near(12.4 * 3600 / 1000, 44.6, 0.05); has(0, '**8.06°**');
     expect(height([-500, 1600, 0])).toBe(100); expect(height([1700, 0, 0])).toBe(-1000); expect(height(TARGET)).toBe(0);
     has(0, '**100.0**'); has(0, '**−1000.0**');
+    near(12.4 * 3600, 44640, 0); has(0, '**44,640 s**'); near(2700 - -2000, 4700, 0); has(0, '**4.7 km**'); has(0, '**100 m**');
   });
   it('hand numbers', () => {
     near(g, 2.447e-4, 5e-8); near(9.81 / g, 40090, 10); near(Math.sqrt(2 * GM / R), 0.899, 0.0005); near(Math.sqrt(2 * GM / R) * 3.6, 3.24, 0.005);
@@ -85,6 +87,14 @@ describe('step 4: the drop', () => {
   });
 });
 
+describe('step 4: the split cards', () => {
+  it('adaptive step on y\' = -y, and the first point under the ground', () => {
+    near(Math.exp(-REF.adaptive.used), REF.adaptive.y, 5e-6); has(3, '**[0.7675]**'); has(3, '**0.2646**'); has(3, '**0.259**');
+    expect(REF.dropNoLine.t).toBeGreaterThan(REF.drop1.t); has(3, '**90.7 s**'); has(3, '**−0.019**'); has(3, '**2 cm**');
+    near(1 / 0.04 * 0.03, 0.75, 1e-12);
+  });
+});
+
 describe('step 5: bouncing', () => {
   const bounce = (v: number[], n: number[], e: number) => { const vn = v.reduce((s, x, i) => s + x * n[i], 0); return v.map((x, i) => x - vn * n[i] - e * vn * n[i]); };
   it('the lesson example and the card check', () => {
@@ -101,6 +111,11 @@ describe('step 5: bouncing', () => {
     expect(REF.philae0.t).toBeGreaterThan(tUp); expect(REF.philae0.top).toBeGreaterThan(hUp); // gravity weakens with height
     near(dist(REF.philae45.land, TARGET), 883.5, 0.5); near(REF.philae45.t / 60, 43, 0.5);
     expect(height(REF.philae45.land)).toBeGreaterThan(-1); expect(dist(REF.philae45.land, LOBES[0][0])).toBeLessThan(1501);
+    const vin = 0.5 * Math.SQRT1_2, vOutN = 0.5 * vin; near(vOutN, 0.177, 0.0005); near(Math.hypot(vin, vOutN), 0.395, 0.0005);
+    has(4, '**0.177 m/s**'); has(4, '0.395 m/s'); expect(stepText(4)).not.toContain('leaves at 0.25 m/s along the normal');
+    near(REF.philaeSettle / 1000, 6, 0.05); has(4, '**6,000 s**');
+    // normal_at check: (400, 1200, 0) is on the big lobe, nearer it than the small one
+    near(dist([400, 1200, 0], [-500, 0, 0]), 1500, 1e-9); expect(dist([400, 1200, 0], [1700, 0, 0]) - 1000).toBeGreaterThan(0); has(4, '**[0.6, 0.8, 0]**');
     for (const s of ['**109 m**', '**2,604 s (43 min)**', '**884 m**', '**12**', '(883, 548, 196)', '**142 m**', '**2,356 s**']) has(4, s);
   });
 });
@@ -118,6 +133,11 @@ describe('step 6: the shooting method', () => {
     has(5, '**757 s**'); has(5, '**0.219 m/s**'); has(5, '**2,540 s**'); has(5, '**27.9 m**'); has(5, '7 more times'); expect(REF.mission.n - 1).toBe(7);
     expect(REF.arrive[1800]).toBeGreaterThan(0.3); expect(REF.arrive[1700]).toBeLessThan(0.3);
     near(REF.arrive[1700] / REF.mission.v1, Math.sqrt(200 / 100), 0.2); // roughly √height above the surface
+    // bisect on x² − 2 over [0, 2] with tol 0.01: 8 halvings, width 2/256
+    let lo = 0, hi = 2; const f = (x: number) => x * x - 2; let flo = f(lo);
+    while (hi - lo > 0.01) { const mid = (lo + hi) / 2, fm = f(mid); if (flo * fm <= 0) hi = mid; else { lo = mid; flo = fm; } }
+    expect((lo + hi) / 2).toBe(1.41796875); has(5, '**1.41796875**'); has(5, '**1.418**');
+    near(Math.abs(REF.miss1600.lo), 34, 0.2); has(5, '**34 m**'); has(5, '**41 m**');
     for (const s of ['0.658 m/s', '(0.429 m/s)', '(0.351 m/s)', '(0.296 m/s)', '**49.0 m**', '**200 m**']) has(5, s);
     expect(REF.rest1700).toBeLessThan(50);
   });
@@ -127,6 +147,6 @@ describe('step 7: sensitivity', () => {
   it('quoted numbers and the arc rule for spin', () => {
     near(500 * Math.PI / 180, 8.73, 0.005); near(REF.sens1600.spin, 8.73, 0.5);
     expect(REF.sens3500.v).toBeGreaterThan(REF.sens1600.v);
-    has(6, '**0.75 m per mm/s**'); has(6, '**5.7 m per mm/s**'); has(6, '**0.96 m per m**'); has(6, '**8.4 m per degree**'); has(6, '8.7 m');
+    has(6, '**0.75 m per mm/s**'); has(6, '**5.7 m per mm/s**'); has(6, '**0.96 m per m**'); has(6, '**8.4 m per degree**'); has(6, '8.7 m'); has(6, '**0.9 m**'); near(Math.abs(REF.land1600z), 0.9, 0.01);
   });
 });
