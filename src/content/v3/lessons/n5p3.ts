@@ -54,7 +54,7 @@ export const LESSONS: Lesson[][] = [
   // Step 2: prove the physics before you trust it
   [
     { title: 'Torque: a force that turns', subject: 'Physics', screens: [
-      recall('From Project 1, step 17', 'How strongly a force turns something is its **moment**: force × distance from the turning point, in newton-metres.'),
+      recall('From Project 1, Go further: crosswind', 'How strongly a force turns something is its **moment**: force × distance from the turning point, in newton-metres.'),
       word('The word', 'For joints and wheels the same thing is usually called **torque**. Only the **sideways** distance between the pin and the force\'s line counts. A force pointing straight at the pin does not turn anything.'),
       play('Gravity twists a leg', 'A segment hangs from a pin. Tilt it and watch the torque.', 'n5p3_torque'),
       board('Torque from gravity', ['the weight m g pulls straight down', 'the sideways distance is d × sin θ  (SOH)', 'torque = m g d sin θ', 'hanging straight down: sin 0° = 0, no torque']),
@@ -77,7 +77,7 @@ export const LESSONS: Lesson[][] = [
       turnN('With all the mass at the end, what is the period of a **2 m** pendulum, in seconds?', 2.837, 0.003, '2π √(2 ÷ 9.81) = 2π × 0.4515 = **2.837 s**. Four times the length, twice the period.'),
     ] },
     { title: 'Energy drift: the check that catches a bad step', subject: 'Physics', screens: [
-      recall('From Project 8, step 7', 'With no friction and no motors, total energy must stay fixed. Any change the solver makes is **drift**, reported as a fraction of the start. Leapfrog (Project 3, step 5) keeps it small for a long time.'),
+      recall('From Project 8, Go further: energy drift', 'With no friction and no motors, total energy must stay fixed. Any change the solver makes is **drift**, reported as a fraction of the start. Leapfrog (Project 3, step 4) keeps it small for a long time.'),
       word('A pendulum\'s energy', 'Turning has its own kinetic energy: **½ I ω²**, where **ω** (omega) is the turning speed in radians per second. Add the height energy, **m g h**. Their sum is what you track.'),
       play('Three ways to step', 'Same pendulum, 10,000 steps each.', 'n5p3_energy'),
       board('At dt = 0.001 s', ['plain Euler: +21%  (it adds energy every step)', 'kick then move: 0.01% at the end, 0.2% at worst', 'leapfrog: 0.0000003%', 'the target is under 0.1%: use leapfrog']),
@@ -97,7 +97,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Friction: how much sideways push the ground allows', subject: 'Physics', screens: [
       ev('Pushing a heavy box', 'Push a heavy box gently and it does not move: the floor pushes back just as hard. Push harder and at some point it gives. A heavier box needs a harder push.'),
       word('The words', '**Coulomb friction**: the sideways force the ground can give is at most **μ × N**, where N is the normal force. **μ** (mu) is the **friction coefficient**: about 0.6 to 0.8 for rubber on a dry floor.'),
-      recall('From Project 1, step 8', 'A slanted force splits into two parts with sin and cos. On a ramp, the weight splits into a part along the slope and a part into the slope.'),
+      recall('From Project 1, step 7', 'A slanted force splits into two parts with sin and cos. On a ramp, the weight splits into a part along the slope and a part into the slope.'),
       play('Tilt the ramp', 'Find the angle where the box starts to slide.', 'n5p3_ramp'),
       board('Where it slips', ['pull down the slope: m g sin θ', 'normal force: m g cos θ, so friction holds up to μ m g cos θ', 'slides when m g sin θ > μ m g cos θ', 'divide by m g cos θ:  tan θ > μ', 'slip angle = arctan μ.  μ = 0.8:  38.66°']),
       code('In code', '{{np.arctan}} gives radians; {{np.degrees}} turns them into degrees.', 'import numpy as np\nnp.degrees(np.arctan(1.0))   # 45.0'),
@@ -131,7 +131,7 @@ export const LESSONS: Lesson[][] = [
   // Step 5: write the controller and check its gradients
   [
     { title: 'A neuron: weigh, add, squash', subject: 'AI', screens: [
-      recall('From Project 1, step 12', 'Your autopilot was **C_L = w0 + w1 × error**: inputs times weights, plus a starting number. That was already one neuron, without the squash.'),
+      recall('From Project 1, Go further: controller as numbers', 'An autopilot can be **C_L = w0 + w1 × error**: inputs times weights, plus a starting number. That is already one neuron, without the squash.'),
       ev('Deciding about an umbrella', 'Dark clouds count a lot. The forecast counts a bit. Sunshine counts against. You weigh each clue, add them up, and decide.'),
       word('The words', 'A **neuron** multiplies each input by its own **weight**, adds them, and adds one more number, the **bias**. Call that sum **s**.'),
       word('The squash', 'Then it passes s through **tanh**, a curve that turns any number into one between −1 and +1. Big positive s gives nearly +1. This is the **activation**. It keeps motor commands in a safe range.'),
@@ -164,7 +164,7 @@ export const LESSONS: Lesson[][] = [
       word('The word', '**Backpropagation** is the chain rule done for every weight at once. Run the network forward and keep every value. Then go backwards, multiplying by each piece\'s slope as you pass it.'),
       svgPic('Forward, then backward', 'Each weight\'s gradient reuses the work done for the layer after it.', SVG_BACK),
       board('Two weights, x = 1, w1 = 0.5, w2 = 2, t = 1', ['forward:  h = tanh(0.5) = 0.4621,  y = 2 × 0.4621 = 0.9242', 'loss slope for y:  2 × (0.9242 − 1) = −0.1515', 'for w2:  −0.1515 × h = −0.0700', 'back into h:  −0.1515 × w2 = −0.3031', 'through tanh:  −0.3031 × 0.7864 = −0.2383,  for w1: × x = −0.2383']),
-      recall('From Project 3, step 4', 'The **central difference** [f(x+h) − f(x−h)] ÷ 2h estimates a slope. Too big an h gives truncation error, too small gives rounding error; plotted on log axes the total is a V.'),
+      recall('From Project 3, Go further: step size', 'The **central difference** [f(x+h) − f(x−h)] ÷ 2h estimates a slope. Too big an h gives truncation error, too small gives rounding error; plotted on log axes the total is a V.'),
       pic('The gradient check', 'The same V, for one weight in a network. Your exact gradient is the reference.', 'gradcheck'),
       word('Choosing h', 'Do not guess h. Run the check for h from 1e-1 down to 1e-12, plot the difference, and pick h at the bottom of the V (between 1e-7 and 1e-5 for typical networks; the picture above shows one). There the two must agree to **1e-6**. If they do not, your backpropagation has a bug.'),
       code('In code', 'A generic check of one slope, the same shape as your test.', 'def slope_check(f, w, exact, h=1e-6):\n    fd = (f(w + h) - f(w - h)) / (2 * h)\n    return abs(fd - exact)'),
@@ -174,7 +174,7 @@ export const LESSONS: Lesson[][] = [
   // Step 6: teach it by evolution first
   [
     { title: 'Evolution strategies: nudge everything, average the winners', subject: 'AI', screens: [
-      recall('From Project 1, step 15', 'An evolutionary algorithm: a **population** of controllers, score each with a **fitness**, keep the best, make copies with small random **mutations** drawn from a bell curve of width σ.'),
+      recall('From Project 1, Go further: learning', 'An evolutionary algorithm: a **population** of controllers, score each with a **fitness**, keep the best, make copies with small random **mutations** drawn from a bell curve of width σ.'),
       ev('Searching a foggy field', 'Twenty friends stand round you in the fog and each takes a random step. They shout their heights. You walk towards the ones who climbed most, the best a little more.'),
       word('The words', 'An **evolution strategy** keeps one **centre**: one full set of weights. Each generation it makes nudged copies (all 212 weights nudged at once), runs each, and moves the centre to a **weighted average** of the best ones.'),
       play('Watch the centre climb', 'A made-up map of two controller numbers.', 'n5p3_es'),
@@ -184,7 +184,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Kept copies, best first: **0.5** and **0.2**, with rank shares 2/3 and 1/3. What is the new centre?', 0.4, 0.001, '2/3 × 0.5 + 1/3 × 0.2 = 0.3333 + 0.0667 = **0.4**.'),
     ] },
     { title: 'Reward: you get what you pay for', subject: 'AI', screens: [
-      recall('From Project 1, step 12', 'The search chases the number, not what you meant. Forget to punish something bad and it will find controllers that do it.'),
+      recall('From Project 1, Go further: controller as numbers', 'The search chases the number, not what you meant. Forget to punish something bad and it will find controllers that do it.'),
       ev('Paying for weeds', 'Pay a child per weed pulled and you may find the flowers pulled too. They earned the money exactly as you said.'),
       word('The word', 'In learning control the fitness is usually called the **reward**. Pay for joint movement and the creature learns to **vibrate**. Pay for distance alone and it may learn to **dive forward** once and fall.'),
       board('An example reward', ['reward = metres forward − 5 if it fell − 0.01 × joules of motor energy', '4.0 m, did not fall, 120 J:', '4.0 − 0 − 1.2 = 2.8']),
@@ -204,7 +204,7 @@ export const LESSONS: Lesson[][] = [
       word('The words', '**Gradient descent**: move every weight a little against its slope, **w_new = w − η × slope**. The size of the step, **η** (eta), is the **learning rate**.'),
       board('By hand', ['L = (w − 3)², slope 2(w − 3), η = 0.1, start w = 0', 'slope −6:  w = 0 − 0.1 × (−6) = 0.6', 'slope −4.8:  w = 0.6 + 0.48 = 1.08', 'slope −3.84:  w = 1.464  ...creeping towards 3']),
       play('Too small, too big', 'Raise η until it zig-zags, then until it flies off.', 'n5p3_descent'),
-      word('Why it flies off', 'Each step multiplies the gap to the bottom by **(1 − 2η)** here. Above η = 1 that factor is bigger than 1 in size, so the gap grows: the same limit as the over-steering in Project 1, step 14.'),
+      word('Why it flies off', 'Each step multiplies the gap to the bottom by **(1 − 2η)** here. Above η = 1 that factor is bigger than 1 in size, so the gap grows: the same limit as the over-steering in Project 1, Go further: breaking gain.'),
       turnN('L = (w − 3)², start at **w = 1**, **η = 0.25**. What is w after one step?', 2, 0.001, 'Slope 2 × (1 − 3) = −4. w = 1 − 0.25 × (−4) = **2**.'),
     ] },
     { title: 'Gradients through the physics', subject: 'AI', screens: [
@@ -221,7 +221,7 @@ export const LESSONS: Lesson[][] = [
       turnN('What does {{w.grad}} print in that example?', 12, 0, 'The slope of w² × x for w is 2 × w × x = 2 × 3 × 2 = **12**.'),
     ] },
     { title: 'Comparing fairly: seeds, median and spread', subject: 'Statistics', screens: [
-      recall('From Project 1, step 16 and Project 4, step 9', 'A seed fixes the random numbers, so a run can be repeated. Give every method the same seeds, and never call two results different when they are closer than their spread.'),
+      recall('From Project 1, Go further: noisy world, and Project 4, Go further: spray planes', 'A seed fixes the random numbers, so a run can be repeated. Give every method the same seeds, and never call two results different when they are closer than their spread.'),
       ev('One great game', 'Judging a player on their best game of the season tells you about luck. Their typical game tells you about the player.'),
       word('The words', 'Train each method with several seeds. Report the **median**: the middle value when sorted. Report the **spread**: here, worst seed to best. Put both methods on the same x axis: simulated steps.'),
       play('Seeds side by side', 'Made-up curves. Change the number of seeds.', 'n5p3_seeds'),
@@ -231,7 +231,7 @@ export const LESSONS: Lesson[][] = [
   // Step 8: change the world and see what it really learned
   [
     { title: 'Learned to walk, or learned one floor?', subject: 'AI', screens: [
-      recall('From Project 1, step 18', 'Doing well on the training conditions but badly on new ones is **overfitting**. The honest score comes from **unseen** conditions.'),
+      recall('From Project 1, Go further: unseen runway', 'Doing well on the training conditions but badly on new ones is **overfitting**. The honest score comes from **unseen** conditions.'),
       ev('One tennis court', 'A player who has only ever played on one grass court may fall apart on clay. The ball bounces differently, and nothing they learned prepared them.'),
       word('The word', '**Generalisation** is doing well on conditions never seen in training. For your creature: slopes, steps, and slippery floors.'),
       board('What changes on a slope', ['a 16 kg creature on a 10° slope uphill', 'weight along the slope: 16 × 9.81 × sin 10° = 27.3 N', 'a steady pull backwards it never felt on flat ground']),
@@ -248,7 +248,7 @@ export const LESSONS: Lesson[][] = [
   // Step 9: write it up with its limits
   [
     { title: 'Limits, and the reality gap', subject: 'Science', screens: [
-      recall('From Project 1, step 19', 'Passing tests is **verification**: the code does your maths right. Whether the maths matches the real world is **validation**.'),
+      recall('From Project 1, step 10', 'Passing tests is **verification**: the code does your maths right. Whether the maths matches the real world is **validation**.'),
       ev('A flight simulator', 'Hours in a good simulator help a pilot, but the first real landing still feels different. The simulator left things out.'),
       word('The word', 'The difference between how a controller does in simulation and on a real robot is the **reality gap**. Your limits list names what you left out: rigid bodies, no muscles or tendons, point feet, no sensing delay.'),
       board('Sensing delay, in numbers', ['real sensors report late, say 40 ms', 'at 1 m/s, the creature moves 1 × 0.04 = 0.04 m before it knows', 'your simulated creature never has this problem']),

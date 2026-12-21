@@ -40,7 +40,7 @@ export const LESSONS: Lesson[][] = [
       word('The word', 'The time for one full turn is the **period**. When Rosetta arrived in 2014, 67P turned once every **12.4 hours**. After t hours it has turned **360° × t ÷ 12.4**.'),
       play('Turn the comet', 'Seen from above. The orange dot is a target on the small lobe.', 'n3p2_spin'),
       recall('From Project 1, step 2', 'Make the comet one parent {{Entity}} and every element and the target its **children**. Turn the parent and everything turns with it.'),
-      recall('From Project 3, step 11', 'Real time is too slow to watch, so play it faster: a **time-lapse**. At 1,000 times faster, one real hour passes in 3.6 seconds.'),
+      recall('From Project 3, step 9', 'Real time is too slow to watch, so play it faster: a **time-lapse**. At 1,000 times faster, one real hour passes in 3.6 seconds.'),
       board('How fast to turn it on screen', ['one turn: 12.4 h × 3,600 = 44,640 s', '1,000 times faster: 44,640 ÷ 1,000 = 44.64 s', 'degrees per screen second: 360 ÷ 44.64 = 8.06']),
       code('In code', 'A generic fan turning at 90 degrees every second, whatever the frame rate.', 'def update():\n    fan.rotation_y += 90 * time.dt'),
       turnN('With a period of **12.4 hours**, how many degrees does 67P turn in **one hour**?', 29.03, 0.05, '360 ÷ 12.4 = **29.03°** per hour.'),
@@ -49,7 +49,7 @@ export const LESSONS: Lesson[][] = [
   // Step 2: work out how weak the gravity actually is
   [
     { title: 'How strong is the comet\'s pull?', subject: 'Physics', screens: [
-      recall('From Project 3, step 5', 'Gravity\'s pull is **μ ÷ r²**, with μ = 3.986 × 10¹⁴ m³/s² for Earth. That μ was really two numbers multiplied together.'),
+      recall('From Project 3, step 4', 'Gravity\'s pull is **μ ÷ r²**, with μ = 3.986 × 10¹⁴ m³/s² for Earth. That μ was really two numbers multiplied together.'),
       word('G, the gravity constant', '**μ = G × M**. **G = 6.674 × 10⁻¹¹** is the same everywhere in the universe. Multiply it by any body\'s mass M and you get that body\'s μ, usually written **GM**.'),
       board('Multiplying powers of ten', ['10⁻¹¹ means divide by 1 with 11 zeros after it', 'in Python: 6.674e-11 and 9.982e12', 'multiply the front numbers: 6.674 × 9.982 = 66.62', 'add the powers: −11 + 12 = 1', 'GM = 66.62 × 10¹ = 666.2 m³/s²']),
       board('The pull at the surface', ['g = GM ÷ R²', 'R = 1,650 m, so R² = 2,722,500', 'g = 666.2 ÷ 2,722,500', 'g = 0.0002447 = 2.447 × 10⁻⁴ m/s²']),
@@ -78,7 +78,7 @@ export const LESSONS: Lesson[][] = [
   [
     { title: 'Adding up many small pulls', subject: 'Physics', screens: [
       ev('Many ropes on one ring', 'Ten people pull a metal ring with ropes, each in a different direction. The ring moves one way only: the way all the pulls add up to.'),
-      recall('From Project 3, step 5', 'Gravity as an arrow: **a = −μ r ÷ |r|³**, pointing from the object towards the centre. |r| is the length of r.'),
+      recall('From Project 3, step 4', 'Gravity as an arrow: **a = −μ r ÷ |r|³**, pointing from the object towards the centre. |r| is the length of r.'),
       word('The pull of one element', 'The lander is at **p**, element i at **rᵢ**. The arrow from the lander to the element is **rᵢ − p**. Its pull is **G m (rᵢ − p) ÷ |rᵢ − p|³**: the same formula, pointing at the element.'),
       board('Two elements, worked', ['made-up units: G m = 100 for each, lander at (0, 0)', 'A at (10, 0): 100 × (10, 0) ÷ 10³ = (1, 0)', 'B at (0, 5): 100 × (0, 5) ÷ 5³ = (0, 4)', 'total pull = (1, 0) + (0, 4) = (1, 4)', 'size = √(1² + 4²) = √17 = 4.12']),
       play('Two lobes, one pull', 'Move the lander. Each arrow is the summed pull of one lobe\'s elements; orange is the total.', 'n3p2_sumpull'),
@@ -118,7 +118,7 @@ export const LESSONS: Lesson[][] = [
       turnN('How long does a drop from **10 m** take on 67P, in seconds?', 285.9, 1.5, '√(2 × 10 ÷ 0.0002447) = √81,733 = **286 s**: nearly five minutes.'),
     ] },
     { title: 'The solver you already have', subject: 'Programming', screens: [
-      recall('From Project 8, steps 3 to 5', 'Your solver takes {{f(t, y)}}, which returns how fast every number in the state y is changing, and steps it forward. The adaptive version picks its own step size.'),
+      recall('From Project 8, steps 3 and 4', 'Your solver takes {{f(t, y)}}, which returns how fast every number in the state y is changing, and steps it forward. An adaptive version picks its own step size (Project 8, Go further: adaptive step); you build one in this step.'),
       svgPic('The lander\'s state', 'Six numbers. Position changes at the velocity; velocity changes at the acceleration.', SVG_STATE),
       code('In code', 'A generic example: a ball on a spring. The state is position and velocity; f returns their rates.', 'def f(t, y):\n    x, v = y\n    return np.array([v, -4.0 * x])'),
       word('Why adaptive helps here', 'The lander spends hours drifting slowly far from the surface, then the last metres matter. Big steps far out, small steps near the ground. Cap the biggest step near the surface, or the lander can jump straight through it.'),
@@ -163,7 +163,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Working backwards: aim, miss, adjust', subject: 'Maths', screens: [
       ev('Paper into a bin', 'Your first throw lands short. The second lands long. You do not throw at random next: you aim between the two.'),
       recall('From Project 3, step 2', '**Bisection**: if f is negative at one end of a gap and positive at the other, a root is inside. Try the middle, keep the half where the sign still changes, repeat.'),
-      word('The shooting method', 'Pick a release, fly it forward with your simulation, measure how far it misses, adjust, fly again. You met it in Project 8, step 10. Here the thing you adjust is the sideways push, and the miss is **landing − target**.'),
+      word('The shooting method', 'Pick a release, fly it forward with your simulation, measure how far it misses, adjust, fly again. If you did Project 8\'s Go further: launch window, you have met it already. Here the thing you adjust is the sideways push, and the miss is **landing − target**.'),
       board('Two starting throws', ['sideways push 0 mm/s: lands 658 m short   (miss −658)', 'sideways push 200 mm/s: lands 625 m long   (miss +625)', 'the signs differ, so the right push is in between']),
       play('Halving the bracket', 'Add halvings one at a time.', 'n3p2_shoot'),
       board('The first halvings, in mm/s', ['[0, 200]: middle 100 lands 61 m short  →  [100, 200]', '[100, 200]: middle 150 lands 265 m long  →  [100, 150]', '[100, 150]: middle 125 lands 99 m long  →  [100, 125]', '[100, 125]: middle 112.5 lands 18 m long  →  ?']),
@@ -186,7 +186,7 @@ export const LESSONS: Lesson[][] = [
   [
     { title: 'Sensitivity: how far does a small error move you?', subject: 'Maths', screens: [
       ev('A long putt', 'In golf, a tiny wobble of the club on a long putt misses the hole by a metre. The same wobble on a short putt still goes in. The longer the trip, the more a small error grows.'),
-      recall('From Project 3, step 4', 'A **slope from two points**: the central difference (f(x + h) − f(x − h)) ÷ 2h estimates how fast f changes.'),
+      recall('From Project 3, step 7', 'A **slope from two points**: the central difference (f(x + h) − f(x − h)) ÷ 2h estimates how fast f changes.'),
       word('The word', '**Sensitivity** is how much the answer moves for each unit you change one input. Here: metres of landing error per mm/s of push error.'),
       board('Measured in the picture', ['the push that hits: 109.6 mm/s, lands at 300 m', '+1 mm/s: lands at 306.4 m', '−1 mm/s: lands at 293.6 m', '(306.4 − 293.6) ÷ 2 = 6.4 m per mm/s']),
       play('Spread the landings', 'Change the push error, then raise the release point.', 'n3p2_sens'),
@@ -210,7 +210,7 @@ export const LESSONS: Lesson[][] = [
   // Step 8: write it up
   [
     { title: 'What you checked, and what you did not', subject: 'Science', screens: [
-      recall('From Project 1, step 19', 'A report has a question, the model and its assumptions, **verification** (does the code do the maths right?), **validation** (is the maths a fair picture of reality?), results with uncertainty, and limits.'),
+      recall('From Project 1, step 10', 'A report has a question, the model and its assumptions, **verification** (does the code do the maths right?), **validation** (is the maths a fair picture of reality?), results with uncertainty, and limits.'),
       word('Your verification', 'Hand numbers matching the code (g, escape speed, drop time), the shape pulling like a dot at ten radii, bounce height = e² × drop, and the shooting answer confirmed by a fresh forward run.'),
       word('Philae is not a validation', 'You did not use Philae\'s exact shape, release or surface. Its bounce shows the **same kind** of outcome your model predicts: a qualitative reference. Say that plainly.'),
       turnR('Your bounce height matches e² × the drop height. Is that verification or validation?', '**Verification**: it shows the code does the maths you intended. It says nothing about whether a real comet surface bounces like that.'),

@@ -355,7 +355,7 @@ export const COMET_GUIDE: Guide = {
       'Drop something and wait',
       'The slowest exciting thing in this curriculum. A one-metre drop takes a minute and a half.',
       [
-        'Open **src/lander.py**. Propagate the lander with your Stage 3 adaptive solver, using the shape gravity.',
+        'Open **src/lander.py**. Propagate the lander with an adaptive RK4 step (step doubling, written in this step), using the shape gravity.',
         'Detect touchdown against the surface and record the arrival speed.',
         'Drop it from 1 m and from 10 m, and compare the times and speeds against your hand calculations.',
       ],

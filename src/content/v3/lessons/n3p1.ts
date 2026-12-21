@@ -19,7 +19,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Toy units, and how fast each planet goes', subject: 'Physics', screens: [
       ev('Why not real numbers', 'Jupiter is about 778,000,000,000 m from the Sun, and the gravity constant G is about 0.0000000000667. Multiply numbers like that and a slip of one power of ten hides in the noise.'),
       word('Toy units', 'Pick units that make the big numbers 1. **Distance**: Earth\'s distance from the Sun is 1, called one astronomical unit, **AU**. **Mass**: the Sun is 1. Time is then chosen so that **G = 1** as well. Every number in the project becomes small and readable.'),
-      recall('From Project 3, step 5', 'An object going round a circle at the right speed never falls in. That circular speed is **v = √(μ ÷ r)**. In toy units μ = G × M = 1, so **v = 1 ÷ √r**.'),
+      recall('From Project 3, step 4', 'An object going round a circle at the right speed never falls in. That circular speed is **v = √(μ ÷ r)**. In toy units μ = G × M = 1, so **v = 1 ÷ √r**.'),
       board('Speed and lap time', ['v = 1 ÷ √r', 'Earth, r = 1:  v = 1', 'Jupiter, r = 5.203:  v = 0.438', 'lap time = distance ÷ speed = 2πr ÷ v = 2π × r^1.5', 'Earth: 2π = 6.28 toy time units = one year']),
       play('All going round', 'Distances are to scale. Count how many Earth laps make one Jupiter lap.', 'n3p1_solarsys'),
       word('The numbers you need', 'Distances in AU: **Earth 1**, **Jupiter 5.203**, **Saturn 9.537**, **Uranus 19.19**, **Neptune 30.07**. A lap takes **r^1.5** Earth years. Each toy time unit, the angle grows by v ÷ r radians.'),
@@ -38,7 +38,7 @@ export const LESSONS: Lesson[][] = [
       turnN('For **dy/dt = −y**, what is the slope where **y = 0.4**?', -0.4, 0.001, 'The slope is −y = **−0.4**.'),
     ] },
     { title: 'One Euler step, by hand', subject: 'Maths', screens: [
-      recall('From Project 1, step 10', 'A fixed step dt moves the state forward a little at a time, pretending the rate of change stays the same during the step. The mistake each step makes is the **truncation error**. Halving dt about halves it: **first order**.'),
+      recall('From Project 1, Go further: step size', 'A fixed step dt moves the state forward a little at a time, pretending the rate of change stays the same during the step. The mistake each step makes is the **truncation error**. Halving dt about halves it: **first order**.'),
       word('The word', 'That method has a name, **Euler\'s method**: new y = old y + dt × the slope at the start, or **y + dt × f(t, y)**.'),
       play('One step', 'Method 1 is Euler. Shrink dt and watch the gap at the end of the step.', 'n3p1_onestep', { m: 1, dt: 1 }),
       board('Your paper calculation', ['start: t = 0, y = 1, dt = 0.1', 'slope f = −y = −1', 'y = 1 + 0.1 × (−1) = 0.9', 'exact: e^(−0.1) = 0.904837', 'error = 0.904837 − 0.9 = 0.004837']),
@@ -88,16 +88,16 @@ export const LESSONS: Lesson[][] = [
       turnN('dy/dt = −y from y = 1, but dt = **0.2**. k₁ = −1 and k₂ = −0.9. What is **k₃**?', -0.91, 0.0001, 'k₃ is the slope at y = 1 + 0.1 × k₂ = 1 − 0.09 = 0.91, so k₃ = **−0.91**.'),
     ] },
     { title: 'Order: how fast the error shrinks', subject: 'Maths', screens: [
-      recall('From Project 1, step 10', 'With Euler, halving dt about halves the error. That is what **first order** meant.'),
+      recall('From Project 1, Go further: step size', 'With Euler, halving dt about halves the error. That is what **first order** means.'),
       word('The word', 'A method has **order p** if its error is about **C × dtᵖ**, for some fixed number C. Euler has p = 1, midpoint p = 2, RK4 p = 4. The bigger p is, the faster the error falls as dt shrinks.'),
       board('Halve the step', ['the error is multiplied by (½)ᵖ', 'p = 1:  × ½', 'p = 2:  × ¼', 'p = 4:  × 1/16', 'measured from dt = 0.1 to 0.05: Euler ÷ 2.04, midpoint ÷ 4.16, RK4 ÷ 16.7']),
       turnN('RK4\'s step is made **10 times** smaller. By how many times does its error shrink?', 10000, 0, '10⁴ = **10,000** times.'),
     ] },
     { title: 'Measuring the order on a log-log plot', subject: 'Maths', screens: [
-      recall('From Project 3, step 8', 'If y = c × xᵖ, then on log-log axes it is a straight line whose **slope is p**. {{np.polyfit(np.log(x), np.log(y), 1)[0]}} fits that slope.'),
+      recall('From Project 3, Go further: timing study', 'If y = c × xᵖ, then on log-log axes it is a straight line whose **slope is p**. {{np.polyfit(np.log(x), np.log(y), 1)[0]}} fits that slope.'),
       play('Your test, drawn', 'Switch between ordinary and log-log axes. On log axes each method is a straight line.', 'n3p1_orders', { log: 0 }),
       board('Why the test asks for 1, 2 and 4', ['error = C × dtᵖ', 'log(error) = p × log(dt) + log(C)', 'measured slopes: Euler 1.02, midpoint 2.03, RK4 4.03', 'the test allows 0.05 either side of 1, 2 and 4']),
-      recall('From Project 3, step 4', 'A computer number holds about 16 significant digits. Below an error of about 1e-13, rounding in each step stops the error shrinking, and the line goes flat.'),
+      recall('From Project 3, Go further: step size', 'A computer number holds about 16 significant digits. Below an error of about 1e-13, rounding in each step stops the error shrinking, and the line goes flat.'),
       word('Why the test stops at dt = 0.0125', 'RK4\'s error at dt = 0.0125 is already 7.6e-11. Go much smaller and you reach the rounding floor, so the slope you fit would be wrong. Keep the steps large enough to stay above it.'),
       turnN('Midpoint\'s error is **6.6e-4** at dt = 0.1 and **1.6e-4** at dt = 0.05. What slope does that give? (slope = log(error ratio) ÷ log(dt ratio).)', 2.04, 0.05, 'log(6.6 ÷ 1.6) ÷ log 2 = log 4.125 ÷ log 2 = **2.04**: second order.'),
     ] },
@@ -133,14 +133,14 @@ export const LESSONS: Lesson[][] = [
   // Step 6: build gravity and test the orbit
   [
     { title: 'Gravity: a quarter as strong at twice the distance', subject: 'Physics', screens: [
-      recall('From Project 3, step 5', 'Gravity pulls towards the centre with strength **μ ÷ r²**, where μ = G × M.'),
+      recall('From Project 3, step 4', 'Gravity pulls towards the centre with strength **μ ÷ r²**, where μ = G × M.'),
       word('Newton\'s law of gravitation', 'Every mass pulls on every other mass. The pull per kilogram from a body of mass M at distance d is **G × M ÷ d²**. **G** is the same number everywhere in the universe. In toy units G = 1.'),
       play('Twice as far', 'Slide the distance from 1 to 2, then to 3.', 'n3p1_invsq'),
       board('Inverse square', ['d = 1:  1 ÷ 1 = 1', 'd = 2:  1 ÷ 4 = 0.25', 'd = 3:  1 ÷ 9 = 0.111', 'd = 5.2:  1 ÷ 27.04 = 0.037']),
       turnN('In toy units, how strong is the Sun\'s pull at Saturn\'s distance, **9.537**? (Four decimal places.)', 0.011, 0.0001, '1 ÷ 9.537² = 1 ÷ 90.95 = **0.0110**.'),
     ] },
     { title: 'Adding up the pulls of many bodies', subject: 'Maths', screens: [
-      recall('From Project 3, step 5', 'As an arrow, gravity is **a = −μ × r ÷ |r|³**. The cube is the square from the law, times one more |r| that turns r into a unit vector.'),
+      recall('From Project 3, step 4', 'As an arrow, gravity is **a = −μ × r ÷ |r|³**. The cube is the square from the law, times one more |r| that turns r into a unit vector.'),
       word('A body that is not at the origin', 'Point the arrow from the probe to the body: **r_body − r**. Its length d is the distance. The pull is **G × m × (r_body − r) ÷ d³**. With several bodies, work out each arrow and add them.'),
       board('A worked example', ['Sun at (0, 0), mass 1. Probe at (3, 4).', 'r_body − r = (−3, −4),  d = 5,  d³ = 125', 'a = (−3, −4) ÷ 125 = (−0.024, −0.032)', 'its length is 0.04 = 1 ÷ 5²  ✓']),
       code('Adding up', 'A generic example: adding several arrows in a loop.', 'total = np.zeros(2)\nfor a in [np.array([1.0, 0.0]), np.array([0.0, 2.0])]:\n    total = total + a\nprint(total)   # [1. 2.]'),
@@ -158,7 +158,7 @@ export const LESSONS: Lesson[][] = [
   [
     { title: 'The energy of an orbit', subject: 'Physics', screens: [
       ev('A ball thrown up', 'Throw a ball up. It slows as it rises and speeds up as it falls. Speed is traded for height and back again, and nothing is lost.'),
-      recall('From Project 1, step 11', 'The energy of motion is **½ m v²**, the **kinetic energy**.'),
+      recall('From Project 1, step 8', 'The energy of motion is **½ m v²**, the **kinetic energy**.'),
       word('Potential energy', 'Energy stored by position is **potential energy**. Around the Sun, per kilogram, it is **−G M ÷ r**. It is negative because you would have to add energy to pull the probe free. In toy units the total per kilogram is **E = ½ v² − 1 ÷ r**.'),
       play('Watch them trade', 'Kinetic and potential swap back and forth; the total does not move.', 'n3p1_energy'),
       board('A circle at r = 5', ['v² = 0.2', 'kinetic: ½ × 0.2 = 0.1', 'potential: −1 ÷ 5 = −0.2', 'total E = 0.1 − 0.2 = −0.1']),
@@ -177,7 +177,7 @@ export const LESSONS: Lesson[][] = [
       turnN('E₀ = **−0.875** and after 100 orbits E = **−0.866**. What is the drift, in percent?', 1.03, 0.02, '(−0.866 + 0.875) ÷ 0.875 = 0.0103 = **1.03%**.'),
     ] },
     { title: 'Leapfrog over many orbits', subject: 'Maths', screens: [
-      recall('From Project 3, step 5', '**Leapfrog**: a half kick (half the velocity change), a drift (move with that velocity), then another half kick using the new position. It kept the station\'s circle round where plain Euler spiralled out.'),
+      recall('From Project 3, step 4', '**Leapfrog**: a half kick (half the velocity change), a drift (move with that velocity), then another half kick using the new position. It kept the station\'s circle round where plain Euler spiralled out.'),
       play('Hundreds of orbits', 'Two solvers at the same step, named in the legend. Log scales on both axes.', 'orbitdrift'),
       word('The trade-off', 'Per step, RK4 is far more accurate. But its energy error grows slowly, orbit after orbit. Leapfrog\'s error is bigger but swings up and down without growing. For runs of thousands of orbits that is often the better deal. Project 15 explains why it works.'),
       board('One leapfrog step on a spring, a = −x', ['x = 1, v = 0, dt = 0.1', 'half kick: v = 0 + 0.05 × (−1) = −0.05', 'drift: x = 1 + 0.1 × (−0.05) = 0.995', 'half kick: v = −0.05 + 0.05 × (−0.995) = −0.09975']),
@@ -194,7 +194,7 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'The turn-angle formula', subject: 'Maths', screens: [
       board('The formula', ['sin(δ/2) = 1 ÷ (1 + r_p × v² ÷ (G m))', 'small r_p or small v: the bottom is near 1, δ near 180°', 'large r_p or large v: the bottom is big, δ small']),
-      recall('From Project 1, step 17', 'If you know the sin of an angle, **sin⁻¹** (arcsine) gives the angle back. In Python: {{math.degrees(math.asin(x))}}.'),
+      recall('From Project 1, Go further: crosswind', 'If you know the sin of an angle, **sin⁻¹** (arcsine) gives the angle back. In Python: {{math.degrees(math.asin(x))}}.'),
       board('Case 1: v = 0.4, r_p = 0.121, m = 0.05', ['r_p × v² ÷ m = 0.121 × 0.16 ÷ 0.05 = 0.3872', 'sin(δ/2) = 1 ÷ 1.3872 = 0.7209', 'δ/2 = sin⁻¹ 0.7209 = 46.13°', 'δ = 92.3°']),
       word('Switch the Sun off', 'The formula knows only the probe and the planet. To compare your simulation with it, leave the Sun out. With the Sun in, two bodies bend the path and you are no longer testing what the formula describes.'),
       turnN('Case 3: **v = 0.6**, **r_p = 0.382**, m = 0.05. What is δ, in degrees?', 30.9, 0.1, '0.382 × 0.36 ÷ 0.05 = 2.7504. 1 ÷ 3.7504 = 0.2666. sin⁻¹ 0.2666 = 15.46°. δ = **30.9°**.'),
@@ -203,7 +203,7 @@ export const LESSONS: Lesson[][] = [
   // Step 9: build the flyby and check the speed gain
   [
     { title: 'Changing reference frame', subject: 'Physics', screens: [
-      recall('From Project 3, step 9', 'Velocity seen from B = your velocity − B\'s velocity. Seen from a lorry at 100 km/h, your car at 110 km/h creeps forward at 10 km/h.'),
+      recall('From Project 3, step 7', 'Velocity seen from B = your velocity − B\'s velocity. Seen from a lorry at 100 km/h, your car at 110 km/h creeps forward at 10 km/h.'),
       ev('A ball off a moving lorry', 'Throw a tennis ball at 10 m/s against the front of a lorry driving towards you at 20 m/s. It comes back much faster than you threw it.'),
       board('The lorry, frame by frame', ['lorry\'s frame: the ball arrives at 10 + 20 = 30 m/s', 'it bounces: leaves at 30 m/s, same speed, turned round', 'your frame: add the lorry\'s 20 m/s back on', 'the ball leaves at 30 + 20 = 50 m/s', 'gain: 50 − 10 = 40 m/s, twice the lorry\'s speed']),
       word('The words', 'A **reference frame** is the point of view you measure from. To go from the planet\'s frame to the Sun\'s, **add the planet\'s velocity**. To go back, subtract it.'),
@@ -232,7 +232,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Launch speed **1.2** falls short of distance 5.2; **1.4** goes past it. What speed does bisection try next?', 1.3, 0, '(1.2 + 1.4) ÷ 2 = **1.3**.'),
     ] },
     { title: 'A map of every launch', subject: 'Science', screens: [
-      recall('From Project 2, step 6', 'A **grid search** tries every combination on a grid and keeps the best.'),
+      recall('From Project 2, Go further: power budget', 'A **grid search** tries every combination on a grid and keeps the best.'),
       play('The map', 'Every square is one launch. The purple ones hit the target.', 'n3p1_window'),
       word('The word', 'The purple band is a **launch window**: the narrow set of launches that work. Miss it by a little and you miss the target by a lot. Real missions also have windows in time, because the planets must be in the right places.'),
       turnR('Why is the band narrow and curved, not a big blob?', 'Speed and tilt trade off: a little more tilt needs a little more speed to arrive at the same place. Only a thin line of pairs arrives at the target, and the tolerance gives that line a small width.'),
@@ -289,7 +289,7 @@ export const LESSONS: Lesson[][] = [
   // Step 13: write it up
   [
     { title: 'The central table', subject: 'Science', screens: [
-      recall('From Project 1, step 19', 'A report has six parts: question, model and assumptions, verification, validation, results with uncertainty, and limits.'),
+      recall('From Project 1, step 10', 'A report has six parts: question, model and assumptions, verification, validation, results with uncertainty, and limits.'),
       board('Your verification table', ['method     order wanted   slope measured', 'Euler      1              1.02', 'midpoint   2              2.03', 'RK4        4              4.03', 'then: energy and L drift after 100 orbits for each solver']),
       word('Toy units back to real ones', 'One toy distance unit is 1 AU, 149.6 million km. One toy speed unit is Earth\'s orbital speed, **29.78 km/s**. One toy time unit is a year ÷ 2π, **58.1 days**. Give the reader real numbers as well.'),
       turnN('Your flybys gain **0.3** toy speed units. How much is that in km/s?', 8.93, 0.02, '0.3 × 29.78 = **8.93 km/s**.'),

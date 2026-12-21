@@ -69,7 +69,7 @@ export const LESSONS: Lesson[][] = [
   // Step 2: write the divergence check first
   [
     { title: 'A velocity field', subject: 'Physics', screens: [
-      recall(`From ${P4}, step 6`, 'A **vector field** gives an arrow at every place, like wind on a weather map. Each arrow has parts, here **u** (along x) and **v** (along y).'),
+      recall(`From ${P4}, step 5`, 'A **vector field** gives an arrow at every place, like wind on a weather map. Each arrow has parts, here **u** (along x) and **v** (along y).'),
       play('Air in a room', 'Four patterns. Move the probe and read u, v and the speed.', 'n4p3_field'),
       word('The words', 'The air\'s velocity at every point is the **velocity field**. Your solver stores it on a grid: one u and one v (and in 3D a **w**, up) for every cell.'),
       recall(`From ${P1}, step 4`, 'Speed from the parts is Pythagoras: **speed = √(u² + v²)**.'),
@@ -79,7 +79,7 @@ export const LESSONS: Lesson[][] = [
       ev('A corridor of people', 'People walk through a corridor. If more walk in at one end than walk out at the other, the corridor gets more and more crowded. If the numbers match, it stays the same.'),
       play('One cell', 'Set the speed through each face. When as much leaves as arrives, the cell balances.', 'n4p3_divcell'),
       word('The word', '**Divergence** is how much more flows **out** of a cell than **in**, per second. Positive: the cell is emptying. Negative: air is piling up. In a grid cell of size dx: **(u_right − u_left + v_top − v_bottom) ÷ dx**.'),
-      recall(`From ${P3}, step 4`, 'A slope from two points: the change divided by the gap. Divergence is two of these added: how u changes across x, plus how v changes across y.'),
+      recall(`From ${P3}, step 7`, 'A slope from two points: the change divided by the gap. Divergence is two of these added: how u changes across x, plus how v changes across y.'),
       word('Incompressible', 'At room speeds, air cannot be squeezed into less space, nor stretched. So no cell can fill up or empty: the divergence must be **zero everywhere**. A flow like that is **incompressible**.'),
       board('Worked example, dx = 0.1 m', ['u_left = 0.2,  u_right = 0.5  →  0.3 more leaves sideways', 'v_bottom = 0.1,  v_top = 0.1  →  balanced up-down', 'divergence = (0.3 + 0) ÷ 0.1 = 3 per second', 'not zero: this cell is emptying, so this field is wrong']),
       word('Your test', 'After your solver\'s clean-up step (step 3), every cell\'s divergence must be below **1e-6**, which means 0.000001. Exactly zero is impossible with rounded decimals; 1e-6 is "zero for all practical purposes".'),
@@ -105,7 +105,7 @@ export const LESSONS: Lesson[][] = [
   // Step 3: write Stable Fluids in 2D first
   [
     { title: 'Advection: looking back along the flow', subject: 'Physics', screens: [
-      recall(`From ${P4}, step 6`, 'Being carried along by a flow is **advection**. There you moved each locust forward with the wind.'),
+      recall(`From ${P4}, step 5`, 'Being carried along by a flow is **advection**. There you moved each locust forward with the wind.'),
       ev('Where did this water come from?', 'Stand on a bridge over a river. The water under you now was, two seconds ago, a little upstream. To know what is under you now, look back upstream.'),
       word('Semi-Lagrangian', 'On a grid you do not push values forward. For each cell, trace **backwards**: the air here now was at **x − u × dt** one step ago. Read the old value there. This is **semi-Lagrangian advection**.'),
       recall(`From ${P2}, step 1`, 'The traced point is usually between grid points, so read it by **interpolation**: in 1D a straight-line blend, in 2D bilinear: across, then up.'),
@@ -165,7 +165,7 @@ export const LESSONS: Lesson[][] = [
       word('A benchmark', 'This **lid-driven cavity** has no formula answer, but Ghia, Ghia and Shin (1982) solved it very carefully on a fine grid and published tables. Every CFD code in the world is compared against them. That is a **benchmark**.'),
       play('The published numbers', 'Gold dots: their u down the centre line at Re = 100. Switch the band.', 'n4p3_cavity'),
       word('5% of what?', 'Near the middle the true u crosses zero. 5% of 0.00332 is a band nobody can hit. Measure errors as a share of the **lid speed**, and say so in your README, with the table number and the Re.'),
-      recall(`From ${P1}, step 19`, 'Comparing with a trusted answer from outside your own code is **validation**. Your divergence test was **verification**.'),
+      recall(`From ${P1}, step 10`, 'Comparing with a trusted answer from outside your own code is **validation**. Your divergence test was **verification**.'),
       turnN('The benchmark gives **−0.2109** at height 0.4531. Your solver gives **−0.2000**. What is the error as a % of the lid speed (1)?', 1.09, 0.01, '|−0.2000 − (−0.2109)| ÷ 1 = 0.0109 = **1.09%**: a pass. As a share of 0.2109 it would be 5.2%, a fail.'),
     ] },
   ],
@@ -189,7 +189,7 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'From 2D to 3D', subject: 'Programming', screens: [
       word('What changes', 'One more index, k, and one more velocity part, **w**, on the top and bottom faces. Divergence gains a third pair: **+ (w_top − w_bottom)**. In Jacobi each cell has **6** neighbours, so you divide by 6. Nothing else in the method changes.'),
-      recall(`From ${P3}, step 8`, 'Cost grows with size. Halve the cell size in 3D and you get 2 × 2 × 2 = 8 times the cells, and Jacobi needs more sweeps on top.'),
+      recall(`From ${P3}, Go further: timing study`, 'Cost grows with size. Halve the cell size in 3D and you get 2 × 2 × 2 = 8 times the cells, and Jacobi needs more sweeps on top.'),
       board('Cells in your room', ['8 m × 6 m × 3 m at 0.1 m cells', '80 × 60 × 30 = 144,000 cells', 'at 0.05 m cells: 160 × 120 × 60 = 1,152,000', 'eight times the work for each sweep']),
       word('Check the balance', 'At steady state, add up the flow through every inlet face and every outlet face. They must match. Report both numbers in m³/s.'),
       turnN('How many cells does the room have at **0.2 m** cells?', 18000, 0, '40 × 30 × 15 = **18,000** cells. A good size to get it working before going finer.'),
@@ -214,7 +214,7 @@ export const LESSONS: Lesson[][] = [
       turnN('A cough adds **0.002** units into one cell of **0.1 m** sides (0.001 m³). How much does that cell\'s concentration rise, in units per m³?', 2, 0.001, '0.002 ÷ 0.001 = **2** units per m³.'),
     ] },
     { title: 'Conservation: none may vanish', subject: 'Maths', screens: [
-      recall(`From ${P10}, step 5`, 'A quantity that is only moved, never made or destroyed, is **conserved**: what leaves one place must arrive somewhere else.'),
+      recall(`From ${P10}, step 4`, 'A quantity that is only moved, never made or destroyed, is **conserved**: what leaves one place must arrive somewhere else.'),
       word('Your test', 'Close the window and door. Release a known amount. Total in the room = **sum of c × cell volume** over all cells. It must equal what was released, to a relative error of **1e-6**.'),
       board('Relative error', ['released: 2 units/s for 30 s = 60 units', 'total in the room: 59.99997', 'error: 0.00003 ÷ 60 = 0.0000005 = 5e-7', 'below 1e-6: pass']),
       word('Where it leaks', 'Semi-Lagrangian advection reads blended values, so it is not exactly conservative. Most loss comes from traces that leave the room and get clamped at a wall. If the test fails, print the total after every step and find the step where it first drops.'),
@@ -225,7 +225,7 @@ export const LESSONS: Lesson[][] = [
   [
     { title: 'Dose: what you breathe adds up', subject: 'Physics', screens: [
       ev('A smoky room', 'Sit in a smoky room for five minutes and you smell of it a little. Sit there all evening and your clothes reek. Closer to the smoke, or longer, means more taken in.'),
-      recall(`From ${P1}, step 13`, 'An **integral** is the area built up under a curve, slice by slice: **I = I + value × dt** each step.'),
+      recall(`From ${P1}, step 9`, 'An **integral** is the area built up under a curve, slice by slice: **I = I + value × dt** each step.'),
       word('The word', 'Your **dose** is breathing rate × the area under the concentration curve at your seat: **dose = p × Σ c × dt**. **p** is how much air you breathe per hour, about 0.5 m³/h sitting.'),
       play('The area grows', 'One infectious person, well-mixed room. Change ventilation and time.', 'n4p3_dose'),
       board('A steady example', ['concentration at the seat: 0.05 quanta/m³', 'breathing: 0.5 m³/h,  stay: 1 hour', 'dose = 0.5 × 0.05 × 1 = 0.025 quanta']),
@@ -241,7 +241,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Your dose is **0.125** quanta. What is the chance of infection, in %? (One decimal place.)', 11.8, 0.05, '1 − e^(−0.125) = 1 − 0.8825 = 0.1175 = **11.8%**.'),
     ] },
     { title: 'Carrying the uncertainty through', subject: 'Statistics', screens: [
-      recall(`From ${P2}, step 10`, '**Monte Carlo**: run the same calculation many times with inputs drawn at random, then report percentiles of the results.'),
+      recall(`From ${P2}, Go further: thousand flights`, '**Monte Carlo**: run the same calculation many times with inputs drawn at random, then report percentiles of the results.'),
       play('2,000 values of q', 'The spread of the answer comes from the spread of q.', 'n4p3_riskmc'),
       word('Spread over powers of ten', 'q could be 10 or 60. Draw it so it varies by a **factor**, not by a fixed amount: draw **ln q** from a bell curve, then take e of it. This is a **log-normal** spread.'),
       code('In code', 'A generic example: a quantity known to within about a factor of two, drawn 2,000 times.', 'rng = np.random.default_rng(1)\nq = 25 * np.exp(rng.normal(0, 0.8, size=2000))\nrisk = 1 - np.exp(-q * 0.5 * 1 / 540)\nprint(np.percentile(risk, [5, 50, 95]))'),
@@ -251,14 +251,14 @@ export const LESSONS: Lesson[][] = [
   // Step 8: compare ventilation layouts
   [
     { title: 'A fair contest between layouts', subject: 'Science', screens: [
-      recall(`From ${P1}, step 14`, 'Change one thing at a time; keep everything else fixed, or you cannot tell what caused the difference.'),
+      recall(`From ${P1}, Go further: breaking gain`, 'Change one thing at a time; keep everything else fixed, or you cannot tell what caused the difference.'),
       word('What must stay identical', 'Same cougher, same cough times, same q and breathing rate, same grid and time step, same length of run. Only the window, fan or seats change. Store all of these in one settings dictionary that every run reads.'),
       word('Risk reduction', 'Compare each layout with the closed room: **reduction = (P_closed − P_layout) ÷ P_closed**. 75% means three quarters of the risk is gone.'),
       board('Worked example', ['closed room: 12% chance', 'cross-ventilation: 3% chance', 'reduction = (12 − 3) ÷ 12 = 0.75 = 75%']),
       turnN('Closed room **16%**, one window open **4%**. What is the risk reduction, in %?', 75, 0.01, '(16 − 4) ÷ 16 = 0.75 = **75%**.'),
     ] },
     { title: 'Same draws, sharp answer', subject: 'Statistics', screens: [
-      recall(`From ${P10}, step 9`, 'Give every policy the **same random draws** and compare draw by draw: a **paired comparison**. The differences vary far less than the totals.'),
+      recall(`From ${P10}, Go further: chlorine policies`, 'Give every policy the **same random draws** and compare draw by draw: a **paired comparison**. The differences vary far less than the totals.'),
       play('Fuzzy risks, sharp reduction', 'Same 2,000 values of q in both rooms.', 'n4p3_paired'),
       word('Why it works', 'A high q makes both rooms riskier by almost the same factor. Dividing one by the other cancels most of it. So report the reduction with its 5th to 95th percentile, and treat the absolute risks with suspicion.'),
       board('From the picture, 6 air changes against 0.5', ['closed: median 16.0%, from 4.5% to 48.3%', 'reduction: median 91.0%', 'from 88.9% to 91.5%', 'the ranking is far surer than either risk']),
@@ -275,7 +275,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Your room at **0.1 m** cells has how many cells, and does it fit in 1,000,000? Give the number of cells.', 144000, 0, '80 × 60 × 30 = **144,000** cells: it fits easily.'),
     ] },
     { title: 'Three curves on one chart', subject: 'Statistics', screens: [
-      recall(`From ${P4}, step 8`, '**RMSE**: square each error, average them, take the square root. One number for how far a curve is from another.'),
+      recall(`From ${P4}, step 6`, '**RMSE**: square each error, average them, take the square root. One number for how far a curve is from another.'),
       word('Compare both with the benchmark', 'Do not measure your solver against Fluent. Measure **each** against Ghia\'s table: one RMSE for yours, one for Fluent\'s, both as a share of the lid speed. Then plot all three on one chart.'),
       board('A tiny example', ['your errors at three heights: 0.01, −0.02, 0.02', 'squares: 0.0001, 0.0004, 0.0004', 'average: 0.0009 ÷ 3 = 0.0003', 'RMSE = √0.0003 = 0.0173']),
       word('The room', 'For the room there is no benchmark. Compare the air change rate (one number each) and the pattern: where the air goes in, where it rises, where it stalls. Say where they differ and which assumptions might explain it.'),
@@ -285,7 +285,7 @@ export const LESSONS: Lesson[][] = [
   // Step 10: build the 3D volume rendering and write it up
   [
     { title: 'Seeing a cloud: volume rendering', subject: 'Programming', screens: [
-      recall(`From ${P6}, step 8`, '**Volume rendering** draws every cell of a 3D grid as partly see-through colour: {{pv.ImageData}}, then {{add_volume}}. Colour by log₁₀ when values span powers of ten.'),
+      recall(`From ${P6}, step 7`, '**Volume rendering** draws every cell of a 3D grid as partly see-through colour: {{pv.ImageData}}, then {{add_volume}}. Colour by log₁₀ when values span powers of ten.'),
       ev('Fog', 'In fog you can see a car 20 m away but not 200 m away. Each metre of fog lets through a share of the light. Thin fog, far; thick fog, near.'),
       play('One ray', 'Each cell blocks a share α of the light reaching it.', 'n4p3_ray'),
       word('Opacity', 'How much each cell blocks is its **opacity** α, from 0 (clear) to 1 (solid). The mapping from concentration to opacity is your choice, and it decides what the viewer sees. Say it in the caption, and keep it the same for every layout you show side by side.'),
@@ -293,7 +293,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Light passes **10** cells, each with **α = 0.1**. What share of the light gets through, in %? (One decimal place.)', 34.9, 0.05, '0.9 multiplied 10 times: 0.9¹⁰ = 0.3487 = **34.9%**.'),
     ] },
     { title: 'Writing it up, limits first', subject: 'Science', screens: [
-      recall(`From ${P1}, step 19`, 'Question, model and assumptions, verification, validation, results with uncertainty, limits.'),
+      recall(`From ${P1}, step 10`, 'Question, model and assumptions, verification, validation, results with uncertainty, limits.'),
       word('Your headline', 'The ranking of layouts, each with its risk reduction and 5th to 95th percentile. Then the evidence: divergence test, both validations with their references, air change rate, conservation test.'),
       board('One limit, with a number: drops fall', ['a 10 micrometre drop of water settles at about 3 mm/s', '(Stokes: ρ × g × d² ÷ (18 × air viscosity))', 'from 1.5 m: 1.5 ÷ 0.003 = 500 s, about 8 minutes', 'your passive scalar never settles at all']),
       word('The other limits', 'Coarse grid. Laminar at your Re, though the room is turbulent. Wells-Riley parameters uncertain by a large factor. And say plainly: this is a fluid dynamics study with a health-relevant output, **not** a clinical risk assessment.'),

@@ -132,7 +132,7 @@ export const LESSONS: Lesson[][] = [
       recall('From Project 1', 'Two parts at right angles combine by Pythagoras: length = √(a² + b²) (Project 1, step 4).'),
       board('Add the third direction', ['in 3D there are three gaps: dx, dy and dz', 'distance = √(dx² + dy² + dz²)', 'sub at (800, −400, −2000), hydrophone at (0, 0, 0)', '√(800² + 400² + 2000²) = √4,800,000', '= 2,190.9 m']),
       play('The sound front', 'Every hydrophone hears the same sound, at a different time. Nearer hears first.', 'n2p1_soundfront'),
-      recall('From Project 3', 'One NumPy line on whole arrays beats a Python loop (Project 3, Dodge the Debris, step 6).'),
+      recall('From Project 3', 'One NumPy line on whole arrays beats a Python loop (Project 3, Dodge the Debris, step 5).'),
       code('All the distances at once', 'A generic example: the distance from one point to many. {{axis=1}} means "one length per row".', "import numpy as np\npoints = np.array([[3.0, 4.0, 0.0], [0.0, 0.0, 2.0]])\np = np.array([0.0, 0.0, 0.0])\nprint(np.linalg.norm(points - p, axis=1))   # [5. 2.]"),
       turnN('The sub is **2,190.9 m** from the hydrophone at (0, 0, 0). How many seconds until it hears the sound?', 1.4606, 0.001, '2,190.9 ÷ 1,500 = **1.4606 s**.'),
     ] },
@@ -189,15 +189,15 @@ export const LESSONS: Lesson[][] = [
   // Step 7: measure how bad it gets
   [
     { title: 'Many noisy trials', subject: 'Statistics', screens: [
-      recall('From earlier projects', 'Noise is random error added on purpose, drawn from a bell curve of width σ, with a fixed seed (Project 1, Go further: noisy world). Running many noisy trials and summarising them is a Monte Carlo study (Project 2, Blood Over the Ridge, step 10).'),
+      recall('From earlier projects', 'Noise is random error added on purpose, drawn from a bell curve of width σ, with a fixed seed (Project 1, Go further: noisy world). Running many noisy trials and summarising them is a Monte Carlo study (Project 2, Blood Over the Ridge, Go further: thousand flights).'),
       word('Timing noise', 'Real clocks are slightly off. Add a random error of σ = 1 ms to each arrival time, locate, and see how far the fix lands from the truth. Do it 500 times for each layout.'),
       play('Watch the fixes scatter', 'Each dot is one fix. Slide towards a line and watch the cloud stretch, and the scale grow.', 'n2p1_cloud'),
-      recall('From Project 4', 'The **root mean square** error: square each miss, average, then square root (Project 4, Locust War, step 8). It is the typical size of a miss.'),
+      recall('From Project 4', 'The **root mean square** error: square each miss, average, then square root (Project 4, Locust War, step 6). It is the typical size of a miss.'),
       code('In code', 'Generic: noise on a list of numbers, and an RMS.', "import numpy as np\nrng = np.random.default_rng(1)\ntimes = np.array([1.0, 2.0, 3.0])\nnoisy = times + rng.normal(0.0, 0.001, size=3)   # σ = 1 ms\nmisses = np.array([3.0, 4.0])\nrms = np.sqrt(np.mean(misses**2))   # 3.54"),
       turnN('Timing noise of **σ = 2 ms**. What is the range noise, in metres?', 3, 0, '1,500 × 0.002 = **3 m**.'),
     ] },
     { title: 'Reading a log-log plot', subject: 'Maths', screens: [
-      recall('From Project 3', 'On **log-log** axes each tick is ten times the last, on both axes (Project 3, Dodge the Debris, step 4, the step-size plot).'),
+      recall('From Project 3', 'On **log-log** axes each tick is ten times the last, on both axes (Project 3, Dodge the Debris, Go further: step size, the step-size plot).'),
       word('Why it suits this', 'Condition numbers run from about 1 to thousands. On ordinary axes the small ones would be squashed into a corner. On log-log axes "ten times bigger" is always the same step, and a straight line means one quantity grows in step with the other.'),
       play('Error against condition number', 'Each dot is a layout, 500 noisy fixes each. Change the timing error.', 'n2p1_loglog'),
       board('What the dots say', ['condition 1.44  →  typical error 2.4 m', 'condition 19.6  →  18.9 m', 'condition 201  →  203 m', 'ten times the condition number, about ten times the error', 'rule of thumb: error ≈ condition number × range error']),
@@ -271,7 +271,7 @@ export const LESSONS: Lesson[][] = [
   // Step 11 (page 8): track the submarine, and write it up
   [
     { title: 'Reporting the bad moments', subject: 'Statistics', screens: [
-      recall('From Project 2', 'The **95th percentile** is the value 95 out of 100 results come in under (Project 2, Blood Over the Ridge, step 10). {{np.percentile(errors, 95)}} computes it.'),
+      recall('From Project 2', 'The **95th percentile** is the value 95 out of 100 results come in under (Project 2, Blood Over the Ridge, Go further: thousand flights). {{np.percentile(errors, 95)}} computes it.'),
       word('Why not only the mean', 'A tracker can be 10 m off on average and still lose the submarine by a kilometre for a few seconds every time it passes the badly placed hydrophones. The mean hides that; the 95th percentile shows it.'),
       turnN('Your track has **200** fixes. How many of them are allowed to be worse than the 95th percentile?', 10, 0, '5% of 200 = **10** fixes.'),
     ] },

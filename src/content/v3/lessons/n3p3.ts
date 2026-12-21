@@ -125,14 +125,14 @@ export const LESSONS: Lesson[][] = [
       turnN('With **β_I = 0.1**, γ = 0.25, ξ = 0.1, δ = 0.2, which β_W makes R0 = 1?', 0.3, 0.001, '1 − 0.1 ÷ 0.25 = 0.6. Then 0.6 × 0.25 × 0.2 ÷ 0.1 = **0.3**.'),
     ] },
     { title: 'Growing or dying, seen on a log scale', subject: 'Maths', screens: [
-      recall('From Project 4, Locust War, step 7, and Project 6, Radiation Shield, step 3', 'Early on, an outbreak grows or shrinks by the same factor each day: exponential growth. **ln** undoes **e**: if I grows like e^(r t), then r = ln(ratio) ÷ time.'),
+      recall('From Project 6, Radiation Shield, step 3, and Project 4, Locust War, Go further: breeding', 'Early on, an outbreak grows or shrinks by the same factor each day: exponential growth. **ln** undoes **e**: if I grows like e^(r t), then r = ln(ratio) ÷ time.'),
       word('A log scale', 'On a **log scale** each step up the axis is ten times more. Exponential growth turns into a **straight line**: rising if it grows, falling if it dies. The slope is the **growth rate**.'),
       play('Look at the line', 'Move β_W across 0.3 and watch the line tilt from falling to rising.', 'n3p3_logcurve'),
       word('Do not judge by the start', 'The water starts clean, so for the first days I always falls, even when the outbreak will grow. Measure the growth rate later, between day 100 and day 200, starting from a tiny I so the town is still almost all S.'),
       turnN('I goes from **1e-6** on day 100 to **1e-5** on day 200. What is the growth rate per day?', 0.023, 0.0005, 'ln(1e-5 ÷ 1e-6) ÷ 100 = ln 10 ÷ 100 = 2.303 ÷ 100 = **0.023** per day. Above 0: it grows.'),
     ] },
     { title: 'Scan, then compare', subject: 'Programming', screens: [
-      recall('From Project 1, step 14, and Project 3, Dodge the Debris, step 2', 'A **sweep** runs the same experiment for many settings. **Bisection** closes in on where something changes sign by halving the gap.'),
+      recall('From Project 1, Go further: breaking gain, and Project 3, Dodge the Debris, step 2', 'A **sweep** runs the same experiment for many settings. **Bisection** closes in on where something changes sign by halving the gap.'),
       play('The scan', 'Each dot is one simulation. Make the scan finer and read the agreement.', 'n3p3_scan'),
       board('Reading the scan', ['step 0.05:  first to grow is 0.35, 16.7% off', 'step 0.01:  first to grow is 0.31, 3.3% off', 'straight line between the last red and first green dot:  0.3000', 'it is the grid that limits you, not the model']),
       board('Agreement as a percentage', ['agreement = |numerical − algebra| ÷ algebra × 100', 'numerical 0.31, algebra 0.30', '0.01 ÷ 0.30 × 100 = 3.3%']),
@@ -152,7 +152,7 @@ export const LESSONS: Lesson[][] = [
       ev('Passing buckets', 'A line of people pass buckets of water along. Water moves from person to person, but the total in all the buckets stays the same, unless someone spills.'),
       word('The word', 'A quantity that is never made or destroyed, only moved, is **conserved**. Pipes only move bacteria. So with shedding and decay switched off, the **total** across all wells must stay exactly the same.'),
       play('Watch the total', 'Change the flow: the total stays put. Add decay: now it falls.', 'n3p3_flow'),
-      recall('From Project 1, step 7', 'Decimals are stored slightly rounded, so check closeness, not ==. Rounding error is about 1e-16 per sum, far below the 1e-10 the test allows.'),
+      recall('From Project 1, Go further: stall test', 'Decimals are stored slightly rounded, so check closeness, not ==. Rounding error is about 1e-16 per sum, far below the 1e-10 the test allows.'),
       turnR('Your conservation test fails: the total grows by 3% over a run. Where do you look first?', 'At the transport code: some pipe adds to its end well without taking the same amount from its start well, or uses a different W for the two. The usual bug is updating W[a] in place and then using the new value for the next pipe.'),
     ] },
     { title: 'Downstream, days later', subject: 'Science', screens: [
@@ -171,7 +171,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Running totals are **10, 25, 45, 70**. How many new cases were there on the last day?', 25, 0, '70 − 45 = **25**.'),
     ] },
     { title: 'Fitting: turn the dials', subject: 'Statistics', screens: [
-      recall('From Project 5, Find the Submarine, step 9', '**Least squares** picks the numbers that make the sum of the squared misses as small as possible.'),
+      recall('From Project 5, Find the Submarine, Go further: rescue', '**Least squares** picks the numbers that make the sum of the squared misses as small as possible.'),
       ev('Tuning an old radio', 'You turn the dial a little left, a little right, listening for the clearest sound. Fitting a model is the same: change the parameters until the model\'s curve sits closest to the data.'),
       play('Fit it by hand', 'Move R0 and days ill until the curve runs through the purple dots.', 'n3p3_fit'),
       word('Let the computer turn the dials', 'Your model is not a straight line, so there is no one-line formula. **scipy.optimize.least_squares** tries parameter values over and over, each time a little better. Give it **bounds** so rates stay positive, and fit the **log** of each rate so small and large rates are treated alike.'),
@@ -179,14 +179,14 @@ export const LESSONS: Lesson[][] = [
       turnN('Data **3, 5, 8**; model **2, 6, 8**. What is the sum of squared misses?', 2, 0, '(2 − 3)² + (6 − 5)² + (8 − 8)² = 1 + 1 + 0 = **2**.'),
     ] },
     { title: 'Keep some data back', subject: 'Statistics', screens: [
-      recall('From Project 1, step 18, and Project 4, Locust War, step 8', 'A model can fit the data it learned from and still predict badly: **overfitting**. The honest score comes from data it never saw. **RMSE** is the square root of the average squared miss.'),
+      recall('From Project 1, Go further: unseen runway, and Project 4, Locust War, step 6', 'A model can fit the data it learned from and still predict badly: **overfitting**. The honest score comes from data it never saw. **RMSE** is the square root of the average squared miss.'),
       word('Hold the end back', 'Fit only to the **first two thirds** of the days. Then run the model on and compare with the last third, which the fit never saw. Report the two errors separately: the **fit error** and the **prediction error**.'),
       play('Move the cut', 'Fit by hand with the cut at day 40, then look at the grey dots.', 'n3p3_fit', { R: 1.6, ill: 4, cut: 40 }),
       word('Why it matters', 'A fit error only says the curve can bend through points you showed it. Whether the model can **predict** is what a health team needs. Reporting only the fit is the most common way epidemic models mislead.'),
       turnN('Your outbreak has **120** days of data. How many days do you fit to?', 80, 0, 'Two thirds of 120 = **80** days. Days 81 to 120 are held back.'),
     ] },
     { title: 'How sure are the fitted numbers?', subject: 'Statistics', screens: [
-      recall('From Project 1, step 16', 'A **standard error** says how much a number would wobble if you repeated the experiment with new noise.'),
+      recall('From Project 1, Go further: noisy world', 'A **standard error** says how much a number would wobble if you repeated the experiment with new noise.'),
       word('The covariance matrix', 'A fit can also report a **covariance matrix**: a square table, one row and column per parameter. The diagonal holds each parameter\'s **variance**, the square of its standard error. The other entries say how two parameters wobble **together**: you need them in the next step.'),
       board('From the matrix to an error bar', ['covariance = [[0.0004, −0.00057], [−0.00057, 0.0009]]', 'parameter 1: √0.0004 = 0.02', 'parameter 2: √0.0009 = ?', 'least_squares gives J; the covariance is σ² × inverse of (Jᵀ J)']),
       turnN('Finish the board: what is the standard error of parameter 2?', 0.03, 0.0001, '√0.0009 = **0.03**.'),
@@ -238,7 +238,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'It depends, and that is the answer', subject: 'Science', screens: [
       play('Rank them', 'Slide the water share of R0 from 0 to 1.', 'n3p3_rank'),
       board('From the picture (cases per 10,000)', ['water share 0.3:  chlorinate 6,420,  vaccinate 3,577,  sanitation 7,168', 'water share 0.8:  chlorinate 0,  vaccinate 3,577,  sanitation 4,780', 'they swap at a water share of about 0.57']),
-      recall('From Project 2, Blood Over the Ridge, step 10', 'Monte Carlo: run the model many times with inputs drawn at random, then read the spread from percentiles.'),
+      recall('From Project 2, Blood Over the Ridge, Go further: thousand flights', 'Monte Carlo: run the model many times with inputs drawn at random, then read the spread from percentiles.'),
       word('Carry the uncertainty through', 'Draw a few hundred parameter sets from your fit (its means and covariance matrix), run every action on each, and report cases averted as a median with its 5th to 95th percentile. Since your fit cannot pin down the water share (β_W had a huge standard error), show the ranking **as a function of it**.'),
       turnN('Water share **0.5**: nothing gives **7,968** cases, vaccination **3,577**. How many cases does vaccination avert?', 4391, 1, '7,968 − 3,577 = **4,391** per 10,000.'),
     ] },
@@ -252,13 +252,13 @@ export const LESSONS: Lesson[][] = [
       turnR('When would treating upstream beat treating the wells with the most cases?', 'When water moves fast compared with the local outbreak: then by the time a settlement has many cases, the bacteria that caused them have already flowed on, and chlorine upstream catches them first. When water moves slowly, each well holds its own outbreak, and treating where the cases are wins. A reference run with slow pipes found the most-cases policy far better.'),
     ] },
     { title: 'A policy is a rule', subject: 'Programming', screens: [
-      recall('From Project 7, Ambulance Rush, step 6', 'A **policy** is a rule that decides what to do from what you can see, run the same way every time.'),
+      recall('From Project 7, Ambulance Rush, step 5', 'A **policy** is a rule that decides what to do from what you can see, run the same way every time.'),
       word('Your three rules', 'Each day, rank the nine wells by a score and treat the top two. The score is either the **cases** there, the **bacterial load** W, or how many people live **downstream** of the well.'),
       code('In code: the top two by a score', 'A generic example. {{sorted}} with {{key=}} ranks; {{[:2]}} keeps the first two.', "loads = {'A': 0.2, 'B': 0.9, 'C': 0.1, 'D': 0.7}\ntop2 = sorted(loads, key=loads.get, reverse=True)[:2]\nprint(top2)   # ['B', 'D']"),
       turnR('Loads are {{{\'A\': 0.4, \'B\': 0.1, \'C\': 0.8, \'D\': 0.6}}}. Which two wells does the load policy treat?', '**C and D**: sorted biggest first it is C (0.8), D (0.6), A (0.4), B (0.1).'),
     ] },
     { title: 'Same outbreaks, fair scores', subject: 'Statistics', screens: [
-      recall('From Project 7, Ambulance Rush, step 6, and Project 4, Locust War, step 9', 'Give every policy the **same seeds**, so the same outbreaks. A **95% confidence interval** is the mean ± 1.96 × σ ÷ √n.'),
+      recall('From Project 7, Ambulance Rush, step 6', 'Give every policy the **same seeds**, so the same outbreaks. A **95% confidence interval** is the mean ± 1.96 × σ ÷ √n.'),
       play('Pairs', 'Left and middle: each outbreak under each policy. Right: the difference.', 'n3p3_paired'),
       word('Compare each outbreak with itself', 'Outbreaks differ hugely, so each policy\'s interval is wide. But with the same seeds you can subtract, outbreak by outbreak. The differences vary much less, so their interval is narrow. This is a **paired comparison**.'),
       board('From the picture', ['where the cases are:  1,401 ± 83', 'upstream:  1,239 ± 74', 'difference, paired:  163 ± 13', 'upstream won in all 200 outbreaks']),
@@ -268,7 +268,7 @@ export const LESSONS: Lesson[][] = [
   // Step 10: build the 3D town viewer
   [
     { title: 'Colour for concentration', subject: 'Programming', screens: [
-      recall('From Project 6, Radiation Shield, step 8', 'When numbers span powers of ten, colour by their **log**, or everything but the biggest looks the same.'),
+      recall('From Project 6, Radiation Shield, step 7', 'When numbers span powers of ten, colour by their **log**, or everything but the biggest looks the same.'),
       board('From a concentration to a colour', ['W ranges from 0.0001 to 1', 'log10: from −4 to 0', 'position on the colour bar = (log10 W − (−4)) ÷ 4', 'W = 0.0001 → 0 (clean), W = 1 → 1 (worst)']),
       word('Keep the bar fixed', 'Set the colour range once, for the whole run, not each day. Otherwise a well looks equally red on a mild day and a terrible one.'),
       turnN('W = **0.01**. Where on the colour bar does it sit, from 0 to 1?', 0.5, 0.001, 'log10 0.01 = −2. (−2 + 4) ÷ 4 = **0.5**: halfway.'),
@@ -283,7 +283,7 @@ export const LESSONS: Lesson[][] = [
   // Step 11: write it up
   [
     { title: 'What the write-up must show', subject: 'Science', screens: [
-      recall('From Project 1, step 19', 'A report gives the question, the model and its assumptions, verification, validation, results with uncertainty, and limits.'),
+      recall('From Project 1, step 10', 'A report gives the question, the model and its assumptions, verification, validation, results with uncertainty, and limits.'),
       word('The two results that matter', 'The error on the **held-back third**, reported separately from the fit error. And the **identifiability** finding: which parameters the data could not separate. Then the intervention ranking, stated with its condition: "chlorination wins if the water route is more than about 57% of R0".'),
       word('Limits, in plain words', '**No age structure**: children and adults are treated the same. **No seasonality**: rain, which washes waste into wells, is ignored. A made-up network. Parameters that are partly unidentifiable. Also cite the outbreak data source and follow its conditions of use.'),
       turnR('Your model fits the first 80 days with an error of 9 cases a day. Can you call it a good predictor?', 'Not from that. A fit error only shows the curve can pass through data it was given. Only the error on the held-back days 81 to 120 says whether it predicts.'),

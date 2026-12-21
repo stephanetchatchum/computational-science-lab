@@ -88,7 +88,7 @@ export const LESSONS: Lesson[][] = [
   [
     { title: 'The wave equation, in words', subject: 'Physics', screens: [
       ev('A washing line', 'Pluck a tight washing line. A bit of line sitting higher than its neighbours is pulled back down. The sharper the bend, the harder the pull. That pull is what makes the bump travel.'),
-      recall('From Projects 3 and 12', 'A slope from two nearby points is a **finite difference** (Dodge the Debris, step 4). Beat the Wave put a whole equation on a grid this way.'),
+      recall('From Projects 3 and 12', 'A slope from two nearby points is a **finite difference** (Dodge the Debris, step 7). Beat the Wave put a whole equation on a grid this way.'),
       word('Curvature', 'How sharply a line bends is its **curvature**: how fast the slope changes. It is the **second derivative**. On a grid you measure it by comparing a point with its two neighbours: the **second difference**.'),
       board('The second difference', ['(left − 2 × middle + right) ÷ dx²', 'values 1, 3, 2 with dx = 1:', '1 − 6 + 2 = −3', 'negative: the middle sticks up, so it gets pulled down']),
       word('The wave equation', '**acceleration of p = c² × curvature of p**, where p is the pressure and c the wave speed. Written in symbols: ∂²p/∂t² = c² ∂²p/∂x². In 3D you add the curvature in all three directions.'),
@@ -96,7 +96,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Three neighbouring values are **2, 5, 4**, dx = 1. What is the second difference?', -4, 0, '2 − 2 × 5 + 4 = **−4**: the middle is a peak.'),
     ] },
     { title: 'Stepping in time with two levels', subject: 'Maths', screens: [
-      recall('From Project 8', '**Leapfrog** stepped an orbit by alternating kicks and drifts, and kept the energy steady (Voyager, step 7). The wave scheme here is the same idea written for a whole grid.'),
+      recall('From Project 8', '**Leapfrog** stepped an orbit by alternating kicks and drifts, and kept the energy steady (Voyager, Go further: energy drift). The wave scheme here is the same idea written for a whole grid.'),
       board('One step at one point', ['new = 2 × now − old + (c dt)² × second difference', 'old = 0.0, now = 0.1, (c dt)² × second difference = −0.05', 'new = 0.2 − 0.0 − 0.05 = 0.15']),
       word('Only two levels', 'To make **new** you need only **now** and **old**. After each step the levels move along: old becomes now, now becomes new. Earlier steps are never needed again.'),
       board('Why that matters', ['a 200 × 200 × 200 grid = 8,000,000 points', '8 bytes each: 64 MB per level', 'keep 1,000 steps of history: 64 GB', 'keep two levels: 128 MB']),
@@ -153,7 +153,7 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'Decibels', subject: 'Maths', screens: [
       word('Energy goes with amplitude squared', 'A wave\'s **energy** grows with the square of its height (its **amplitude**). Shrink the height to 0.1 and the energy drops to 0.1² = 0.01.'),
-      recall('From Project 3', '**log10** counts powers of ten: log10(1,000) = 3 (Dodge the Debris, step 8).'),
+      recall('From Project 3', '**log10** counts powers of ten: log10(1,000) = 3 (Dodge the Debris, Go further: timing study).'),
       word('Decibels', 'Engineers state big ratios in **decibels** (dB): **dB = 10 × log10(incident energy ÷ reflected energy)**. Bigger means less comes back.'),
       board('Reading decibels', ['10 times less energy: 10 dB', '100 times less: 20 dB', '1,000 times less: 30 dB, the guide\'s target', 'amplitude: √1,000 = 31.6 times smaller, so 3.2% comes back']),
       turnN('The reflected energy is **0.0005** of the incident energy. How many decibels is that?', 33.0, 0.05, '1 ÷ 0.0005 = 2,000. 10 × log10(2,000) = **33.0 dB**. That passes.'),
@@ -176,7 +176,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Using that model, how long does a P wave take to go straight down **35 km**, in seconds?', 5.756, 0.01, '20 ÷ 5.8 + 15 ÷ 6.5 = 3.448 + 2.308 = **5.756 s**.'),
     ] },
     { title: 'Bending at a boundary: Snell\'s law', subject: 'Physics', screens: [
-      recall('From Project 5', '**Refraction**: a wave bends where its speed changes (Find the Submarine, step 10). Now you get the exact rule.'),
+      recall('From Project 5', '**Refraction**: a wave bends where its speed changes (Find the Submarine, Go further: refraction). Now you get the exact rule.'),
       ev('A trolley onto grass', 'Push a trolley at an angle off a path onto grass. The wheel that reaches the grass first slows first, so the trolley turns. Going from slow ground to fast ground, it turns the other way.'),
       play('Bend it', 'Change the angle and the two speeds.', 'n4p2_snell'),
       word('Snell\'s law', 'Measure angles from the line straight across the boundary. Then **sin θ₁ ÷ v₁ = sin θ₂ ÷ v₂**. Into faster rock, the angle grows. Past the **critical angle**, where sin θ₂ would be above 1, nothing crosses and the wave all reflects.'),
@@ -208,7 +208,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Origin time **1.5 s**, distance **30 km**, speed **6 km/s**. When does the wave arrive, in seconds?', 6.5, 0.001, '1.5 + 30 ÷ 6 = **6.5 s**.'),
     ] },
     { title: 'Residuals and the misfit', subject: 'Statistics', screens: [
-      recall('From Project 5', 'A **residual** is how far one equation misses. **Least squares** picks the answer with the smallest sum of squared residuals (Find the Submarine, step 9).'),
+      recall('From Project 5', 'A **residual** is how far one equation misses. **Least squares** picks the answer with the smallest sum of squared residuals (Find the Submarine, Go further: rescue).'),
       play('Find the brightest spot', 'Move your guess until the bars shrink.', 'n4p2_locate'),
       word('The best start time', 'For any trial position, the best origin time has a shortcut: work out **observed − travel time** at each station and take the **average**.'),
       board('Example', ['observed: 5.3, 6.1, 7.4 s', 'travel times for your guess: 4.2, 5.0, 6.4 s', 'differences: 1.1, 1.1, 1.0', 'best t0 = 3.2 ÷ 3 = 1.067 s']),
@@ -226,7 +226,7 @@ export const LESSONS: Lesson[][] = [
       play('Deeper and earlier', 'Move the trial depth away from 10 km.', 'n4p2_depth'),
       word('A trade-off', 'Seen only from the surface, a deeper quake that started a little earlier gives almost the same arrival times. The data can barely tell them apart. That is a **trade-off**, and it is why depth error usually dominates.'),
       board('Numbers from the picture', ['stations 30 to 60 km away, true depth 10 km', 'try 14 km: best start 0.18 s earlier', 'typical residual: 0.044 s, smaller than a 0.05 s pick error', 'add a station 3 km away: 0.19 s, easy to spot']),
-      recall('From Project 2', 'Report a spread with **percentiles**: the median is the middle value once sorted (Blood Over the Ridge, step 10).'),
+      recall('From Project 2', 'Report a spread with **percentiles**: the median is the middle value once sorted (Blood Over the Ridge, Go further: thousand flights).'),
       board('Report a distribution', ['run 50 quakes with known sources', 'location error for each', 'report the median and the 90th percentile', 'repeat with 4, 5, 6 ... stations']),
       turnN('Nine location errors in km: **1.2, 0.8, 3.5, 2.1, 0.6, 1.9, 4.8, 1.4, 2.6**. What is the median?', 1.9, 0, 'Sorted: 0.6, 0.8, 1.2, 1.4, 1.9, 2.1, 2.6, 3.5, 4.8. The middle (5th) is **1.9 km**.'),
     ] },
@@ -237,7 +237,7 @@ export const LESSONS: Lesson[][] = [
       ev('A text before the noise', 'A crowd at the far end of a long street gets a text: "a lorry is coming". The text arrives almost at once; the lorry takes a minute. That minute is the warning.'),
       word('Alert time', 'The alert can go out only once enough stations have picked the P wave, say four, and the computer has located the quake. **Alert time = P travel time to the 4th station + processing time.**'),
       board('Example: depth 10 km', ['4th station 20 km away: √(20² + 10²) = 22.36 km', 'P: 22.36 ÷ 6 = 3.73 s', 'plus 2 s processing: alert at 5.73 s', 'city 100 km away: S at √(100² + 10²) ÷ 3.5 = 28.71 s', 'warning: 28.71 − 5.73 = 23.0 s']),
-      recall('From Project 1', 'f-strings put numbers in text: {{f\'{x:.1f}\'}} shows one decimal place (Nobody Is Flying It, step 9).'),
+      recall('From Project 1', 'f-strings put numbers in text: {{f\'{x:.1f}\'}} shows one decimal place (Nobody Is Flying It, step 8).'),
       code('A table in Python', 'Generic numbers. {{:<10}} pads a name to 10 characters so columns line up.', "rows = [('Ashby', 12.4), ('Brook', 3.1)]\nfor name, secs in rows:\n    print(f'{name:<10}{secs:6.1f} s')"),
       turnN('Same quake and alert (**5.73 s**). A city **60 km** from the epicentre. How many seconds of warning?', 11.65, 0.05, 'S: √(60² + 10²) ÷ 3.5 = 60.83 ÷ 3.5 = 17.38 s. 17.38 − 5.73 = **11.65 s**.'),
     ] },
@@ -261,7 +261,7 @@ export const LESSONS: Lesson[][] = [
       turnN('You save a frame every **0.05 s** of a **30 s** simulation and play it at **30** frames per second. How many seconds long is the film?', 20, 0, '30 ÷ 0.05 = 600 frames. 600 ÷ 30 = **20 s**.'),
     ] },
     { title: 'Writing it up honestly', subject: 'Science', screens: [
-      recall('From Project 1', 'A report states the question, the model, **verification** (the code does the maths right), **validation** (the maths fits reality), results with uncertainty, and limits (Nobody Is Flying It, step 19).'),
+      recall('From Project 1', 'A report states the question, the model, **verification** (the code does the maths right), **validation** (the maths fits reality), results with uncertainty, and limits (Nobody Is Flying It, step 10).'),
       word('Your headline', 'The warning timeline is the result: seconds per city, with the blind zone marked. Behind it sit the travel-time test, the dispersion study, the boundary reflection in dB and the location error spread over 50 quakes.'),
       word('Your limits', 'Say what you simplified: an **acoustic** model, not elastic, so S times come from a formula; **layers** instead of real 3D structure; **synthetic** data; a simple picker; and the grid\'s speed error.'),
       turnR('Your model is acoustic. Why must the README say so clearly?', 'Real early warning rests on the P and S waves being separate. An acoustic grid only makes the P-like wave, so your S arrivals and warning times depend on an assumed S speed, not on the simulation.'),

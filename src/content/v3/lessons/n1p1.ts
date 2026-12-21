@@ -126,7 +126,7 @@ export const LESSONS: Lesson[][] = [
       turnN('The central error is **0.0009** at h = 0.1. Roughly what is it at **h = 0.01**? (Give it as a decimal.)', 0.000009, 0.000001, 'h is 10 times smaller, so the error is 10² = 100 times smaller: 0.0009 ÷ 100 = **0.000009**.'),
     ] },
     { title: 'The computer\'s smallest step', subject: 'Programming', screens: [
-      recall('From Project 1, step 7', '0.1 + 0.2 gives 0.30000000000000004: the computer stores decimals slightly rounded.'),
+      recall('From Project 1, Go further: stall test', '0.1 + 0.2 gives 0.30000000000000004: the computer stores decimals slightly rounded.'),
       ev('A ruler with millimetre marks', 'With a millimetre ruler you cannot measure a tenth of a millimetre. Anything smaller than one mark just disappears.'),
       word('The word', 'A computer number keeps about 16 significant digits. The gap between 1 and the next number it can store is **machine epsilon**, **ε = 2.2 × 10⁻¹⁶**. Add less than half of that to 1 and nothing changes: {{1 + 1e-17 == 1}} is {{True}}.'),
       board('Why tiny h goes wrong', ['h = 1e-12:  sin(1 + h) and sin(1) agree in their first 12 digits', 'subtracting them leaves only about 4 good digits', 'then dividing by a tiny h blows the noise up', 'the rounding error is roughly ε ÷ h: smaller h, bigger error']),

@@ -29,7 +29,7 @@ export const LESSONS: Lesson[][] = [
       ev('A crowd from the stadium roof', 'From the roof of a stadium you cannot see faces, only a pattern of dots. Yet you can still tell where the crowd is thick, where it thins, and which way it is moving.'),
       word('The word', 'A real galaxy has around a hundred billion stars. No computer follows them all. Each dot in your simulation, a **particle**, stands for a large group of stars moving together. It has a position (x, y, z), a velocity and a mass.'),
       word('The shape', 'A spiral galaxy is mostly a **disc**: very wide and very thin, like a pancake. Your first job is to draw two of them.'),
-      recall('From Project 4, step 10', '**VisPy** sends a whole positions array to the graphics card in one go, so thousands of points draw as one job. Its {{turntable}} camera lets you drag to orbit round the scene.'),
+      recall('From Project 4, step 7', '**VisPy** sends a whole positions array to the graphics card in one go, so thousands of points draw as one job. Its {{turntable}} camera lets you drag to orbit round the scene.'),
       board('Random points in a circle: the trap', ['pick u from 0 to 1 at random, and an angle from 0 to 2π', 'try  radius = R × u', 'then half the dots land inside R/2', 'but the circle inside R/2 has only a quarter of the area', 'fix:  radius = R × √u.  Inside R/2 needs u < 1/4: a quarter of the dots']),
       play('See it', 'Switch the radius rule. Then turn the thickness up and look at the side view.', 'n5p1_disc'),
       word('Thin means thin', 'Give each particle a height z from a small random nudge, a few percent of the radius. The guide warns that a disc which is secretly a ball hides every later bug, so orbit the camera and look from the side.'),
@@ -54,11 +54,11 @@ export const LESSONS: Lesson[][] = [
   // Step 2: write direct summation and verify against Stage 3
   [
     { title: 'Every star pulls on every star', subject: 'Physics', screens: [
-      recall('From Project 8, step 6', 'The pull of one body at r_body on something at r is **G × m × (r_body − r) ÷ d³**, where d is the distance between them. With several bodies, work out each arrow and add them up.'),
+      recall('From Project 8, step 5', 'The pull of one body at r_body on something at r is **G × m × (r_body − r) ÷ d³**, where d is the distance between them. With several bodies, work out each arrow and add them up.'),
       ev('No Sun in the middle', 'In the Solar System the Sun does nearly all the pulling. In a galaxy there is no single boss: every star pulls on every other star, and is pulled by all of them.'),
       word('The words', 'Following many bodies that all pull on each other is the **N-body problem**. Working out each pull, one pair at a time, and adding them all up is **direct summation**. It is slow but certainly right, so every faster method is checked against it.'),
       board('The sum for star i', ['a_i = G × Σ m_j × (r_j − r_i) ÷ d_ij³', 'Σ means: add up over every other star j', 'd_ij is the distance from star i to star j', 'j pulls on i exactly as hard as i pulls on j', 'so each pair can be worked out once and used twice']),
-      recall('From Project 3, step 7', 'Checking every pair costs **N(N − 1) ÷ 2** pairs. Double N and the work goes up four times: **O(N²)**.'),
+      recall('From Project 3, step 6', 'Checking every pair costs **N(N − 1) ÷ 2** pairs. Double N and the work goes up four times: **O(N²)**.'),
       play('Count the pairs', 'Each line is one pull to work out, every single step.', 'n1p1_pairs', { n: 12 }),
       turnN('Step 4 tests the tree on **10,000** particles. How many pairs does direct summation work out each step?', 49995000, 0, '10,000 × 9,999 ÷ 2 = **49,995,000**: fifty million, every step.'),
     ] },
@@ -72,7 +72,7 @@ export const LESSONS: Lesson[][] = [
       turnN('At distance d = ε exactly, the softened pull is what fraction of the plain one? (Try ε = 1.)', 0.354, 0.002, 'Plain: 1 ÷ 1² = 1. Softened: 1 ÷ (1 + 1)^1.5 = 1 ÷ 2.828 = **0.354**. At d = ε the pull is already cut to about a third.'),
     ] },
     { title: 'Leapfrog, and a test you can trust', subject: 'Maths', screens: [
-      recall('From Project 3, step 5, and Project 8, step 7', '**Leapfrog**: a half kick (half the velocity change), a drift (move with that velocity), then another half kick using the new position. Over many orbits its energy error swings but does not grow.'),
+      recall('From Project 3, step 4, and Project 8, Go further: energy drift', '**Leapfrog**: a half kick (half the velocity change), a drift (move with that velocity), then another half kick using the new position. Over many orbits its energy error swings but does not grow.'),
       word('One force calculation per step', 'The second half kick needs the pull at the new position. Keep it: the next step\'s first half kick uses that very same pull. So each leapfrog step costs one direct summation. An RK4 step costs four.'),
       code('The shape of the loop', 'Generic, for any acceleration function {{accel}}.', 'a = accel(x)\nfor step in range(n):\n    v += 0.5 * dt * a\n    x += dt * v\n    a = accel(x)      # the only force calculation\n    v += 0.5 * dt * a'),
       board('A two-body circle to test with, G = 1', ['two masses m = 0.5, a distance d = 1 apart', 'each circles the middle at radius 0.5', 'pull needed for the circle = pull of gravity:  m v² ÷ 0.5 = m × m ÷ d²', 'v² = m ÷ (2d) = 0.25, so v = 0.5', 'one lap: 2π × 0.5 ÷ 0.5 = 2π = 6.283']),
@@ -102,7 +102,7 @@ export const LESSONS: Lesson[][] = [
       turnN('G = M = a = 1, dt = **0.01**, and you want **100** dynamical times. How many steps is that?', 10000, 0, '100 ÷ 0.01 = **10,000** steps, each one a full force calculation.'),
     ] },
     { title: 'The energy of a whole cluster', subject: 'Physics', screens: [
-      recall('From Project 8, step 7', 'Kinetic energy is **½ m v²**. Gravitational potential energy between two masses is **−G m₁ m₂ ÷ d**. Drift is reported as **(E − E₀) ÷ |E₀|**.'),
+      recall('From Project 8, Go further: energy drift', 'Kinetic energy is **½ m v²**. Gravitational potential energy between two masses is **−G m₁ m₂ ÷ d**. Drift is reported as **(E − E₀) ÷ |E₀|**.'),
       word('Adding it all up', 'Add ½ m v² over every particle. Then add −G m_i m_j ÷ d over every **pair**, once each. With softening, use √(d² + ε²) in place of d: the same softening as the forces, or the energy will not match the motion.'),
       board('The two-body test pair', ['m = 0.5 each, d = 1, both moving at v = 0.5', 'kinetic: 2 × ½ × 0.5 × 0.5² = 0.125', 'potential: −0.5 × 0.5 ÷ 1 = −0.25', 'total E = 0.125 − 0.25 = −0.125']),
       word('Record it every step', 'Save E at every step to a file, then plot drift against time. A slow, steady slide is a different problem from sudden jumps: jumps usually mean two particles came too close for your ε and dt.'),
@@ -128,7 +128,7 @@ export const LESSONS: Lesson[][] = [
       turnN('2 kg at x = **1** and 6 kg at x = **5**. Where is the centre of mass?', 4, 0, '(2 × 1 + 6 × 5) ÷ 8 = 32 ÷ 8 = **4**.'),
     ] },
     { title: 'Boxes inside boxes: the octree', subject: 'Programming', screens: [
-      recall('From Project 3, step 7', 'A **k-d tree** sorted objects by splitting space again and again, so a search could skip whole regions at once.'),
+      recall('From Project 3, step 6', 'A **k-d tree** sorted objects by splitting space again and again, so a search could skip whole regions at once.'),
       ev('Addresses', 'A country splits into regions, regions into towns, towns into streets. For a parcel going far away, the region is enough. For one going next door, you need the street.'),
       play('Watch the splitting', 'Slide the levels up, one at a time.', 'n5p1_tree'),
       word('The words', 'Start with one cube around every particle. Any cube holding more than one particle splits into **8** smaller cubes, half as wide. Repeat. The result is an **octree** (octo means eight). Each cube is a **node**; the first is the **root**; ones that stop splitting are **leaves**.'),
@@ -145,7 +145,7 @@ export const LESSONS: Lesson[][] = [
       turnN('A node is **2** wide and θ = **0.3**. How far away must its centre of mass be before the node is used as one mass?', 6.67, 0.01, 'size ÷ distance < 0.3 means distance > 2 ÷ 0.3 = **6.67**.'),
     ] },
     { title: 'Accuracy against speed', subject: 'Science', screens: [
-      recall('From Project 3, step 8', 'Direct summation is **O(N²)**. A tree is about **O(N log N)**: double N and the work only a little more than doubles.'),
+      recall('From Project 3, Go further: timing study', 'Direct summation is **O(N²)**. A tree is about **O(N log N)**: double N and the work only a little more than doubles.'),
       play('The trade-off curve', 'Slide θ and read both numbers.', 'n5p1_tradeoff'),
       board('What this curve says (1,000 stars, flat)', ['θ = 0.1:  681 interactions per star, error 0.018%', 'θ = 0.3:  279 interactions, error 0.41%', 'θ = 0.7:  95 interactions, error 2.7%', 'less work always costs accuracy']),
       word('Your own curve', 'This picture uses a flat cluster and a 2D tree, so your 3D octree will give different numbers. The guide asks for 0.1% at θ = 0.3. Measure the whole curve, error and time against θ, and report it: the curve is the result.'),
@@ -157,7 +157,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Measure before you change anything', subject: 'Programming', screens: [
       ev('A slow morning', 'You are late every morning and blame the shower. You time it: four minutes. Hunting for your keys: fifteen. A faster shower would never have fixed it.'),
       word('The words', 'A **profiler** measures where a running program spends its time, part by part. The part taking the most time is the **hot spot**. Measuring first and then working on the hot spot is called **profiling** before optimising.'),
-      recall('From Project 3, step 6', '**Speedup** is the old time divided by the new time.'),
+      recall('From Project 3, step 5', '**Speedup** is the old time divided by the new time.'),
       play('Speed up one part', 'Pick a part and make it 10 times faster. Compare the overall speedups.', 'n5p1_profile'),
       board('The guide\'s warning, in numbers', ['tree build is 5% of the time', 'make it infinitely fast: the other 95% is still there', 'best possible speedup = 100 ÷ 95 = 1.05', 'a week of work for at most 5%']),
       word('Amdahl\'s law', 'If a share s of the time is untouched and the rest runs k times faster, the overall speedup is **1 ÷ (s + (1 − s) ÷ k)**. It is named after Gene Amdahl. However big k gets, the speedup can never pass 1 ÷ s.'),
@@ -197,7 +197,7 @@ export const LESSONS: Lesson[][] = [
       turnN('An AVX-512 register is **512** bits wide. How many doubles (64 bits each) does one instruction work on?', 8, 0, '512 ÷ 64 = **8**.'),
     ] },
     { title: 'The same answer at every stage', subject: 'Science', screens: [
-      recall('From Project 1, step 7', 'Decimals are stored slightly rounded: 0.1 + 0.2 gives 0.30000000000000004.'),
+      recall('From Project 1, Go further: stall test', 'Decimals are stored slightly rounded: 0.1 + 0.2 gives 0.30000000000000004.'),
       board('The order of adding matters', ['(10¹⁶ + 1) − 10¹⁶ = 0', '(10¹⁶ − 10¹⁶) + 1 = 1', 'the 1 was lost when it was added to the big number first', 'threads, SIMD and GPUs all add in a different order']),
       word('So compare with a tolerance', 'After each stage, run 100 steps and compare every position with the reference run. Exactly equal is not possible; agreement within a tolerance is. Choose it, state it in your table, and expect floats on a GPU to need a looser one than doubles.'),
       board('An example speedup table', ['reference:            120 s', 'structure of arrays:   80 s   1.5×', 'OpenMP, 8 threads:     14 s   5.7×', 'SIMD:                  6 s   2.3×', 'GPU:                 1.5 s   4×']),
@@ -216,7 +216,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'The dark halo, and the right speeds', subject: 'Physics', screens: [
       ev('Held together by something unseen', 'If a wheel spun so fast its spokes should fly off, but they never did, you would guess something heavy and unseen was holding it together.'),
       word('The word', 'Galaxies behave as if they sit inside a much bigger, invisible ball of mass: a **dark matter halo**. It gives off no light; we only see its pull. In your model it is a ball of extra particles, or a fixed pull, around each disc, several times the disc\'s mass.'),
-      recall('From Project 3, step 5', 'An object on a circle needs exactly the circular speed **v = √(G M ÷ r)**, where M is the mass pulling it inwards.'),
+      recall('From Project 3, step 4', 'An object on a circle needs exactly the circular speed **v = √(G M ÷ r)**, where M is the mass pulling it inwards.'),
       word('Speeds for disc stars', 'Each disc particle needs the circular speed for **all** the mass inside its radius, disc plus halo: **v = √(G × (disc inside + halo inside) ÷ R)**, pointing round the disc. Get this wrong and the disc collapses or flies apart before the galaxies meet. Run one galaxy alone first and check it holds.'),
       turnN('G = 1. At R = **4**, the disc mass inside is **0.4** and the halo mass inside is **1.6**. What circular speed should a star there get?', 0.707, 0.002, '√((0.4 + 1.6) ÷ 4) = √0.5 = **0.707**.'),
     ] },
@@ -250,7 +250,7 @@ export const LESSONS: Lesson[][] = [
   // Step 9: build the interactive 3D viewer and write it up
   [
     { title: 'A million stars you can turn', subject: 'Programming', screens: [
-      recall('From Project 4, step 10', 'VisPy hands the whole positions array to the graphics card in one go. A {{float32}} number takes 4 bytes.'),
+      recall('From Project 4, step 7', 'VisPy hands the whole positions array to the graphics card in one go. A {{float32}} number takes 4 bytes.'),
       word('Colour by where it started', 'Give each particle a colour from the galaxy it began in: blue for one, orange for the other. Make the colour array once, one row per particle. After the merger, the tails show at a glance which galaxy lost which stars.'),
       code('In code', 'A generic example: two groups, two colours, one call.', 'import numpy as np\ncolours = np.zeros((n, 4), dtype=np.float32)\ncolours[:n // 2] = (0.35, 0.65, 1.0, 0.8)   # first group: blue\ncolours[n // 2:] = (1.0, 0.55, 0.25, 0.8)   # second group: orange\nmarkers.set_data(pos.astype(np.float32), face_color=colours, size=2, edge_width=0)'),
       word('Run once, watch many times', 'Do not run the simulation inside the viewer. Save snapshots during the run with {{np.save}}, then let the viewer load them and step through. Turning the camera stays smooth, even with a million points.'),

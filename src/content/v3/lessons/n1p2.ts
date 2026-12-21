@@ -47,7 +47,7 @@ export const LESSONS: Lesson[][] = [
       recall('From Project 2, Blood Over the Ridge', 'A NumPy array is a grid of numbers you can work on all at once. In Project 2, step 2, you loaded elevation into one and read heights from it. You will use the same kind of elevation grid for the terrain under the swarm.'),
       svgPic('One row per locust', 'Store every position in one array: a row for each locust, a column for each of x, y and z.', SVG_ARRAY),
       word('The word', 'The size of an array is its **shape**, written (rows, columns). Two thousand locusts with three coordinates each is shape **(2000, 3)**. {{pos[7]}} is locust 7\'s row; {{pos[:, 2]}} is every locust\'s z.'),
-      recall('From Project 3, Dodge the Debris', 'In step 6 you moved twenty thousand objects with one NumPy line instead of a loop. The same line moves every locust: {{pos = pos + vel * dt}}.'),
+      recall('From Project 3, Dodge the Debris', 'In step 5 you moved twenty thousand objects with one NumPy line instead of a loop. The same line moves every locust: {{pos = pos + vel * dt}}.'),
       code('In code', 'A generic example: 5 random points in 2D, then their centre. {{axis=0}} means "average down the rows", one answer per column.', 'import numpy as np\nrng = np.random.default_rng(1)\npts = rng.normal(0, 1, (5, 2))   # shape (5, 2)\nmiddle = pts.mean(axis=0)         # shape (2,)'),
       board('The centre of a swarm', ['three locusts at (0, 0, 0), (2, 4, 0), (4, 2, 0)', 'average the x column: (0 + 2 + 4) ÷ 3 = 2', 'average the y column: (0 + 4 + 2) ÷ 3 = 2', 'centre = (2, 2, 0)']),
       turnN('An array of positions has shape **(2000, 3)**. How many numbers does it hold?', 6000, 0, '2,000 rows × 3 columns = **6,000** numbers.'),
@@ -110,7 +110,7 @@ export const LESSONS: Lesson[][] = [
   // Step 4: the fast version, and proving it is the same model
   [
     { title: 'Broadcasting: every pair in one line', subject: 'Programming', screens: [
-      recall('From Project 3, step 6', 'One NumPy line on a whole array is far faster than a Python loop over its items, because the loop runs inside compiled code.'),
+      recall('From Project 3, step 5', 'One NumPy line on a whole array is far faster than a Python loop over its items, because the loop runs inside compiled code.'),
       ev('A times table', 'A times table is a grid: one row for each number, one column for each number, and every cell filled. You do not write a loop for each cell; the layout does the pairing.'),
       play('A table of differences', 'One coordinate per locust, to keep it small. Every cell is one pair.', 'n1p2_pairs'),
       word('The word', '**Broadcasting**: NumPy stretches an array along a size-1 axis to match the other. Shape (N, 1, 3) minus shape (1, N, 3) gives shape **(N, N, 3)**: every locust minus every locust, all at once.'),
@@ -128,7 +128,7 @@ export const LESSONS: Lesson[][] = [
   // Step 5: the neighbour grid and the speedup
   [
     { title: 'The neighbour grid, in 3D', subject: 'Programming', screens: [
-      recall('From Project 3, Dodge the Debris', 'In step 7 you split space into cells and only compared objects in nearby cells: spatial hashing. Your locusts need exactly the same idea.'),
+      recall('From Project 3, Dodge the Debris', 'In step 6 you split space into cells and only compared objects in nearby cells: spatial hashing. Your locusts need exactly the same idea.'),
       word('Why the cell is one radius wide', 'Make each cell as wide as the neighbour radius. A neighbour is at most one radius away, so it can never be more than **one cell over** in any direction. Search your own cell and the cells touching it, and you miss nobody.'),
       board('How many cells to search', ['on a flat map: 3 × 3 = 9 cells', 'in 3D, add a layer above and below:', '3 × 3 × 3 = 27 cells']),
       play('When the grid saves time', 'Make the swarm wide, then make it only 3 radii wide.', 'n1p2_gridcost'),
@@ -136,7 +136,7 @@ export const LESSONS: Lesson[][] = [
       turnN('The swarm is **30** radii wide. About how many times fewer checks does the grid need than all pairs?', 1000, 1, '30³ ÷ 27 = 27,000 ÷ 27 = **1,000** times fewer.'),
     ] },
     { title: 'Measuring the speedup', subject: 'Programming', screens: [
-      recall('From Project 3, step 8', 'You timed three methods with {{time.perf_counter()}} and saw that all-pairs work grows like N²: ten times the objects, a hundred times the time.'),
+      recall('From Project 3, Go further: timing study', 'Timed with {{time.perf_counter()}}, all-pairs work grows like N²: ten times the objects, a hundred times the time.'),
       board('Why all-pairs arrays hit a wall', ['the (N, N, 3) table: N × N × 3 numbers', 'each number takes 8 bytes', 'N = 5,000:  0.6 GB', 'N = 50,000:  60 GB', 'more memory than most computers have']),
       word('The word', '**Speedup** = slow time ÷ fast time. A speedup of 40 means the fast version does in 1 second what the slow one does in 40. Always time both on the **same** swarm, and check they give the same answer first.'),
       code('Timing, generically', 'Run it a few times and keep the best, so a busy moment on your computer does not spoil one run.', 'import time\nbest = 1e9\nfor _ in range(3):\n    t0 = time.perf_counter()\n    work()\n    best = min(best, time.perf_counter() - t0)'),

@@ -80,7 +80,7 @@ export const LESSONS: Lesson[][] = [
       turnN('In a heap stored in a list, what is the index of the **parent** of index **9**?', 4, 0, '(9 − 1) // 2 = 8 // 2 = **4**. Check: the children of 4 are 9 and 10.'),
     ] },
     { title: 'Why the heap makes it fast', subject: 'Programming', screens: [
-      recall('From Project 3, Dodge the Debris, step 8', 'Big-O says how work grows with size. O(N²): double N, four times the work. O(N log N): a bit more than twice.'),
+      recall('From Project 3, Dodge the Debris, Go further: timing study', 'Big-O says how work grows with size. O(N²): double N, four times the work. O(N log N): a bit more than twice.'),
       word('How tall is a heap?', 'Each level of the tree holds twice as many items as the one above. So a heap of n items is only about **log₂ n** levels tall, and a push or pop swaps at most once per level.'),
       board('A city of 2,500 junctions and 9,800 one-way roads', ['scan for the smallest each time: about 2,500 × 2,500 = 6,250,000 looks', 'heap: one push per road, about 9,800 × log₂ 2,500', 'log₂ 2,500 = 11.3, so about 110,600 steps', 'about 56 times less work, on every run']),
       word('Lazy deletion', 'When a junction\'s time drops, you could hunt for its old entry in the heap. Do not. **Push it again** with the new time. When an old copy pops later, you see that junction is already settled and **skip it**.'),
@@ -140,7 +140,7 @@ export const LESSONS: Lesson[][] = [
       turnN('The eigenvector for λ = 1 comes out as **[−0.9864, −0.1644]**. After dividing by its sum, what is the free fraction?', 0.857, 0.002, 'Sum = −1.1508. −0.9864 ÷ −1.1508 = **0.857**. Dividing by the sum also fixes the minus signs.'),
     ] },
     { title: 'Check by simulation, then average the trip', subject: 'Statistics', screens: [
-      recall('From Project 1, step 16', 'A fixed seed gives the same random numbers every run. The more trials you average, the less the answer wobbles.'),
+      recall('From Project 1, Go further: noisy world', 'A fixed seed gives the same random numbers every run. The more trials you average, the less the answer wobbles.'),
       code('Simulating the chain', 'A generic example: a coin that is sticky, with its own chances. Count the steps spent in each state.', "rng = np.random.default_rng(seed=1)\nstate, heads = 0, 0\nfor _ in range(100_000):\n    if state == 0 and rng.random() < 0.2:\n        state = 1\n    elif state == 1 and rng.random() < 0.6:\n        state = 0\n    heads += (state == 0)\nprint(heads / 100_000)"),
       play('The count closes in', 'The axis is logarithmic. Try a few seeds.', 'n2p4_longrun'),
       word('Why it needs so many steps', 'Minute to minute the road mostly stays as it was, so neighbouring minutes are nearly copies. Two million minutes are worth fewer independent checks than two million coin flips. That is why the test asks for so many.'),
@@ -171,7 +171,7 @@ export const LESSONS: Lesson[][] = [
       word('The words', 'An **event** is a moment when something changes: a call, an arrival, a crew becoming free. A **discrete-event simulation** keeps a list of future events and jumps the clock straight to the earliest one. Nothing is computed for the quiet minutes between.'),
       recall('From step 2', 'A priority queue always hands back the smallest item. With event times as priorities, it hands back the **next event**. Your own heap does this job again.'),
       board('The whole loop', ['push the first call', 'while the queue is not empty:', '    pop the earliest event; clock = its time', '    handle it: it may push new future events', 'a call pushes "arrive"; "arrive" pushes "leave scene"; ...']),
-      recall('From Project 3, Dodge the Debris, steps 3 and 5', 'A {{while}} loop repeats until its condition is false. A **class** bundles a crew\'s state: where it is, whether it is free, when it will be.'),
+      recall('From Project 3, Dodge the Debris, steps 3 and 4', 'A {{while}} loop repeats until its condition is false. A **class** bundles a crew\'s state: where it is, whether it is free, when it will be.'),
       play('One night', 'Each bar is a crew\'s job. Red lines are calls left waiting.', 'n2p4_night'),
       turnN('A crew is sent at 02:10. It drives **6** min, treats for **20**, drives **9** to hospital, then **11** back to station. How many minutes until it is free at the station again?', 46, 0, '6 + 20 + 9 + 11 = **46** minutes. For all that time it cannot take another call.'),
     ] },
@@ -194,20 +194,20 @@ export const LESSONS: Lesson[][] = [
       turnN('Using policy 3 with the same numbers but a penalty of only **3** minutes, what is crew 2\'s cost, in minutes?', 7.83, 0.02, '7.33 + 0.167 × 3 = 7.33 + 0.50 = **7.83**. Crew 1: 6.0 + 0.333 × 3 = 7.0. Now crew 1 is cheaper: the penalty decides the policy.'),
     ] },
     { title: 'A fair comparison', subject: 'Statistics', screens: [
-      recall('From Project 4, Locust War, step 9', 'Give every policy the **same seeds**, so the same weather and swarms. Then a difference comes from the policy, not from luck.'),
+      recall('From Project 4, Locust War, Go further: spray planes', 'Give every policy the **same seeds**, so the same weather and swarms. Then a difference comes from the policy, not from luck.'),
       svgPic('Same night, three policies', 'Seed 17 makes one list of calls. All three policies face exactly that list.', SVG_SAMENIGHT),
       word('Make the calls first', 'Draw every call of a night (time and place) from the seed **before** any policy runs, and store them. If a policy drew random numbers while running, it would shift every later random number and the nights would no longer match.'),
       turnR('Why must the treatment times also come from a stored list, not drawn when a crew arrives?', 'Different policies send different crews, so they would draw random numbers in a different order. Then the "same" seed gives different nights, and the comparison is no longer fair.'),
     ] },
     { title: 'The tail: the 95th percentile', subject: 'Statistics', screens: [
-      recall('From Project 2, Blood Over the Ridge, step 10', 'The 95th percentile is the value 95% of results are below. Sort 1,000 results and it is about the 950th. {{np.percentile(x, 95)}} gives it.'),
+      recall('From Project 2, Blood Over the Ridge, Go further: thousand flights', 'The 95th percentile is the value 95% of results are below. Sort 1,000 results and it is about the 950th. {{np.percentile(x, 95)}} gives it.'),
       play('Mean against tail', 'Raise the share of calls that wait. Watch the mean, then the red line.', 'n2p4_tail'),
       board('From the picture', ['5% of calls wait extra:  mean 6.9 min,  95th percentile 9.4 min', '10% wait extra:  mean 7.5 min,  95th percentile 15.0 min', 'the mean grew 0.6 min; the 95th percentile grew 5.6 min']),
       word('Three numbers per policy', 'Report the **fraction reached within 8 minutes**, the **mean** response, and the **95th percentile**. Two policies with the same mean can treat the unluckiest 5% of patients very differently.'),
       turnN('You have **2,000** response times, sorted from fastest. Roughly which one is the 95th percentile?', 1900, 2, '95% of 2,000 = **1,900**: about the 1,900th time. Only 100 calls took longer.'),
     ] },
     { title: 'An interval on every number', subject: 'Statistics', screens: [
-      recall('From Project 4, Locust War, steps 8 and 9', 'The standard error of a mean is σ ÷ √n. A 95% confidence interval is the mean ± 1.96 standard errors.'),
+      recall('From Project 4, Locust War, step 6', 'The standard error of a mean is σ ÷ √n. A 95% confidence interval is the mean ± 1.96 standard errors.'),
       word('One number per night', 'Work out each figure **for each night**: that night\'s eight-minute fraction, its mean, its 95th percentile. Now each figure is a list of 500 values, one per night, and its interval comes from that list in the usual way.'),
       board('Worked example', ['500 nights; eight-minute fraction averages 82%', 'spread from night to night σ = 6 points', 'standard error = 6 ÷ √500 = 0.27 points', '95% interval: 82 ± 1.96 × 0.27 = 82 ± 0.53']),
       turnN('**500** nights, night-to-night spread **σ = 6** points. What is the ± half-width of the 95% interval, in points?', 0.526, 0.01, '6 ÷ √500 = 0.268. 1.96 × 0.268 = **0.526** points.'),
@@ -218,7 +218,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Choosing where to put things', subject: 'Maths', screens: [
       ev('Ice-cream vans on a beach', 'Two vans on a long beach. Where should they park so that nobody walks too far? Not both in the middle, and not at the two ends. Where you put things decides who you can serve.'),
       word('The words', 'Choosing sites for a fixed number of services is **facility location**. Here the score is **coverage**: how many people live within 8 minutes of some station. You choose 6 sites from a list of possible ones, the **candidates**.'),
-      recall('From Project 4, Locust War, step 9', '**Greedy**: give the first plane to where it does the most good, the next to the best place left, and so on.'),
+      recall('From Project 4, Locust War, Go further: spray planes', '**Greedy**: give the first plane to where it does the most good, the next to the best place left, and so on.'),
       play('Greedy stations', 'Step the stations from 1 to 3 in greedy mode.', 'n2p4_place', { k: 1 }),
       board('Greedy for stations', ['try every candidate on its own; keep the one covering most people', 'with that one fixed, try every second candidate; keep the best', 'repeat until you have placed them all', 'each new station only counts people not covered already']),
       turnN('In the picture, greedy\'s first station covers how many thousand people?', 27, 0, 'The middle of the west side covers 6 + 2 + 7 + 6 + 6 = **27** thousand: more than any other single site.'),
@@ -246,7 +246,7 @@ export const LESSONS: Lesson[][] = [
       turnN('In a night, **1,640** of **2,000** calls are reached within 8 minutes. What is the eight-minute fraction, in percent?', 82, 0, '1,640 ÷ 2,000 = 0.82 = **82%**.'),
     ] },
     { title: 'What the README must say', subject: 'Science', screens: [
-      recall('From Project 1, step 19', 'A report gives the question, the model and its assumptions, verification, validation, results with uncertainty, and limits.'),
+      recall('From Project 1, step 10', 'A report gives the question, the model and its assumptions, verification, validation, results with uncertainty, and limits.'),
       word('Verification here', 'Two checks show the code does what you claim: your Dijkstra matches SciPy on 100 random graphs, and the Markov steady state agrees two ways, eigenvector and simulation, to 2e-3.'),
       word('Limits', 'Name what the model leaves out: hospitals never full, one kind of call, simplified traffic, call rates from published averages. And name the **city** and the **data**: a coverage number belongs to one place.'),
       turnR('Your headline is "84% reached within 8 minutes". What should sit right next to it?', 'Its 95% interval, and the **95th percentile** response time with its interval: the average hides the patients who waited longest. And which city and data it is about.'),

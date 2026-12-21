@@ -70,7 +70,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Each 1 mm slice lets a particle through with chance **0.95**. What is the chance it gets through **3** slices? (Three decimal places.)', 0.857, 0.001, '0.95 × 0.95 × 0.95 = **0.857**.'),
     ] },
     { title: 'How many get through a wall', subject: 'Physics', screens: [
-      recall(`From ${P4}, step 7`, 'Multiplying by the same number again and again is **exponential**. There it was a growth factor above 1. Here it is a survival factor below 1, so the number shrinks.'),
+      recall(`From ${P4}, Go further: breeding`, 'Multiplying by the same number again and again is **exponential**. There it was a growth factor above 1. Here it is a survival factor below 1, so the number shrinks.'),
       play('Cut the wall into slices', 'Each slice lets through the same share of what reaches it. Add slices and watch the steps turn into a smooth curve.', 'n2p2_slices'),
       board('Thinner and thinner slices, 20 mm of wall', ['20 slices of 1 mm:  0.95²⁰ = 0.3585', '200 slices of 0.1 mm:  0.995²⁰⁰ = 0.3670', '2,000 slices:  0.9995²⁰⁰⁰ = 0.3678', 'the answer settles on 0.36788...']),
       word('The number e', 'That settling value is **e⁻¹**, where **e = 2.718...** is a fixed number like π. With infinitely thin slices, the fraction getting past depth x is **e^(−μx)**, said "e to the minus mu x". In Python: {{np.exp(-mu * x)}}.'),
@@ -102,17 +102,17 @@ export const LESSONS: Lesson[][] = [
       turnN('u = **0.25** and μ = **0.05** per mm. How far does this particle travel, in mm? (One decimal place.)', 27.7, 0.05, '−ln(0.25) = 1.386. 1.386 / 0.05 = **27.7 mm**.'),
     ] },
     { title: 'Firing thousands in code', subject: 'Programming', screens: [
-      recall(`From ${P1}, step 16`, 'A random generator made with a **seed** gives the same numbers every run: {{rng = np.random.default_rng(seed)}}.'),
+      recall(`From ${P1}, Go further: noisy world`, 'A random generator made with a **seed** gives the same numbers every run: {{rng = np.random.default_rng(seed)}}.'),
       word('The zero trap', '{{rng.random(n)}} gives n uniform numbers from 0 up to, but not including, 1. Once in a long while it gives exactly 0, and ln(0) is minus infinity. **1 − u** runs from just above 0 up to 1, which is safe.'),
       code('In code', 'A generic example with heights. A comparison on a whole array gives True or False for each one, and the mean of those is the fraction that were True.', 'rng = np.random.default_rng(1)\nu = 1.0 - rng.random(10_000)      # in (0, 1]: never exactly 0\nheights = 150 + 40 * u\nprint(np.mean(heights > 180))      # fraction taller than 180'),
-      recall(`From ${P2}, step 10`, 'Running a simulation many times with random inputs is a **Monte Carlo** study, and a **histogram** shows where the results fell. Plot one of your path lengths: it should look like the curve.'),
+      recall(`From ${P2}, Go further: thousand flights`, 'Running a simulation many times with random inputs is a **Monte Carlo** study, and a **histogram** shows where the results fell. Plot one of your path lengths: it should look like the curve.'),
       turnN('You fire **200,000** particles with μ = **0.05** per mm. About how many get past **40 mm**? (Use e^(−μx).)', 27067, 300, 'e^(−0.05 × 40) = e⁻² = 0.1353. 200,000 × 0.1353 = **27,067**.'),
     ] },
   ],
   // Step 4: report the uncertainty
   [
     { title: 'How sure is each number?', subject: 'Statistics', screens: [
-      recall(`From ${P1}, step 16, and ${P2}, step 10`, 'A fraction p from N trials wobbles by its **standard error**, √(p(1 − p) / N). Four times the trials halves it.'),
+      recall(`From ${P1}, Go further: noisy world, and ${P2}, Go further: thousand flights`, 'A fraction p from N trials wobbles by its **standard error**, √(p(1 − p) / N). Four times the trials halves it.'),
       play('Run it 25 times, three sizes', 'Each dot is a full run. Each column has four times the particles of the one before.', 'n2p2_spread'),
       board('Fraction past 20 mm, p = 0.368', ['N = 20,000:  √(0.368 × 0.632 / 20,000) = 0.0034', 'N = 80,000:  0.0017', 'four times the particles, half the error']),
       word('Why it has to halve', 'If the error does not halve when N goes up four times, the particles are not independent, usually because the seed is reused inside the loop. This check catches it.'),
@@ -120,7 +120,7 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'Sum and sum of squares', subject: 'Maths', screens: [
       ev('Keeping score in pencil', 'You can keep a running total of a long game without writing down every round. Two totals are enough for an average and its spread.'),
-      recall(`From ${P1}, step 15`, '**σ** (sigma), the standard deviation, measures how spread out values are around their average.'),
+      recall(`From ${P1}, Go further: learning`, '**σ** (sigma), the standard deviation, measures how spread out values are around their average.'),
       word('The two totals', 'For each cell keep **S1 = sum of the values** and **S2 = sum of the squares**. Then **mean = S1 / N**, **σ² = S2 / N − mean²**, and the **standard error = σ / √N**.'),
       board('Worked example, 8 values', ['2, 4, 4, 4, 5, 5, 7, 9', 'S1 = 40,  mean = 40 / 8 = 5', 'S2 = 232,  S2 / N = 29', 'σ² = 29 − 5² = 4,  σ = 2', 'standard error = 2 / √8 = 0.707']),
       code('In code', 'A generic example: rain gauges, adding one day at a time. One {{+=}} per total per day.', 'S1 = np.zeros(3); S2 = np.zeros(3)\nfor day in rain:                 # rain: one row per day, one column per gauge\n    S1 += day\n    S2 += day * day\nmean = S1 / len(rain)\nse = np.sqrt((S2 / len(rain) - mean**2) / len(rain))'),
@@ -141,7 +141,7 @@ export const LESSONS: Lesson[][] = [
       ev('Pinball', 'A pinball does not stop when it hits a bumper. It flies off in a new direction and carries on until it drains or hits the next one.'),
       word('The words', 'So far every interaction stopped the particle: it was **absorbed**. Often instead it **scatters**: it flies off in a new direction, usually with less energy, and you keep following it.'),
       play('Turn scattering on', 'At 0 you get the plain exponential back. Raise it and some particles bounce back out of the wall the way they came.', 'n2p2_scatter'),
-      recall(`From ${P1}, step 8`, 'A slanted distance splits into parts: along = distance × cos θ, across = distance × sin θ.'),
+      recall(`From ${P1}, step 7`, 'A slanted distance splits into parts: along = distance × cos θ, across = distance × sin θ.'),
       board('One scattered step, seen from the side', ['the particle is 10 mm into the wall', 'it scatters to 60° from straight in, and goes 20 mm', 'depth gained = 20 × cos 60° = 20 × 0.5 = 10 mm', 'new depth = 10 + 10 = 20 mm']),
       turnN('A particle at depth **10 mm** goes **20 mm** at **60°** from straight in. What is its new depth, in mm?', 20, 0, '10 + 20 × cos 60° = 10 + 10 = **20 mm**.'),
     ] },
@@ -164,7 +164,7 @@ export const LESSONS: Lesson[][] = [
       ev('A to-do pile', 'You keep jobs on a pile of cards. Take the top card and do it. Sometimes a job creates new jobs: put those cards on top. You are done when the pile is empty.'),
       svgPic('The same, in code', 'A list used this way is called a **stack**.', SVG_STACK),
       code('In code', '{{pop()}} takes the last item off the list; {{append}} puts one on. A generic example: folders that contain folders.', "to_do = ['home']\ncount = 0\nwhile to_do:                      # stops when the list is empty\n    folder = to_do.pop()\n    count += 1\n    for sub in subfolders(folder):\n        to_do.append(sub)"),
-      recall(`From ${P1}, step 14`, 'A **sweep** runs the same experiment for a list of settings and keeps every result. Here: one run per wall thickness, then plot dose against thickness.'),
+      recall(`From ${P1}, Go further: breaking gain`, 'A **sweep** runs the same experiment for a list of settings and keeps every result. Here: one run per wall thickness, then plot dose against thickness.'),
       turnN('One primary makes **3** secondaries, and each of those makes **2** more, which make none. How many particles does the loop follow in total?', 10, 0, '1 + 3 + 3 × 2 = 1 + 3 + 6 = **10**.'),
     ] },
   ],
@@ -210,7 +210,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Hull **1.8 mSv/day**, shelter **0.9 mSv/day**, **8 hours** a day in the shelter. What is the crew\'s daily dose, in mSv?', 1.5, 0.001, '(16 × 1.8 + 8 × 0.9) ÷ 24 = 36 ÷ 24 = **1.5 mSv/day**.'),
     ] },
     { title: 'Least mass under a limit', subject: 'Maths', screens: [
-      recall(`From ${P2}, step 6`, 'A **constrained optimisation** finds the best setting that still obeys a rule. There you tried every setting on a grid.'),
+      recall(`From ${P2}, Go further: power budget`, 'A **constrained optimisation** finds the best setting that still obeys a rule. The simplest way is to try every setting on a grid.'),
       word('Letting SciPy search', 'With three or more knobs a grid gets slow. {{scipy.optimize.minimize}} walks downhill instead. You give it a **cost** to make small, **bounds** on each knob, and **constraints**: functions that must stay at or above zero.'),
       code('In code', 'A generic example: make x + 2y as small as possible, but x × y must be at least 8. Write the rule as "x × y − 8 ≥ 0". {{lambda}} is the one-line function from Project 3.', "from scipy.optimize import minimize\ncost = lambda v: v[0] + 2 * v[1]\nrule = {'type': 'ineq', 'fun': lambda v: v[0] * v[1] - 8}\nres = minimize(cost, x0=[1, 1], bounds=[(0, 10), (0, 10)], constraints=[rule])\nprint(res.x)   # about [4, 2]"),
       word('Your rule', 'The dose limit becomes **limit − dose ≥ 0**. Give every thickness an upper bound, or the optimiser may pile all the mass in one impossible place.'),
@@ -234,14 +234,14 @@ export const LESSONS: Lesson[][] = [
       turnN('Your dose grid is **40 × 40 × 80** cells. How many cells is that?', 128000, 0, '40 × 40 × 80 = **128,000** cells.'),
     ] },
     { title: 'Colours for numbers that span powers of ten', subject: 'Maths', screens: [
-      recall(`From ${P4}, step 10`, 'A **colour map** turns a number into a colour by squeezing it into 0 to 1 first.'),
-      recall(`From ${P3}, step 4`, 'Log axes space powers of ten evenly: 0.001 to 0.01 gets the same room as 0.1 to 1.'),
+      recall(`From ${P4}, step 7`, 'A **colour map** turns a number into a colour by squeezing it into 0 to 1 first.'),
+      recall(`From ${P3}, Go further: step size`, 'Log axes space powers of ten evenly: 0.001 to 0.01 gets the same room as 0.1 to 1.'),
       play('Linear against log', 'The same thirty cells, coloured two ways.', 'n2p2_logcolour'),
       word('The rule', 'Dose falls by a factor of thousands through a shield. Colour by **log₁₀ of the dose** and every factor of ten gets its own colours. PyVista does this with {{log_scale=True}}. Say on the picture that the scale is logarithmic.'),
       turnN('What is **log₁₀(0.001)**?', -3, 0, '0.001 = 10⁻³, so log₁₀(0.001) = **−3**.'),
     ] },
     { title: 'Writing it up honestly', subject: 'Science', screens: [
-      recall(`From ${P1}, step 19`, '**Verification**: does the code do the maths right? **Validation**: is the maths a good enough picture of reality?'),
+      recall(`From ${P1}, step 10`, '**Verification**: does the code do the maths right? **Validation**: is the maths a good enough picture of reality?'),
       board('Sort your checks', ['mean path = 1/μ: verification', 'no scattering matches e^(−μx): verification', 'error halves with 4N: verification', 'mission dose against the published 1.01 Sv: validation']),
       word('The headline', 'Lead with the dose-against-mass curve, its error bars, and the knee. That is the number a mission designer would act on.'),
       word('Limits', 'Say plainly: simplified physics with no real nuclear model, one kind of particle, a steady space environment, a simple shape. Real work uses codes like **GEANT4** or **HZETRN**. Yours is a teaching model.'),
