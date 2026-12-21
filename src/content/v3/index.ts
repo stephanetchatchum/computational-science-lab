@@ -17,6 +17,7 @@ import { GUIDES_V3_STAGE5 } from './guides5';
 import { GUIDES_V3_STAGE6 } from './guides6';
 import { LESSONS_BY_PROJECT } from './lessons/index.js';
 import { TASKS_BY_PROJECT } from './tasks/index.js';
+import { EXTRAS_BY_PROJECT } from './extras/index.js';
 
 export const PROJECTS_V3: LegacyProject[] = [...PROJECTS_V3_03, ...PROJECTS_V3_47];
 
@@ -39,6 +40,11 @@ for (const [id, lessons] of Object.entries(LESSONS_BY_PROJECT)) {
 for (const [id, tasks] of Object.entries(TASKS_BY_PROJECT)) {
   const g = GUIDES_V3[id];
   if (g) g.steps.forEach((st, i) => { if (tasks[i]?.length) st.tasks = tasks[i]; });
+}
+// Mark the optional "Go further" steps: extras[k] is guide step k (1-based).
+for (const [id, extras] of Object.entries(EXTRAS_BY_PROJECT)) {
+  const g = GUIDES_V3[id];
+  if (g) g.steps.forEach((st, i) => { if (extras[i + 1]) st.extra = extras[i + 1]; });
 }
 
 /** The 16 projects that together cover every concept; the rest add depth. */

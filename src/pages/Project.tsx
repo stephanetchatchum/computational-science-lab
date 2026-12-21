@@ -251,13 +251,15 @@ function BuildTab({ p, eg, guideKey }: { p: P; eg: EffGuide; guideKey: string })
       <nav className="stepper" aria-label="Steps">
         {main.map((i, k) => { const s = steps[i]; return <button key={s.key} title={stripMarkup(s.t)} aria-label={`Step ${k}${prog[s.key] ? ' (done)' : ''}`} aria-current={i === cur ? 'step' : undefined}
           className={`${prog[s.key] ? 'done' : ''} ${i === cur ? 'on' : ''} ${s.origin === 'added' ? 'added' : ''} ${s.optional ? 'opt' : ''}`} onClick={() => { setAll(false); go(i); }}>{prog[s.key] ? '✓' : k}</button>; })}
+        {extras.length > 0 && <button className="go-further-pill" onClick={() => document.getElementById('go-further')?.scrollIntoView({ behavior: state.settings.reducedMotion ? 'auto' : 'smooth' })}>+ Go further · {extras.length} optional</button>}
       </nav>
       {cur === 0 && !all && startEpisode(p.id) && !state.guideProgress[p.id]?.['ep:' + startEpisode(p.id)!.id] && <EpisodeCard ep={startEpisode(p.id)!} />}
       {(all ? main : [cur]).map(view)}
-      {extras.length > 0 && <details className="extras" open={!!steps[cur]?.extra}>
-        <summary>Go further (optional) · {extras.length} extra steps, for after you finish</summary>
+      {extras.length > 0 && <section className="extras" id="go-further" aria-labelledby="go-further-h">
+        <h3 id="go-further-h">Go further <span className="badge violet">optional</span></h3>
+        <p className="faint small">{extras.length} extra steps for after you finish. They don't count towards your progress: pick any, in any order.</p>
         <ul>{extras.map(i => <li key={steps[i].key}><button className={`linklike ${i === cur ? 'on' : ''}`} onClick={() => { setAll(false); go(i); }}>{prog[steps[i].key] ? '✓ ' : ''}{stripMarkup(steps[i].t)}</button> <span className="faint">{steps[i].extra}</span></li>)}</ul>
-      </details>}
+      </section>}
       {SNAPSHOTS[p.id] && <details style={{ marginTop: 16 }}>
         <summary className="muted" style={{ fontSize: '.88rem' }}>API down? Backup data for this project</summary>
         <ul className="list" style={{ marginTop: 8, fontSize: '.88rem' }}>{SNAPSHOTS[p.id].map(s => <li key={s.file}>{s.what}: <a href={snapshotUrl(s.file)} target="_blank" rel="noreferrer"><code>{s.file}</code></a></li>)}</ul>

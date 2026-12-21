@@ -496,7 +496,8 @@ details > summary{cursor:pointer;}
 :root[data-theme="light"] .task-goal{background:#eef5ff; border-color:#b9d4f5;}
 
 /* "Go further" extras: optional steps outside the main path */
-.extras{margin:16px 0 0; padding:10px 14px; border:1px dashed var(--line-2); border-radius:10px;}
-.extras summary{cursor:pointer; color:var(--text-soft); font-size:.9rem;}
-.extras ul{margin:10px 0 0; padding-left:18px; display:grid; gap:6px; font-size:.88rem;}
+.extras{margin:18px 0 0; padding:14px 16px; border:1.5px solid var(--violet, #8b5cf6); border-radius:12px; background:color-mix(in srgb, var(--violet, #8b5cf6) 8%, transparent);}
+.extras h3{margin:0 0 4px; font-size:1rem; display:flex; gap:8px; align-items:center;}
+.extras ul{margin:10px 0 0; padding-left:18px; display:grid; gap:6px; font-size:.9rem;}
 .extras .linklike.on{font-weight:600;}
+.go-further-pill{margin-left:6px; border:1.5px solid var(--violet, #8b5cf6); color:var(--violet, #8b5cf6); background:transparent; border-radius:999px; padding:4px 12px; font-size:.8rem; font-weight:600;}

@@ -15,7 +15,9 @@ describe('Project 1 is one week: 10 main steps, the rest optional', () => {
     window.location.hash = '#/project/n0p1?tab=build&step=6';
     render(<App />);
     expect(await screen.findByText('Step 6 of 11')).toBeInTheDocument();
-    expect(document.querySelectorAll('.stepper button').length).toBe(12);
+    expect(document.querySelectorAll('.stepper button:not(.go-further-pill)').length).toBe(12);
+    expect(screen.getByRole('button', { name: '+ Go further · 9 optional' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Go further/ })).toBeInTheDocument();
     expect(screen.getByText(/0 of 12 steps done/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Find the stall speed/ }));
     expect(await screen.findByText('Go further 1 of 9')).toBeInTheDocument();
