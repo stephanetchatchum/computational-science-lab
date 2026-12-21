@@ -2,9 +2,13 @@
  * Numbers in the n1p2 (Locust War) build task cards, recomputed here from the same formulas the cards teach.
  * RNG-based counts (414 and 1240 neighbour pairs, the 5.4 to 5.8 spread band) come from NumPy's default_rng and were
  * checked with a Python reference implementation; here we only check that the cards quote them consistently.
+ * One week, about ten hours: guide steps 1, 2, 3, 4, 6, 8, 10, 11 are the main path (page steps 1 to 8);
+ * guide steps 5, 7 and 9 are optional "Go further" extras, called by name.
  */
 import { describe, it, expect } from 'vitest';
 import { TASKS } from '../src/content/v3/tasks/n1p2';
+import { EXTRAS } from '../src/content/v3/extras/n1p2';
+import { GUIDES_V3 } from '../src/content/v3/index';
 
 type V = [number, number, number];
 const text = (step: number) => JSON.stringify(TASKS[step - 1]);
@@ -56,6 +60,21 @@ function stats(xs: number[], ys: number[], k = 1) {
 }
 const lin = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
 
+// The page numbers main-path steps by position; Go further steps by name.
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 8: 6, 10: 7, 11: 8 };
+const EXTRA_NAME: Record<number, string> = { 5: 'neighbour grid', 7: 'breeding', 9: 'spray planes' };
+const MAIN = Object.keys(PAGE).map(Number);
+const COMMIT = (n: number) => (PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `);
+const steps = () => GUIDES_V3.n1p2.steps;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+
+/* ---------- the 30-day finish (page 8): pure wind drift of the centre, hour by hour ---------- */
+function drift(hours: number) {
+  let x = 0, y = 0, maxX = 0, minY = 0;
+  for (let t = 0; t < hours; t++) { const [u, v] = windAt(t, x, y); x += u; y += v; maxX = Math.max(maxX, x); minY = Math.min(minY, y); }
+  return { x, y, maxX, minY };
+}
+
 describe('n1p2 build tasks', () => {
   it('11 steps, each ending with exactly "Save your work to Git."', () => {
     expect(TASKS.length).toBe(11);
@@ -103,12 +122,14 @@ describe('n1p2 build tasks', () => {
     expect(W.coh * cohesion([0, 0, 0], [[0.25, 0, 0]])[0]).toBe(0.125);
     ['**[[0.25, 0, 0], [−0.25, 0, 0]]**', '+0.125'].forEach(s => has(4, s));
     ['**−1.875**', '**+1.875**', '**414**', '**6 passed**'].forEach(s => has(4, s));
+    has(4, 'real wind comes in step 5');
   });
 
   it('step 5: swarm spread and memory wall', () => {
     expect(10 * (500 / 200) ** (1 / 3)).toBeCloseTo(13.57, 2);
     expect((50000 ** 2 * 3 * 8) / 1e9).toBeCloseTo(60, 6);
-    ['**13.57**', '**1240**', '**60 GB**'].forEach(s => has(5, s));
+    ['**13.57**', '**1240**', '**60 GB**', 'Still **7 passed**', 'speedup.png'].forEach(s => has(5, s));
+    expect(text(5)).not.toContain('6 passed');
   });
 
   it('step 6: wind file, interpolation and one day of drift', () => {
@@ -150,9 +171,15 @@ describe('n1p2 build tasks', () => {
     ['**177.2**', '**725,205**', '**2,910,081**', '**1,799,967**', '**1.2592**', '**0.9481**', 'week **11**', '**8 weeks**'].forEach(s => has(7, s));
   });
 
-  it('step 8: baseline drift equals the step 6 ride; skill example', () => {
+  it('step 8 (page 6): baseline drift equals the page 5 ride; skill example', () => {
     expect(1 - 45 / 60).toBeCloseTo(0.25, 12);
     has(8, '**(210.9, 156.3, 0)**'); has(8, '**0.25**');
+    has(8, 'pure wind ride of step 5');
+    // Python reference, scorecard(ds, runs=20): model MAE 4.03, 7.56, 10.34 km; baseline 2.86, 4.47, 5.43 km; SEs 0.35 to 0.89.
+    const model = [4.028, 7.558, 10.337], base = [2.862, 4.473, 5.429];
+    expect(model.map(x => +x.toFixed(1))).toEqual([4.0, 7.6, 10.3]); expect(base.map(x => +x.toFixed(1))).toEqual([2.9, 4.5, 5.4]);
+    model.forEach((m, i) => expect(m).toBeGreaterThan(base[i]));
+    ['**2.9**', '**4.5**', '**5.4 km**', '**4.0**', '**7.6**', '**10.3 km**'].forEach(s => has(8, s));
   });
 
   it('step 9: strips, greedy planes and the interval', () => {
@@ -172,7 +199,13 @@ describe('n1p2 build tasks', () => {
     ['**[ True False  True]**', '**(12, 1.5)**', '**5**', '**2.94**'].forEach(s => has(9, s));
   });
 
-  it('step 10: big terrain, data per frame, arrows, colour and date', () => {
+  it('step 10 (page 7): big terrain, data per frame, arrows, colour and date', () => {
+    const m = drift(720);
+    expect(Math.round(m.maxX / 100) * 100).toBe(1800); expect(Math.round(-m.minY / 10) * 10).toBe(1360);
+    expect(m.maxX).toBeLessThan(2500); expect(m.minY).toBeGreaterThan(-2000);   // the big map still holds the whole month
+    ['**1,800 km**', '**1,360 km**'].forEach(s => has(10, s));
+    expect((100000 ** 2 * 3 * 8) / 1e9).toBeCloseTo(240, 6);
+    has(10, '**240 GB**');
     const [mn, mx, av] = stats(lin(-500, 2500, 301), lin(-2000, 1000, 301), 15);
     expect(mn).toBeCloseTo(273.0, 1); expect(mx).toBeCloseTo(934.5, 1); expect(av).toBeCloseTo(438.3, 1);
     expect((100000 * 3 * 4) / 1e6).toBe(1.2);
@@ -183,5 +216,65 @@ describe('n1p2 build tasks', () => {
     const d45 = new Date(Date.UTC(2026, 2, 1) + 45 * 86400e3);
     expect([d45.getUTCDate(), d45.getUTCMonth()]).toEqual([15, 3]);
     ['**273.0**', '**934.5**', '**438.3**', '**(100000, 3)**', '**1.2 MB**', '**16.1 km**', '**0.4**', '**05 March 2026 04:00**', '**15 April**'].forEach(s => has(10, s));
+  });
+
+  it('step 11 (page 8): a month of swarm ends where the wind drift says', () => {
+    const d = drift(720);
+    expect(d.x).toBeCloseTo(1278.6, 1); expect(d.y).toBeCloseTo(-1211.8, 1);
+    expect(Math.round(Math.hypot(d.x, d.y))).toBe(1762);
+    expect(30 * 24).toBe(720);
+    expect(720 / 30).toBe(24);   // 720 ticks at 30 a second
+    const end = new Date(Date.UTC(2026, 2, 1) + 720 * 3600e3);
+    expect([end.getUTCDate(), end.getUTCMonth(), end.getUTCHours()]).toEqual([31, 2, 0]);
+    ['**720**', '**(1278.6, −1211.8)**', '**[1278.6 -1211.8 0.]**', '**1,762 km**', '**31 March 2026 00:00**', '**24 s**', '**7 passed**', '**262.5 km**', '**1e-12**'].forEach(s => has(11, s));
+    // Python reference (1,000 locusts, seeds 0, 1, 2): centres 1.8, 5.1 and 2.2 km from the baseline, swarm about 24 to 26 km across.
+    ['**2 to 5 km**', '**25 km**'].forEach(s => has(11, s));
+    const g = steps()[10];
+    expect(g.see).toContain('31 March 2026 00:00'); expect(g.see).toContain('(1278.6, −1211.8)'); expect(g.see).toContain('**7 passed**');
+    expect(g.hint).toContain('1,762 km');
+  });
+});
+
+describe('n1p2 one-week main path', () => {
+  it('the guide marks guide steps 5, 7 and 9 as Go further, and nothing else', () => {
+    expect(Object.keys(EXTRAS).map(Number).sort((a, b) => a - b)).toEqual([5, 7, 9]);
+    steps().forEach((st, i) => expect(!!st.extra, `guide step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(steps().filter(st => !st.extra).length).toBe(8);
+  });
+  it('main-path steps have 2 to 9 cards, about ten hours in all, and page-numbered commits', () => {
+    for (const n of MAIN) {
+      const t = TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeGreaterThanOrEqual(2);
+      expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(t[t.length - 1].pattern, `step ${n}`).toContain(COMMIT(n));
+    }
+    const total = MAIN.reduce((a, n) => a + TASKS[n - 1].length, 0);
+    expect(total).toBe(57);
+    expect(total).toBeGreaterThanOrEqual(50); expect(total).toBeLessThanOrEqual(75);
+    for (const n of [5, 7, 9]) {
+      expect(TASKS[n - 1].length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(TASKS[n - 1].at(-1)!.pattern, `step ${n}`).toContain(COMMIT(n));
+    }
+  });
+  it('the main path never leans on an extra', () => {
+    for (const n of MAIN) {
+      const all = strip(TASKS[n - 1]) + strip({ ...steps()[n - 1], tasks: undefined, extra: undefined });
+      expect(all, `guide step ${n}`).not.toMatch(/neighbour_pairs_grid|make_swarm|best_time|grid=True|rainfall\(|vegetation\(|multiplier\(|grow\(|breeding\.png|in_strip|best_strips|season\(|CROP_HA|speedup\.png|\b1240\b/);
+    }
+  });
+  it('every learner-visible "step N" is a page number; extras are called by name', () => {
+    for (const [i, st] of steps().entries()) {
+      for (const m of (strip(TASKS[i]) + strip({ ...st, tasks: undefined })).matchAll(/(?<!Project \d, )[Ss]teps? (\d+)/g)) {   // "Project 1, step 10" is another project's page
+        expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(8);
+      }
+    }
+    // Extras that build on main-path work say so on their first card.
+    for (const n of [5, 9]) expect(TASKS[n - 1][0].goal, `step ${n}`).toMatch(/You already have/);
+    expect(TASKS[6][0].goal).toMatch(/Go further stands on its own/);
+  });
+  it('test counts on the main path: 1 of 4, then 4, 6, 7, and 7 at the finish', () => {
+    has(2, '**3 failed, 1 passed**'); has(3, '**4 passed**'); has(4, '**6 passed**'); has(6, '**7 passed**'); has(11, '**7 passed**');
+    expect(4 + 2 + 1).toBe(7);
+    expect(steps()[5].see).toContain('**7 passed**');
   });
 });

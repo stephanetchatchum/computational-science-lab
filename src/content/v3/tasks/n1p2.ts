@@ -2,6 +2,10 @@
  * Build tasks for project n1p2: TASKS[i] splits guide step i into small task cards (same order as the guide's steps).
  * Written to the rules in docs/TASKS.md (goal first, then one idea at a time). Numbers are checked in tests/tasks_n1p2.test.ts.
  *
+ * One week, about ten hours. The main path is guide steps 1, 2, 3, 4, 6, 8, 10, 11, which the page shows as steps 1 to 8.
+ * Guide steps 5 (neighbour grid), 7 (breeding) and 9 (spray planes) are optional "Go further" extras (src/content/v3/extras/n1p2.ts).
+ * Every learner-visible "step N" is a page number; extras are called by name ("Go further: neighbour grid").
+ *
  * Names used across steps (keep them identical):
  *   units: km and hours everywhere (speeds in km/h; wind files in m/s are multiplied by 3.6).
  *   src/viewer.py   hills(X, Y), load_terrain(), run(), EXAG
@@ -16,10 +20,11 @@
  */
 import type { BuildTask } from '../../legacy/curriculum.js';
 
-const GIT = (n: number, msg: string): BuildTask => ({
+// label is "Step N" with the PAGE number on the main path, or "Go further, <name>" for an optional extra.
+const GIT = (label: string, msg: string): BuildTask => ({
   task: 'Save your work to Git.',
   where: 'Git Bash, in the project folder.',
-  pattern: `git add src/ tests/\ngit commit -m "Step ${n}: ${msg}"\ngit push`,
+  pattern: `git add src/ tests/\ngit commit -m "${label}: ${msg}"\ngit push`,
   check: '{{git status}} afterwards says **nothing to commit**. **.venv** must never be added, and nor must big data files you downloaded (put {{data/*.nc}} in **.gitignore** if they are over a few MB).',
 });
 
@@ -139,7 +144,7 @@ export const TASKS: BuildTask[][] = [
       hints: ['It is the random walk from the lesson, on 2,000 rows at once.', "{{pos[:, :2] += rng.normal(0.0, 0.3, (2000, 2))}}, then {{dots.set_data(pos * [1, 1, EXAG], size=3, face_color='yellow')}}."],
       mistakes: [['**UnboundLocalError: local variable \'pos\' referenced before assignment**', 'You wrote {{pos = pos + ...}} inside {{tick}}. Assigning makes Python treat {{pos}} as a new local name. Change the array in place with {{+=}} on a slice, as in the pattern.'], ['**The spread grows much faster**', 'You moved z too: the cloud sinks into the hills. Only {{pos[:, :2]}} gets the random step.']],
     },
-    GIT(1, 'a swarm with no rules over terrain'),
+    GIT('Step 1', 'a swarm with no rules over terrain'),
   ],
   // Step 2: write the checks for the three rules
   [
@@ -187,7 +192,7 @@ export const TASKS: BuildTask[][] = [
       check: 'Run the tests: **3 failed, 1 passed**. The one that passes is the empty-neighbour test.',
       mistakes: [['**TypeError: ... unexpected keyword argument \'radius\'**', 'The test calls {{separation(..., radius=2.0)}}, so the third argument must be called exactly {{radius}}.']],
     },
-    GIT(2, 'checks for the three rules'),
+    GIT('Step 2', 'checks for the three rules'),
   ],
   // Step 3: write the rules and the slow version
   [
@@ -241,14 +246,14 @@ export const TASKS: BuildTask[][] = [
         '{{WEIGHTS}} is a dictionary: {{WEIGHTS[\'sep\']}} reads the separation weight. These are the sliders of the lesson\'s mixing desk.',
         '{{NEIGHBOUR_RADIUS = 5.0}} (km): who counts as a neighbour for alignment and cohesion.',
         '{{SEP_RADIUS = 0.5}} (km): separation only pushes inside this, much smaller, distance.',
-        '{{MAX_SPEED = 3.0}} (km/h): the speed cap. These exact numbers were chosen so the swarm holds together in the 30-day forecasts of step 8. The lesson\'s 1.5 for separation is only a worked example.',
+        '{{MAX_SPEED = 3.0}} (km/h): the speed cap. These exact numbers were chosen so the swarm holds together in the 30-day forecasts of step 6. The lesson\'s 1.5 for separation is only a worked example.',
       ],
       where: '**src/agents.py**, top of the file, under {{import numpy as np}} and {{from src.rules import separation, alignment, cohesion}}.',
       pattern: "SETTINGS = {'speed': 1.2, 'volume': 0.8}\nMAX_VOLUME = 10.0",
       patternNote: 'Yours: {{WEIGHTS = {\'sep\': 0.5, \'ali\': 1.0, \'coh\': 0.5}}}, {{NEIGHBOUR_RADIUS = 5.0}}, {{SEP_RADIUS = 0.5}}, {{MAX_SPEED = 3.0}}.',
       names: [['SETTINGS', 'your {{WEIGHTS}}'], ['MAX_VOLUME', 'your {{NEIGHBOUR_RADIUS}}, {{SEP_RADIUS}} and {{MAX_SPEED}}']],
       check: '{{python -c "from src.agents import WEIGHTS; print(WEIGHTS)"}} prints **{\'sep\': 0.5, \'ali\': 1.0, \'coh\': 0.5}**.',
-      mistakes: [['**Used the lesson\'s 1.5 for separation**', 'The tests still pass, but in step 8 the swarm explodes: with sep 1.5 and a 1 km separation radius, a few locusts end up 900 km from the centre within 30 days. The guide\'s "stuck" table names exactly this.']],
+      mistakes: [['**Used the lesson\'s 1.5 for separation**', 'The tests still pass, but in step 6 the swarm explodes: with sep 1.5 and a 1 km separation radius, a few locusts end up 900 km from the centre within 30 days. The guide\'s "stuck" table names exactly this.']],
     },
     {
       task: 'Write {{cap_speed(v)}}: shrink any velocity faster than {{MAX_SPEED}} back to that speed.',
@@ -304,7 +309,7 @@ export const TASKS: BuildTask[][] = [
       pattern: 'python -m pytest -q tests/test_locust.py',
       check: '**4 passed**.',
     },
-    GIT(3, 'three rules and the slow loop version'),
+    GIT('Step 3', 'three rules and the slow loop version'),
   ],
   // Step 4: write the fast version and prove it is the same model
   [
@@ -312,7 +317,7 @@ export const TASKS: BuildTask[][] = [
       task: 'Paste the guide\'s new tests at the bottom of **tests/test_locust.py** and run them.',
       where: 'Bottom of **tests/test_locust.py**. A second {{import numpy as np}} in the middle of the file is harmless.',
       pattern: 'python -m pytest -q tests/test_locust.py',
-      patternNote: 'Pure setup. The second new test already uses {{wind=}} and {{rules_off=}}, so {{step_fast}} needs both from today, even though real wind comes in step 6. Task 5 does it.',
+      patternNote: 'Pure setup. The second new test already uses {{wind=}} and {{rules_off=}}, so {{step_fast}} needs both from today, even though real wind comes in step 5. Task 5 does it.',
       check: 'An **ERROR** with **ModuleNotFoundError: No module named \'src.fast\'**.',
     },
     {
@@ -397,13 +402,13 @@ export const TASKS: BuildTask[][] = [
         ['**Gap around 1e-15**', 'That passes: it is only rounding. With pairs in the order {{np.nonzero}} gives, the reference gets exactly 0.'],
       ],
     },
-    GIT(4, 'array version agrees with the loop'),
+    GIT('Step 4', 'array version agrees with the loop'),
   ],
   // Step 5: add the neighbour grid and measure the speedup
   [
     {
       task: 'Write {{make_swarm(n, seed)}}: a random swarm of any size with the same crowding.',
-      goal: 'A fair race needs fair swarms. If 50,000 locusts were packed in the same space as 200, each would have thousands of neighbours. So the swarm gets wider as n grows: **8 times** the locusts makes it **twice** as wide, which keeps the same number per cubic km. For 500 locusts the spread is **13.57** km.',
+      goal: 'You already have {{step_fast}} and its agreement test from step 4; this Go further makes it faster for big swarms and measures by how much. First, a fair race needs fair swarms. If 50,000 locusts were packed in the same space as 200, each would have thousands of neighbours. So the swarm gets wider as n grows: **8 times** the locusts makes it **twice** as wide, which keeps the same number per cubic km. For 500 locusts the spread is **13.57** km.',
       how: [
         'The test\'s swarm is 200 locusts with spread 10 km. Volume grows like width³, so the width grows like the cube root of n: {{spread = 10.0 * (n / 200) ** (1 / 3)}}.',
         'For n = 500: 10 × 2.5^(1/3) = 10 × 1.357 = 13.57.',
@@ -492,15 +497,29 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Run the checks to make sure nothing broke.',
-      goal: 'The grid is an extra; the old behaviour must be untouched. The same 6 tests must still pass.',
+      goal: 'The grid is an extra; the old behaviour must be untouched. The **7** tests you had at the end of the main path must all still pass.',
       how: [
         '{{grid}} defaults to False, so the tests still use all-pairs.',
-        'The grid check lives in {{python -m src.fast}}, not in the test file, so step 6 can reach the guide\'s 7 tests.',
+        'The grid check lives in {{python -m src.fast}}, not in the test file, so the test count does not change.',
       ],
       pattern: 'python -m pytest -q tests/test_locust.py',
-      check: 'Still **6 passed**.',
+      check: 'Still **7 passed**.',
     },
-    GIT(5, 'neighbour grid and timing table'),
+    {
+      task: 'Make the speedup plot: time per step against N, one line per method.',
+      goal: 'One picture of the quadratic wall. Time grows so fast with N that a normal plot squashes the small sizes into a corner, so **both axes are logarithmic**: each step along an axis is 10 times more.',
+      how: [
+        '{{plt.loglog}} draws with both axes logarithmic.',
+        'On log axes, all-pairs (time like N²) is a line twice as steep as one where time grows like N. The grid should be close to the shallower one.',
+        'Methods with skipped sizes get fewer points: pass only the sizes that ran.',
+        'Add the timing table and the plot to your README under a heading **Go further: neighbour grid**, and say where the grid started to win.',
+      ],
+      where: 'The end of the {{__main__}} block in **src/fast.py**.',
+      pattern: "import matplotlib.pyplot as plt\nplt.loglog(sizes, slow_times, 'o-', label='slow')\nplt.loglog(sizes[:2], fast_times, 's-', label='fast')   # fewer points where some were skipped\nplt.xlabel('N'); plt.ylabel('seconds per step'); plt.legend()\nplt.savefig('speedup.png')",
+      names: [['slow_times, fast_times', 'your three lists of times: loop, all-pairs, grid'], ['sizes', '{{[500, 5000, 50000]}}']],
+      check: '**speedup.png** exists. The all-pairs line is steeper than the grid line: quadratic against roughly linear.',
+    },
+    GIT('Go further, neighbour grid', 'grid, timing table and speedup plot'),
   ],
   // Step 6: add real wind
   [
@@ -589,21 +608,21 @@ export const TASKS: BuildTask[][] = [
       how: [
         'The wobble is the random walk of step 1, smaller: **0.1 km** per hour, sideways only.',
         'If it lived inside {{step_fast}}, the pure-advection test would get 50 random wobbles, whose average is close to 0 but not exactly 0.',
-        'So nothing to write in **fast.py**. Step 8\'s {{run_model}} adds the wobble after each {{step_fast}}.',
+        'So nothing to write in **fast.py**. Step 6\'s {{run_model}} adds the wobble after each {{step_fast}}.',
       ],
-      where: 'Try it once in your one-day ride; the real version comes in step 8.',
+      where: 'Try it once in your one-day ride; the real version comes in step 6.',
       pattern: "rng = np.random.default_rng(seed)\npts[:, :2] += rng.normal(0.0, 0.1, (len(pts), 2))   # a wobble of 0.1 km, sideways only",
       names: [['pts', 'your {{pos}}']],
       check: 'With the wobble in the one-day ride, the centre still lands within a few hundred metres of (210.9, 156.3), but not **exactly**. That is why the pure-advection test keeps the wobble off.',
       mistakes: [['**The advection test fails by about 0.01**', 'You put random noise inside {{step_fast}}. The average of 50 random wobbles is close to 0, not exactly 0.']],
     },
-    GIT(6, 'wind from a gridded file, pure advection checked'),
+    GIT('Step 5', 'wind from a gridded file, pure advection checked'),
   ],
   // Step 7: add breeding driven by rain
   [
     {
       task: 'In **src/breeding.py**, write {{rainfall(weeks)}}: a made-up wet season, rain in mm per week.',
-      goal: 'Rain is what makes locusts multiply. A made-up season, weeks **0 to 25** from 1 March: rain rises to a peak of **40 mm** in week **8** and fades away again. About **177** mm falls in total.',
+      goal: 'This Go further stands on its own: the forecast of step 6 does not use it. Rain is what makes locusts multiply. A made-up season, weeks **0 to 25** from 1 March: rain rises to a peak of **40 mm** in week **8** and fades away again. About **177** mm falls in total.',
       how: [
         'A bump: {{40 * np.exp(-((weeks - 8) / 2.5) ** 2)}}. In week 8 the bracket is 0, {{exp(0)}} is 1, so you get the full 40 mm.',
         '2.5 is the width in weeks: about 2.5 weeks either side of the peak the rain has dropped to about a third (e⁻¹ = 0.37).',
@@ -675,7 +694,7 @@ export const TASKS: BuildTask[][] = [
       check: '{{python -m src.breeding}}: the size dips until week 7, then rises after the rain with its top in week 16, **8 weeks** after the rain peak. **breeding.png** is saved.',
       mistakes: [['**ValueError: x and y must have same first dimension, 26 and 27**', '27 sizes, 26 weeks of rain: plot the sizes against {{np.arange(27)}}.']],
     },
-    GIT(7, 'breeding driven by rain, with a lag'),
+    GIT('Go further, breeding', 'breeding driven by rain, with a lag'),
   ],
   // Step 8: forecast, and score it against a baseline
   [
@@ -694,9 +713,9 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Write {{run_model(ds, pos, vel, hours0, hours, seed)}}: the full model, stepped every hour.',
-      goal: 'Your whole model in one function: flocking rules, wind and wobble, from hour {{hours0}} to hour {{hours}}. After 24 hours from the origin the centre should be a few km from where the pure wind ride ended in step 6, **(210.9, 156.3)**.',
+      goal: 'Your whole model in one function: flocking rules, wind and wobble, from hour {{hours0}} to hour {{hours}}. After 24 hours from the origin the centre should be a few km from where the pure wind ride ended in step 5, **(210.9, 156.3)**.',
       how: [
-        'It is your one-day ride from step 6, with the rules **on** and the wobble added after each step.',
+        'It is your one-day ride from step 5, with the rules **on** and the wobble added after each step.',
         '{{rng = np.random.default_rng(seed)}} at the top: the seed decides the wobbles, so the same seed gives the same run.',
         'Each step: {{w = wind_at(ds, t, pos[:, 0], pos[:, 1])}}; {{pos, vel = step_fast(pos, vel, DT, wind=w)}}; {{pos[:, :2] += rng.normal(0.0, NOISE, (len(pos), 2))}}; {{t += DT}}. Loop while {{t < hours}}.',
         'Work on a copy ({{pos = pos.copy()}}) so the caller\'s swarm is not changed, and return {{pos, vel}}.',
@@ -705,12 +724,12 @@ export const TASKS: BuildTask[][] = [
       pattern: "t = start\nwhile t < end:\n    push = field(t, spots)\n    spots, speeds = step(spots, speeds, push)\n    spots[:, :2] += rng.normal(0.0, 0.1, (len(spots), 2))\n    t += 1.0",
       names: [['start, end', '{{hours0}}, {{hours}}'], ['field', '{{wind_at(ds, t, pos[:, 0], pos[:, 1])}}'], ['step', '{{step_fast(pos, vel, DT, wind=w)}}'], ['0.1', '{{NOISE}}']],
       check: 'Run 24 h from {{start_swarm(0)}}: the centre is a few km from **(210.9, 156.3)**, and nothing is {{nan}}.',
-      hints: ['Your one-day ride from step 6, with the rules on and the wobble added each step.', '{{w = wind_at(ds, t, pos[:, 0], pos[:, 1])}}; {{pos, vel = step_fast(pos, vel, DT, wind=w)}}; {{pos[:, :2] += rng.normal(0.0, NOISE, (len(pos), 2))}}; {{t += DT}}.'],
+      hints: ['Your one-day ride from step 5, with the rules on and the wobble added each step.', '{{w = wind_at(ds, t, pos[:, 0], pos[:, 1])}}; {{pos, vel = step_fast(pos, vel, DT, wind=w)}}; {{pos[:, :2] += rng.normal(0.0, NOISE, (len(pos), 2))}}; {{t += DT}}.'],
       mistakes: [['**Very slow**', 'Open the file once and load it into memory: {{ds = xr.open_dataset(\'data/wind.nc\').load()}}. Do not open it inside the loop.']],
     },
     {
       task: 'Write {{run_baseline(ds, centre, hours0, hours)}}: move only the swarm centre, with the wind only.',
-      goal: 'The simple answer your model must beat: take today\'s centre and let the wind carry it. No rules, no wobble, no breeding. From the origin for 24 hours it must land at exactly **(210.9, 156.3, 0)**, because that is the pure wind ride of step 6.',
+      goal: 'The simple answer your model must beat: take today\'s centre and let the wind carry it. No rules, no wobble, no breeding. From the origin for 24 hours it must land at exactly **(210.9, 156.3, 0)**, because that is the pure wind ride of step 5.',
       how: [
         'One point, not a swarm: {{c = centre.copy()}}.',
         '**The catch:** {{wind_at}} wants arrays, so pass {{np.array([c[0]])}} and {{np.array([c[1]])}}, and take row {{[0]}} of the answer.',
@@ -736,7 +755,7 @@ export const TASKS: BuildTask[][] = [
       pattern: "errors = {d: [] for d in [1, 2]}       # one list per lead time\nerrors[1].append(np.linalg.norm((guess - truth)[:2]))   # horizontal distance only",
       names: [['[1, 2]', '{{LEADS}}'], ['guess', 'the model centre (one dictionary) or the baseline centre (another)'], ['truth', 'the held-back centre']],
       check: 'Start with {{runs=2}}: about a minute or two. Every error is a few km to a few tens of km, and none is {{nan}}.',
-      mistakes: [['**The model error is exactly 0**', 'Truth and forecast used the same seed. A forecaster never knows tomorrow\'s wobbles.'], ['**nan at 30 days**', 'A straggler drifted off the wind map. You need the {{np.clip}} lines in {{wind_at}} (step 6, task 3).'], ['**Errors of hundreds of km, swarm in pieces**', 'Separation is too strong: check {{WEIGHTS}} and {{SEP_RADIUS}} are 0.5 and 0.5 (step 3).']],
+      mistakes: [['**The model error is exactly 0**', 'Truth and forecast used the same seed. A forecaster never knows tomorrow\'s wobbles.'], ['**nan at 30 days**', 'A straggler drifted off the wind map. You need the {{np.clip}} lines in {{wind_at}} (step 5, task 3).'], ['**Errors of hundreds of km, swarm in pieces**', 'Separation is too strong: check {{WEIGHTS}} and {{SEP_RADIUS}} are 0.5 and 0.5 (step 3).']],
     },
     {
       task: 'At the end of {{scorecard}}, print one row per lead: model error, baseline error and skill.',
@@ -762,15 +781,15 @@ export const TASKS: BuildTask[][] = [
         'Write the table into your notes for the README, whatever it says.',
       ],
       pattern: 'python -m src.forecast',
-      check: 'The numbers are yours; the baseline must sit beside the model in every row. In our reference run the baseline won at some leads: if yours does too, report it.',
+      check: 'The numbers are yours; the baseline must sit beside the model in every row. In our reference run the baseline won at all three leads: about **2.9**, **4.5** and **5.4 km** against the model\'s **4.0**, **7.6** and **10.3 km**, each ± under 1 km. If yours does too, report it: that is a real result.',
     },
-    GIT(8, 'forecast scorecard against wind drift'),
+    GIT('Step 6', 'forecast scorecard against wind drift'),
   ],
   // Step 9: send the spray planes
   [
     {
       task: 'Write {{in_strip(points, centre)}}: True for every locust inside a spray strip.',
-      goal: 'A spray plane covers a strip **40 km** long east-west and **4 km** wide. Any locust inside it dies. A locust at (12, 1.5) is inside a strip centred at (0, 0); one at (12, 2.5) is just outside.',
+      goal: 'You already have {{start_swarm}}, {{run_model}}, {{run_baseline}} and the settings {{N}} and {{NOISE}} from step 6; this Go further aims spray planes with them. A spray plane covers a strip **40 km** long east-west and **4 km** wide. Any locust inside it dies. A locust at (12, 1.5) is inside a strip centred at (0, 0); one at (12, 2.5) is just outside.',
       how: [
         'Inside means close enough in **both** directions: within half the length east-west (20 km) and within half the width north-south (2 km).',
         '{{np.abs(points[:, 0] - cx) <= 20}} gives True or False for every locust at once; the same for y with 2.',
@@ -852,13 +871,13 @@ export const TASKS: BuildTask[][] = [
       where: '**src/forecast.py**: {{CROP_HA_PER_LOCUST_DAY}} in the settings with a comment saying it is an assumption; the sum in {{season}}; the print in {{__main__}}.',
       check: 'Your table now has a second column, crop saved in ha ± its half-width, for each policy.',
     },
-    GIT(9, 'spray planes, three policies on the same seasons'),
+    GIT('Go further, spray planes', 'three policies on the same seasons'),
   ],
   // Step 10: build the 3D swarm view
   [
     {
       task: 'Make the terrain big enough for a 30-day flight.',
-      goal: 'In 30 days the swarm drifts about **1,600 km** east and **1,300 km** south, but your map is only **200 km** wide. A new map **3,000 km** square, from −500 to 2,500 km east and −2,000 to 1,000 km north, with the same hills stretched **15 times** wider.',
+      goal: 'In 30 days the swarm drifts as far as about **1,800 km** east and **1,360 km** south, but your map is only **200 km** wide. A new map **3,000 km** square, from −500 to 2,500 km east and −2,000 to 1,000 km north, with the same hills stretched **15 times** wider.',
       how: [
         '{{np.linspace(-500, 2500, 301)}} gives 301 points: 300 gaps of **10 km**. Same for y with −2,000 to 1,000. Now x and y are different, so {{np.meshgrid(xs, ys)}}.',
         '{{hills(X / 15, Y / 15)}}: dividing the input by 15 makes every hill 15 times wider. The big hill now sits at (450, 300).',
@@ -875,7 +894,7 @@ export const TASKS: BuildTask[][] = [
       goal: 'The real swarm on screen: flocking rules, wind and wobble, each tick one **hour** of model time. **1,000** locusts start in a cloud 3 km wide at the origin; at the start the wind there is **(3.6, 7.2)** km/h, so they set off north-east.',
       how: [
         'Load the wind once in {{run()}}: {{ds = xr.open_dataset(\'data/wind.nc\').load()}}. Start the swarm the {{start_swarm}} way, with 1,000 rows.',
-        'In {{tick}}: {{w = wind_at(ds, state[\'t\'], pos[:, 0], pos[:, 1])}}, then {{step_fast(..., DT, wind=w)}} (add {{grid=True}} if it runs slowly), then the wobble, then {{state[\'t\'] += 1.0}}.',
+        'In {{tick}}: {{w = wind_at(ds, state[\'t\'], pos[:, 0], pos[:, 1])}}, then {{step_fast(..., DT, wind=w)}}, then the wobble, then {{state[\'t\'] += 1.0}}.',
         '**The catch:** a plain number like {{t}} cannot be changed inside {{tick}}; an array can. Keep it in a dictionary: {{state = {\'t\': 0.0}}}.',
         '**Another catch:** {{step_fast}} returns new arrays. Copy them into the old ones with {{pos[:] = new_pos}} and {{vel[:] = new_vel}}, for the same reason.',
         'The model is flat (z = 0). Draw it at a flying height of 1.5 km, stretched by {{EXAG}}, like step 1.',
@@ -884,7 +903,7 @@ export const TASKS: BuildTask[][] = [
       pattern: "state = {'t': 0.0}\n\ndef tick(event):\n    new_a, new_b = step(a, b, state['t'])\n    a[:] = new_a                 # change the arrays in place\n    b[:] = new_b\n    state['t'] += 1.0            # a dictionary can be changed in place too",
       names: [['a, b', 'your {{pos}}, {{vel}}'], ['step(a, b, state[\'t\'])', 'the wind lookup, {{step_fast}} and the wobble']],
       check: 'The swarm holds together and sets off **north-east**.',
-      hints: ['The body of {{run_model}} from step 8, one hour per tick, with {{grid=True}} if it runs slowly.'],
+      hints: ['The body of {{run_model}} from step 6, one hour per tick.'],
       mistakes: [['**UnboundLocalError on t**', 'A number cannot be changed in place like an array. Keep it in {{state[\'t\']}}.']],
     },
     {
@@ -911,7 +930,7 @@ export const TASKS: BuildTask[][] = [
       pattern: "offsets = rng.normal(0.0, 0.3, (20, 3))              # 20 dots per tree\ncrowd = (trees[:, None, :] + offsets[None, :, :]).reshape(-1, 3)\n# (T, 1, 3) + (1, 20, 3) -> (T, 20, 3) -> (T * 20, 3)",
       names: [['trees', 'your {{pos}}'], ['20', '100'], ['crowd', '{{drawn}}, the array you pass to {{set_data}}']],
       check: '{{drawn.shape}} is **(100000, 3)**: **1.2 MB** a frame in float32, as in the lesson.',
-      mistakes: [['**Runs at one frame every few seconds**', 'You are running the flocking model on 100,000 locusts. Model 1,000 and draw 100 dots each: the step 5 grid needs seconds per step at 50,000.']],
+      mistakes: [['**Runs at one frame every few seconds**', 'You are running the flocking model on 100,000 locusts: its all-pairs table would be 100,000 × 100,000 × 3 numbers × 8 bytes = **240 GB**. Model 1,000 and draw 100 dots each.']],
     },
     {
       task: 'Colour the dots by speed, using a colour map.',
@@ -955,94 +974,41 @@ export const TASKS: BuildTask[][] = [
       names: [['datetime(2026, 1, 1)', '{{datetime(2026, 3, 1)}}, the same day as {{START}}'], ['50', '{{state[\'t\']}}']],
       check: 'After **100** ticks it shows **05 March 2026 04:00**. Day 45 would be **15 April**, as in the lesson.',
     },
-    GIT(10, '3D swarm view with wind and date'),
+    GIT('Step 7', '3D swarm view with wind and date'),
   ],
-  // Step 11: write it up
+  // Step 11 (page 8): watch a month go by, and write it up
   [
     {
-      task: 'Make **README.md** with six headings.',
-      goal: 'A skeleton for the write-up. The headings are the evidence the guide asks for: **Agreement**, **Speedup**, **Pure advection**, **Forecast scorecard**, **Spray planes**, **Limits**.',
+      task: 'Stop the viewer after 30 days and print where the swarm ended, next to the wind-drift baseline.',
+      goal: 'The finish line. 30 days is 30 × 24 = **720** ticks of one hour. When the clock reaches 720, stop and compare: pure wind drift puts the centre at about **(1278.6, −1211.8)** km, about **1,762 km** from the start. Your flocking swarm should end within a few km of it, on **31 March 2026 00:00**.',
       how: [
-        '{{#}} is the title, {{##}} a section heading.',
-        'Under each, one line for now saying what was checked. The numbers come in the next tasks.',
+        'At the very **end** of {{tick()}}, after the date label: {{if state[\'t\'] >= 720: timer.stop()}}. {{timer}} is the name you gave the timer in step 1. It is made after {{tick}}, but Python only looks the name up when {{tick}} runs, so that is fine.',
+        'Inside the same {{if}}, print {{pos.mean(axis=0)}} (your swarm centre) and the baseline {{run_baseline(ds, np.zeros(3), 0.0, 720.0)}}: the same function you scored against in step 6. Import it from **src/forecast.py**.',
+        'The gap is {{np.linalg.norm((centre - base)[:2])}}: horizontal distance only, like the scorecard.',
+        'A month takes a while to play: 720 ticks at 30 a second is at least **24 s**, and longer while the model works each tick. Let it run.',
       ],
-      where: '**README.md** in the project folder.',
-      pattern: '# Locust War\n\n## Agreement\nThe loop and array versions agree to 1e-12 after 100 steps (test: ...).\n\n## Speedup\n| N | loop | all-pairs | grid |\n|---|---|---|---|',
-      patternNote: 'This is your own README: copy the shape, then add the other four headings.',
-      check: 'Each section says what was checked and which test or command gives it.',
+      where: '**src/viewer.py**: the import at the top, the {{if}} at the end of {{tick()}}.',
+      pattern: "if state['t'] >= 48:              # stop after two days\n    clock.stop()\n    middle = dots_xy.mean(axis=0)\n    print(middle, guess, np.linalg.norm((middle - guess)[:2]))",
+      names: [['48', '720: 30 days of hours'], ['clock', 'your {{timer}}'], ['dots_xy', 'your {{pos}}'], ['guess', '{{run_baseline(ds, np.zeros(3), 0.0, 720.0)}}']],
+      check: 'The date stops at **31 March 2026 00:00**. The baseline prints about **[1278.6 -1211.8 0.]**. Your centre is within a few km of it (in our runs, **2 to 5 km**), and the swarm is still one cloud, about **25 km** across. A month of flocking, wind and wobble, and it holds together.',
+      hints: ['{{timer.stop()}} stops the ticks; the window stays open so you can orbit the final picture.', "{{if state['t'] >= 720: timer.stop(); base = run_baseline(ds, np.zeros(3), 0.0, 720.0); centre = pos.mean(axis=0); print(centre, base, np.linalg.norm((centre - base)[:2]))}}"],
+      mistakes: [['**NameError: name \'run_baseline\' is not defined**', 'Import it at the top of **viewer.py**: {{from src.forecast import run_baseline}}.'], ['**The centre is hundreds of km from the baseline**', 'The wind is in m/s, not km/h, or the swarm broke apart. Check {{wind_at}} multiplies by 3.6, and that {{WEIGHTS}} is 0.5, 1.0, 0.5 (step 3).']],
     },
     {
-      task: 'Fill in the three verification sections: Agreement, Speedup and Pure advection.',
-      goal: 'These sections show the code does what the equations say (**verification**). Agreement: loop and arrays match to **1e-12** after 100 steps. Speedup: your timing table and where the grid started to win. Pure advection: with rules off, the centre moves exactly with the wind.',
-      how: [
-        'Agreement and Pure advection: name the test that checks each, and say **7 passed**.',
-        'Speedup: paste the table from {{python -m src.fast}}, with "skipped" cells and why (hours for the loop, 60 GB for all-pairs).',
-        'Say where the grid started to win: the guide asks for the crossover.',
-      ],
-      where: 'Under the first three headings.',
-      check: 'Every number came from your own run, with the command that gives it.',
-    },
-    {
-      task: 'Fill in the two skill sections: Forecast scorecard and Spray planes.',
-      goal: 'These sections show whether the forecast helps. The scorecard: model error **beside** the baseline error at 7, 14 and 30 days, each ± its standard error, with the skill. The spray table: kill fraction and crop saved for the three policies, with 95% intervals.',
-      how: [
-        'Copy the tables from {{python -m src.forecast}}, with every ±.',
-        'Say plainly which is which: beating wind drift on synthetic runs is skill **against your own model**, not proof about real swarms.',
-        'Where intervals overlap, say the difference is within the noise.',
-      ],
-      where: 'Under Forecast scorecard and Spray planes.',
-      check: 'Every number in these sections came from your own run, with its ± where it has one.',
-      mistakes: [['**"The model beats the baseline" with overlapping intervals**', 'Then it does not. Say the difference is within the noise.']],
-    },
-    {
-      task: 'Make the speedup plot: time per step against N, one line per method.',
-      goal: 'One picture of the quadratic wall. Time grows so fast with N that a normal plot squashes the small sizes into a corner, so **both axes are logarithmic**: each step along an axis is 10 times more.',
-      how: [
-        '{{plt.loglog}} draws with both axes logarithmic.',
-        'On log axes, all-pairs (time like N²) is a line twice as steep as one where time grows like N. The grid should be close to the shallower one.',
-        'Methods with skipped sizes get fewer points: pass only the sizes that ran.',
-      ],
-      where: 'A short script, or the end of the {{__main__}} block in **src/fast.py**.',
-      pattern: "import matplotlib.pyplot as plt\nplt.loglog(sizes, slow_times, 'o-', label='slow')\nplt.loglog(sizes[:2], fast_times, 's-', label='fast')   # fewer points where some were skipped\nplt.xlabel('N'); plt.ylabel('seconds per step'); plt.legend()\nplt.savefig('speedup.png')",
-      names: [['slow_times, fast_times', 'your three lists of times: loop, all-pairs, grid'], ['sizes', '{{[500, 5000, 50000]}}']],
-      check: '**speedup.png** exists. The all-pairs line is steeper than the grid line: quadratic against roughly linear.',
-    },
-    {
-      task: 'Save a screenshot of the 3D view as **screenshot.png**.',
-      goal: 'The picture people remember: the swarm over the hills, coloured by speed, with the wind arrows and the date.',
+      task: 'Save a screenshot of the finished month as **screenshot.png**.',
+      goal: 'The picture people remember: the swarm over the hills on 31 March, coloured by speed, with the wind arrows and the date.',
       how: [
         '{{canvas.render()}} gives the window as an image array.',
-        '{{io.write_png}} saves it. Hook it to a key press, or just use your system\'s screenshot tool.',
+        '{{io.write_png}} saves it. Put the two lines inside the stop {{if}} from the last task, so the picture is taken at the finish. Or use your system\'s screenshot tool.',
       ],
-      where: 'A key press in **viewer.py**, or your system\'s screenshot tool.',
+      where: 'Inside the stop {{if}} in {{tick()}}, or your system\'s screenshot tool.',
       pattern: "from vispy import io\nimg = canvas.render()\nio.write_png('screenshot.png', img)",
       patternNote: 'Pure setup: this is the whole code.',
-      check: '**screenshot.png** is in the project folder and shows the swarm.',
-    },
-    {
-      task: 'Add both pictures to the README.',
-      goal: 'Readers on GitHub see the plot and the swarm without running anything.',
-      how: [
-        'Markdown shows a picture with {{![words](file.png)}}: the words in square brackets describe it, the file name goes in round brackets.',
-        'Put the speedup plot under Speedup, and the screenshot near the top.',
-      ],
-      where: '**README.md**.',
-      check: 'In the README, {{![speedup](speedup.png)}} and {{![swarm](screenshot.png)}} show the pictures on GitHub.',
-    },
-    {
-      task: 'Write the Limits section.',
-      goal: 'Say plainly what your checks do **not** prove. The truth runs came from your own model, so they show the method works in its own world, not that real locusts behave this way.',
-      how: [
-        'Flocking weights not fitted to real swarms.',
-        'The vegetation lag (3 weeks) and the multipliers (0.5 to 20) assumed, with the range you think is believable.',
-        'The truth runs are synthetic; the wind (if you kept the made-up file) is synthetic; crop saved per locust-day is an assumption.',
-      ],
-      where: '**README.md**, last section.',
-      check: 'It names all five: flocking weights, lag and multipliers, synthetic truth, synthetic wind, crop per locust-day.',
+      check: '**screenshot.png** is in the project folder and shows the swarm with the date **31 March 2026 00:00**.',
     },
     {
       task: 'Run all the checks one last time.',
-      goal: 'Make sure the finished project still passes everything it claims in the README.',
+      goal: 'Make sure the finished project still passes everything the README will claim.',
       how: [
         '{{python -m pytest -q}} with no file name runs every test in **tests/**.',
         'Seven tests: four rules, agreement, pure advection, exact wind lookup.',
@@ -1051,9 +1017,25 @@ export const TASKS: BuildTask[][] = [
       check: '**7 passed**.',
     },
     {
+      task: 'Write a one-page **README.md**: the question, the headline, the checks, the scorecard and the limits.',
+      goal: 'Say what you built and how you know it works. The headline is the month you just watched: the swarm ended within a few km of the wind-drift baseline, about **1,762 km** from the start, and the scorecard of step 6 says how much the full model beats (or does not beat) that baseline.',
+      how: [
+        'Title and question: where will a locust swarm be in 7, 14 and 30 days, and does flocking beat plain wind drift? Put **screenshot.png** under it with {{![swarm](screenshot.png)}}.',
+        '**Checks**, with the test that gives each: the four rules (step 2), the loop and array versions agree to **1e-12** after 100 steps (step 4), and with the rules off the centre moves exactly with the wind, **262.5 km** in the first day (step 5). Then **7 passed**.',
+        '**Forecast scorecard**: your table from step 6, model error beside baseline error at 7, 14 and 30 days, each ± its standard error, with the skill. Where the gap is under about two standard errors, say it is within the noise.',
+        '**Limits**: flocking weights not fitted to real swarms, synthetic wind (unless you swapped in a real file), and truth runs made by your own model, so this is verification, not proof about real locusts.',
+        'If you did any Go further steps, add their numbers under their own heading.',
+      ],
+      where: '**README.md** in the project folder.',
+      pattern: '# Locust War\n\n![swarm](screenshot.png)\n\n## Checks\n- The loop and array versions agree to 1e-12 after 100 steps (tests/test_locust.py).',
+      patternNote: 'This is your own README: copy the shape, then fill in your numbers.',
+      check: 'Every number in it came from your own run, with the command that gives it, and the baseline sits beside the model in every scorecard row.',
+      mistakes: [['**"The model beats the baseline" with overlapping errors**', 'Then it does not. Say the difference is within the noise: that is an honest result.']],
+    },
+    {
       task: 'Save your work to Git.',
       where: 'Git Bash, in the project folder.',
-      pattern: 'git add README.md speedup.png screenshot.png breeding.png src/ tests/\ngit commit -m "Step 11: write-up"\ngit push',
+      pattern: 'git add README.md screenshot.png src/ tests/\ngit commit -m "Step 8: a month of swarm, and the write-up"\ngit push',
       check: '{{git status}} afterwards says **nothing to commit**.',
     },
   ],

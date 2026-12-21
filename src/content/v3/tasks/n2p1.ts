@@ -11,8 +11,11 @@
  *   src/geometry.py  SPREAD, LINE, TARGET, blend, design_matrix
  *   src/noise.py     SIGMA, SHAPES, rms_error, locate_lsq, locate_tikhonov
  *   src/svd.py       (a script: python -m src.svd)
- *   src/track.py     DURATION, true_track, sound_speed, bent_times, run_track
+ *   src/track.py     DURATION, true_track, run_track (sigma, seed); Go further: refraction adds sound_speed, bent_times, refraction=
  *   src/main.py      the 3D view: tick, DT
+ *
+ * One week, about ten hours: the main path is guide steps 1 to 7 and 11 (the page shows step 11 as step 8).
+ * Guide steps 8, 9 and 10 are "Go further" extras (src/content/v3/extras/n2p1.ts), called by name: SVD, rescue, refraction.
  */
 import type { BuildTask } from '../../legacy/curriculum.js';
 
@@ -482,7 +485,7 @@ export const TASKS: BuildTask[][] = [
   [
     {
       task: 'Start **geometry.py** with the two test layouts and the test\'s target.',
-      goal: 'Step 6 to step 9 compare layouts, so keep them in one place. Copy them from the test file, so they are exactly the ones the tests use: **SPREAD** (the triangle with one in the middle, at z = 0) and **LINE** (four in a row along x, 2,000 m apart). The target is 2 km below the middle: (0, 0, −2000).',
+      goal: 'Steps 6 and 7 compare layouts, so keep them in one place. Copy them from the test file, so they are exactly the ones the tests use: **SPREAD** (the triangle with one in the middle, at z = 0) and **LINE** (four in a row along x, 2,000 m apart). The target is 2 km below the middle: (0, 0, −2000).',
       how: [
         'Copy the two {{np.array}} blocks from **tests/test_sub.py** as they are.',
         'Add {{TARGET = np.array([0.0, 0.0, -2000.0])}}.',
@@ -547,7 +550,7 @@ export const TASKS: BuildTask[][] = [
       goal: 'See what the solver does with a little noise: 1 ms of timing error, which is 1.5 m of range. Use **the same noise** for all three layouts, so any difference comes from the layout alone. The submarine is at the test\'s position, (800, −400, −2000).',
       how: [
         'Code inside {{if __name__ == \'__main__\':}} runs only when you run this file itself, with {{python -m src.sonar}}, not when another file imports it.',
-        '**The catch:** import from {{src.geometry}} **inside** that block. In step 8, **geometry.py** imports from **sonar.py**; if each imports the other at the top, Python gets stuck.',
+        '**The catch:** import from {{src.geometry}} **inside** that block. In Go further: SVD, **geometry.py** will import from **sonar.py**; if each imports the other at the top, Python gets stuck.',
         '{{np.random.default_rng(0).normal(0.0, 0.001, size=4)}} draws four timing errors with σ = 1 ms (0.001 s), once. Add the same four to each layout\'s times.',
         'The miss is the distance from the fix to the truth: {{np.linalg.norm(fix - true)}}.',
       ],
@@ -555,7 +558,7 @@ export const TASKS: BuildTask[][] = [
       pattern: "if __name__ == '__main__':\n    from src.geometry import SPREAD     # inside the block: only when you run this file\n    jitter = np.random.default_rng(0).normal(0.0, 0.001, size=4)   # drawn once, reused\n    for layout in [A_LAYOUT, B_LAYOUT]:\n        print(locate(arrival_times(true, layout) + jitter, layout))",
       names: [['A_LAYOUT, B_LAYOUT', 'your three: {{SPREAD}}, {{LINE}} and {{blend(0.999)}} (import all three, and {{blend}})'], ['true', '{{true = np.array([800.0, -400.0, -2000.0])}}, set above the loop'], ['jitter', 'the noise: keep the name']],
       check: 'Run {{python -m src.sonar}}. Spread: **[800.29 -400.63 -2000.75]**, a miss of **1.02 m**. Line: **[nan inf nan]** with **RuntimeWarning: divide by zero**: the 2 × 2 has a zero column. Nearly a line: **[800.67 -1042.29 -1753.28]**, a miss of **688 m**, and **no warning at all**.',
-      mistakes: [['**ImportError: cannot import name ... (most likely due to a circular import)**', 'You put {{from src.geometry import ...}} at the top of **sonar.py**. In step 8, **geometry.py** imports from **sonar.py**, so keep this import inside the {{if}} block.']],
+      mistakes: [['**ImportError: cannot import name ... (most likely due to a circular import)**', 'You put {{from src.geometry import ...}} at the top of **sonar.py**. If you did Go further: SVD, **geometry.py** imports from **sonar.py**, so keep this import inside the {{if}} block.']],
     },
     {
       task: 'Write a comment under the block explaining the 688 m miss.',
@@ -592,7 +595,7 @@ export const TASKS: BuildTask[][] = [
         'Make the generator inside the function, {{np.random.default_rng(seed)}}, so every call starts from the same noise and your numbers match the cards.',
         'Each trial: {{noisy = t + rng.normal(0.0, SIGMA, size=len(t))}}, then {{solver(noisy, hydrophones)}}, then the squared miss from {{TARGET}}.',
         'RMS: average the squared misses, then take the square root.',
-        '{{solver}} is an input so that step 9 can pass in other solvers. By default it is your {{locate}}.',
+        '{{solver}} is an input so that other solvers can be passed in later (Go further: rescue does this). By default it is your {{locate}}.',
       ],
       where: '**src/noise.py**, under the constants.',
       pattern: "def rms_throw(aim, trials=500, seed=0):\n    rng = np.random.default_rng(seed)          # a fresh, repeatable generator each call\n    sq = []\n    for _ in range(trials):\n        landed = aim + rng.normal(0.0, 0.1, size=2)\n        sq.append(np.sum((landed - aim) ** 2))  # squared miss\n    return np.sqrt(np.mean(sq))",
@@ -664,6 +667,7 @@ export const TASKS: BuildTask[][] = [
   [
     {
       task: 'Paste the guide\'s SVD tests at the bottom of **tests/test_sub.py**, and run them.',
+      goal: 'You already have **7 passed** from step 6, and {{unit_vectors}} and the two layouts in **geometry.py**. These three tests add the SVD on top, so the count goes to 10 once they pass.',
       where: '**tests/test_sub.py**, under the sonar tests.',
       pattern: 'python -m pytest -q tests/test_sub.py',
       check: '**1 error**: **ImportError: cannot import name \'design_matrix\' from \'src.geometry\'**.',
@@ -751,7 +755,7 @@ export const TASKS: BuildTask[][] = [
       names: [['values', 'each layout\'s {{S}}'], ['figures/example.png', '**figures/svd.png**']],
       check: '**figures/svd.png**: the collinear arrow points straight across the line (along y); the spread arrow along x. In the bars, the collinear third bar is **zero**.',
     },
-    gitSave('Step 8: SVD of the layouts, 10 tests pass', 'git add src/ tests/ figures/'),
+    gitSave('Go further, SVD: singular values of the layouts, 10 tests pass', 'git add src/ tests/ figures/'),
   ],
   // Step 9: rescue the bad geometry
   [
@@ -835,44 +839,13 @@ export const TASKS: BuildTask[][] = [
       where: '**src/noise.py**, a comment at the top.',
       check: 'Bad: 102 m → **7.7 m**. Good: 2.5 m → **8.3 m**. The first guess, (0, −7.5), is only **7.5 m** from the true (0, 0), so pulling towards it is nearly free. With a target far from the middle of the array, the best λ would help the bad layout much less.',
     },
-    gitSave('Step 9: least squares and the lambda sweep', 'git add src/ figures/'),
+    gitSave('Go further, rescue: least squares and the lambda sweep', 'git add src/ figures/'),
   ],
-  // Step 10: track something moving
+  // Step 10 (Go further: refraction): sound bends toward slower water
   [
     {
-      task: 'In **track.py**, write {{true_track()}}: the submarine\'s position once a second.',
-      goal: 'The submarine moves along the scene\'s path, from {{SUB_START}} to {{SUB_END}}, in {{DURATION = 1200}} seconds (20 minutes). The path is 10,770 m long, so that is about **9 m/s**. One row per second, both ends included: 1,201 rows.',
-      how: [
-        '{{np.arange(DURATION + 1)}} gives 0, 1, ..., 1200: 1,201 times. The {{+ 1}} includes the last second.',
-        '{{t / DURATION}} runs from 0 to 1: how far along the path, as a fraction.',
-        '{{np.outer(f, arrow)}} makes a table: row k is f[k] times the whole arrow. Add the start to every row.',
-        'Halfway, at row 600, the fraction is 0.5, so the position is {{SUB_MID}}.',
-      ],
-      where: '**src/track.py**. At the top: {{import numpy as np}}, {{from src.scene import HYDROPHONES, SUB_START, SUB_END}}, {{from src.sonar import arrival_times, locate}}, and {{DURATION = 1200}}.',
-      pattern: "t = np.arange(61)                                     # 0, 1, ..., 60: both ends included\nspots = A + np.outer(t / 60, B - A)                   # one row per second, from A to B",
-      names: [['61', '{{DURATION + 1}}'], ['60', '{{DURATION}}'], ['A, B', '{{SUB_START}}, {{SUB_END}}'], ['spots', 'what you return']],
-      check: '{{true_track().shape}} is **(1201, 3)** and row 600 is **[0. 0. -1000.]**, {{SUB_MID}}.',
-      hints: ['{{t = np.arange(DURATION + 1)}} then {{return SUB_START + np.outer(t / DURATION, SUB_END - SUB_START)}}.'],
-    },
-    {
-      task: 'Write {{run_track(refraction=False, sigma=0.001, seed=7)}}: a noisy fix every second.',
-      goal: 'For each of the 1,201 true positions: the arrival times, plus 1 ms of noise, then {{locate}}. Return the true track, the fixes and the miss at each second. With no refraction, the mean miss should be about **3.40 m**.',
-      how: [
-        'One generator, made once at the start with the seed, so the whole run is repeatable.',
-        'Each second: {{arrival_times(p, HYDROPHONES)}} plus {{rng.normal(0.0, sigma, size=4)}}, then {{locate(..., above=True)}}. **above=True** because the scene\'s hydrophones are on the floor.',
-        'Collect the fixes in a list, then make it an array of shape (1201, 3).',
-        'The miss is the length of each row of fixes − truth: {{axis=1}}.',
-        'Ignore {{refraction}} for now; two cards on, it switches on the bent sound.',
-      ],
-      where: '**src/track.py**, under {{true_track}}.',
-      pattern: "rng = np.random.default_rng(seed)\nguesses = []\nfor p in truth:\n    guesses.append(measure(p) + rng.normal(0.0, sigma, size=4))\nguesses = np.array(guesses)\nmiss = np.linalg.norm(guesses - truth, axis=1)",
-      names: [['truth', '{{true_track()}}'], ['measure(p) + noise', '{{locate(arrival_times(p, HYDROPHONES) + noise, HYDROPHONES, above=True)}}'], ['guesses', 'your {{fixes}}'], ['miss', 'return {{truth, fixes, miss}}']],
-      check: 'With no refraction: mean miss **3.40 m**, 95th percentile **7.85 m** ({{np.percentile(miss, 95)}}).',
-      mistakes: [['**Misses of about 4,000 m**', 'You forgot {{above=True}}: every fix is the mirror image under the floor.']],
-    },
-    {
-      task: 'Add a simple sound-speed profile: {{sound_speed(z)}}.',
-      goal: 'Real sea water is slower deeper down (in this made-up profile). Sound goes **1,520 m/s** at the surface, falling in a straight line to **1,480 m/s** at the floor, 3,000 m down.',
+      task: 'In **track.py**, add a simple sound-speed profile: {{sound_speed(z)}}.',
+      goal: 'You already have {{true_track}}, {{run_track}} and the 3.40 / 7.85 m track from step 8. This Go further step makes the sea less perfect: real sea water is slower deeper down (in this made-up profile). Sound goes **1,520 m/s** at the surface, falling in a straight line to **1,480 m/s** at the floor, 3,000 m down.',
       how: [
         'The speed drops by 40 m/s over 3,000 m: 40 ÷ 3,000 per metre.',
         'z is negative under water, so the formula is 1,520 **plus** z × 40 ÷ 3,000. At z = −3000 that is 1,520 − 40 = 1,480.',
@@ -898,31 +871,31 @@ export const TASKS: BuildTask[][] = [
       hints: ['{{c_avg = (sound_speed(source[2]) + sound_speed(hydrophones[:, 2])) / 2}}, then {{return np.linalg.norm(hydrophones - source, axis=1) / c_avg}}.'],
     },
     {
-      task: 'In {{run_track}}, use {{bent_times}} when {{refraction}} is True.',
+      task: 'Give {{run_track}} an input {{refraction=False}}, and use {{bent_times}} when it is True.',
       goal: 'The same run, but the "real" sound is now slower deep down while your {{locate}} still assumes 1,500 m/s. Expect the miss to grow from about 3 m to about **39 m**, and to stay that big even with no noise: a **bias**.',
       how: [
+        'Put {{refraction=False}} first in the header: {{run_track(refraction=False, sigma=0.001, seed=7)}}. The default is False, so step 8\'s {{run_track()}} and its **3.40 m** do not change.',
         'Choose the times with one line: {{bent_times(...) if refraction else arrival_times(...)}}.',
         'Run it once with {{sigma=0.0}} too. If the miss barely changes without any noise, the error is bias: always the same way, and more data will not average it out.',
       ],
-      where: '**src/track.py**, inside the loop of {{run_track}}.',
+      where: '**src/track.py**, the {{def run_track(...)}} line and the times line inside its loop.',
       pattern: 'cost = sale_price(item) if discount else full_price(item)',
       names: [['discount', '{{refraction}}'], ['sale_price(item)', '{{bent_times(p, HYDROPHONES)}}'], ['full_price(item)', '{{arrival_times(p, HYDROPHONES)}}']],
-      check: 'With refraction: mean miss **38.53 m**, 95th percentile **51.17 m**. With {{sigma=0.0}} (no noise at all) the mean is still **38.44 m**: almost all of it is **bias**, not noise. Your code still assumes 1,500 m/s.',
+      check: 'With {{refraction=True}}: mean miss **38.53 m**, 95th percentile **51.17 m**. With {{sigma=0.0}} (no noise at all) the mean is still **38.44 m**: almost all of it is **bias**, not noise. Your code still assumes 1,500 m/s.',
       hints: ['In {{run_track}}: {{t = bent_times(p, HYDROPHONES) if refraction else arrival_times(p, HYDROPHONES)}}.'],
     },
     {
-      task: 'Print the mean and the 95th percentile miss for both runs.',
-      goal: 'The guide asks for two numbers per run: the mean, and the **95th percentile** (the miss that 95 out of 100 seconds come in under). The second shows the bad moments the mean hides.',
+      task: 'Print the mean and the 95th percentile miss for the refraction run too.',
+      goal: 'You already print the first run from step 8. Put the second under it, so the two pairs of numbers sit side by side: the 95th percentile shows the bad moments the mean hides.',
       how: [
-        '{{run_track()}} gives back three things; unpack them into three names.',
-        '{{miss.mean()}} is the mean; {{np.percentile(miss, 95)}} is the 95th percentile.',
+        'Call {{run_track(refraction=True)}} and unpack its three results, as for the first run.',
         'Run it with {{python -m src.track}}.',
       ],
-      where: 'An {{if __name__ == \'__main__\':}} block at the bottom of **src/track.py**.',
+      where: 'The {{if __name__ == \'__main__\':}} block at the bottom of **src/track.py**.',
       pattern: "scores = np.array([3.0, 5.0, 4.0, 9.0])\nprint(scores.mean(), np.percentile(scores, 95))",
-      names: [['scores', 'the {{miss}} from {{run_track()}}, then from {{run_track(refraction=True)}}']],
+      names: [['scores', 'the {{miss}} from {{run_track(refraction=True)}}']],
       check: 'Two lines: **3.40 / 7.85 m** and **38.53 / 51.17 m**.',
-      hints: ['{{truth, fixes, miss = run_track(refraction=True)}}, then {{print(miss.mean(), np.percentile(miss, 95))}}.'],
+      hints: ['{{truth, fixes2, miss2 = run_track(refraction=True)}}, then {{print(miss2.mean(), np.percentile(miss2, 95))}}.'],
     },
     {
       task: 'Plot the miss against time for both runs, and save it.',
@@ -934,26 +907,85 @@ export const TASKS: BuildTask[][] = [
       where: 'Same block, under the prints. Add {{import matplotlib.pyplot as plt}} at the top.',
       pattern: "plt.plot(values_a, label='first')\nplt.plot(values_b, label='second')\nplt.xlabel('time, s'); plt.ylabel('miss, m'); plt.legend()\nplt.savefig('figures/example.png')",
       names: [['values_a, values_b', 'the {{miss}} of each run'], ["'first', 'second'", "{{'no refraction'}} and {{'refraction'}}"], ['figures/example.png', '**figures/track_error.png**']],
-      hints: ["{{plt.plot(miss, label='refraction')}}: with one list, matplotlib uses 0, 1, 2, ... (the seconds) along x."],
+      hints: ["{{plt.plot(miss2, label='refraction')}}: with one list, matplotlib uses 0, 1, 2, ... (the seconds) along x."],
       check: 'In the plot the refraction curve is worst at the far end of the track (over 60 m in the last seconds; the largest miss is **70.3 m**), where the submarine is far from the array.',
     },
     {
-      task: 'Show the estimated track in the 3D view, next to the true one.',
-      goal: 'The picture the guide asks for: your estimated track running beside the white true path, drifting away where the geometry is poor.',
+      task: 'Add the refraction run to the 3D view as red dots.',
+      goal: 'You already have the orange dots of the plain run from step 8. Put the refraction run beside them in red, so you can see the bias.',
       how: [
-        '{{pv.lines_from_points(points)}} joins the rows of an (N, 3) array into one line, in order.',
-        'Use the refraction run: the gap is a few tens of metres, enough to see when you zoom in.',
+        'Same call as the orange dots, with the fixes of {{run_track(refraction=True)}} and {{color=\'red\'}}.',
+        'The gap is a few tens of metres on a 10.8 km path: zoom in to see it.',
       ],
-      where: '**src/main.py**, above {{p.show()}}. Import {{run_track}}.',
-      pattern: "p.add_mesh(pv.lines_from_points(points), color='orange', line_width=2)   # a line through every row",
-      names: [['points', 'your {{fixes}}']],
-      check: 'Run {{python -m src.main}}. An orange track runs beside the white one, a few tens of metres off, drifting further at the ends.',
-      hints: ['{{truth, fixes, miss = run_track(refraction=True)}}, then the pattern with {{fixes}}.'],
+      where: '**src/main.py**, under the orange dots, above {{p.show(...)}}.',
+      pattern: "p.add_points(stars, color='yellow', point_size=6, render_points_as_spheres=True)",
+      names: [['stars', 'the refraction run\'s fixes'], ["'yellow'", "{{'red'}}"]],
+      check: 'Run {{python -m src.main}} and zoom in. The red dots run a few tens of metres off the white path, drifting further at the ends, while the orange ones stay on it.',
+      hints: ["{{_, bent_fixes, _ = run_track(refraction=True)}}, then {{p.add_points(bent_fixes, color='red', point_size=6, render_points_as_spheres=True)}}."],
     },
-    gitSave('Step 10: tracking with noise and refraction', 'git add src/ figures/'),
+    gitSave('Go further, refraction: sound bends, and the bias it adds', 'git add src/ figures/'),
   ],
-  // Step 11: write it up
+  // Step 11 (page 8): track the submarine, and write it up
   [
+    {
+      task: 'In **track.py**, write {{true_track()}}: the submarine\'s position once a second.',
+      goal: 'The submarine moves along the scene\'s path, from {{SUB_START}} to {{SUB_END}}, in {{DURATION = 1200}} seconds (20 minutes). The path is 10,770 m long, so that is about **9 m/s**. One row per second, both ends included: 1,201 rows.',
+      how: [
+        '{{np.arange(DURATION + 1)}} gives 0, 1, ..., 1200: 1,201 times. The {{+ 1}} includes the last second.',
+        '{{t / DURATION}} runs from 0 to 1: how far along the path, as a fraction.',
+        '{{np.outer(f, arrow)}} makes a table: row k is f[k] times the whole arrow. Add the start to every row.',
+        'Halfway, at row 600, the fraction is 0.5, so the position is {{SUB_MID}}.',
+      ],
+      where: '**src/track.py**. At the top: {{import numpy as np}}, {{from src.scene import HYDROPHONES, SUB_START, SUB_END}}, {{from src.sonar import arrival_times, locate}}, and {{DURATION = 1200}}.',
+      pattern: "t = np.arange(61)                                     # 0, 1, ..., 60: both ends included\nspots = A + np.outer(t / 60, B - A)                   # one row per second, from A to B",
+      names: [['61', '{{DURATION + 1}}'], ['60', '{{DURATION}}'], ['A, B', '{{SUB_START}}, {{SUB_END}}'], ['spots', 'what you return']],
+      check: '{{true_track().shape}} is **(1201, 3)** and row 600 is **[0. 0. -1000.]**, {{SUB_MID}}.',
+      hints: ['{{t = np.arange(DURATION + 1)}} then {{return SUB_START + np.outer(t / DURATION, SUB_END - SUB_START)}}.'],
+    },
+    {
+      task: 'Write {{run_track(sigma=0.001, seed=7)}}: a noisy fix every second.',
+      goal: 'The whole tracker: for each of the 1,201 true positions, the arrival times (step 4), plus 1 ms of noise (as in step 7), then your {{locate}} (step 5). Return the true track, the fixes and the miss at each second.',
+      how: [
+        'One generator, made once at the start with the seed, so the whole run is repeatable.',
+        'Each second: {{arrival_times(p, HYDROPHONES)}} plus {{rng.normal(0.0, sigma, size=4)}}, then {{locate(..., above=True)}}. **above=True** because the scene\'s hydrophones are on the floor.',
+        'Collect the fixes in a list, then make it an array of shape (1201, 3).',
+        'The miss is the length of each row of fixes − truth: {{axis=1}}.',
+      ],
+      where: '**src/track.py**, under {{true_track}}.',
+      pattern: "rng = np.random.default_rng(seed)\nguesses = []\nfor p in truth:\n    guesses.append(measure(p) + rng.normal(0.0, sigma, size=4))\nguesses = np.array(guesses)\nmiss = np.linalg.norm(guesses - truth, axis=1)",
+      names: [['truth', '{{true_track()}}'], ['measure(p) + noise', '{{locate(arrival_times(p, HYDROPHONES) + noise, HYDROPHONES, above=True)}}'], ['guesses', 'your {{fixes}}'], ['miss', 'return {{truth, fixes, miss}}']],
+      check: 'First with no noise: {{run_track(sigma=0.0)[2].max()}} is below **1e-9** m. Every fix is exact, as step 5 promised for perfect data.',
+      mistakes: [['**Misses of about 4,000 m**', 'You forgot {{above=True}}: every fix is the mirror image under the floor.']],
+    },
+    {
+      task: 'Print the mean and the 95th percentile miss.',
+      goal: 'Two numbers for the whole 20 minutes: the mean, and the **95th percentile** (the miss that 95 out of 100 seconds come in under). The second shows the bad moments the mean hides.',
+      how: [
+        '{{run_track()}} gives back three things; unpack them into three names.',
+        '{{miss.mean()}} is the mean; {{np.percentile(miss, 95)}} is the 95th percentile; {{miss.max()}} is the worst second.',
+        'Run it with {{python -m src.track}}.',
+      ],
+      where: 'An {{if __name__ == \'__main__\':}} block at the bottom of **src/track.py**.',
+      pattern: "scores = np.array([3.0, 5.0, 4.0, 9.0])\nprint(scores.mean(), np.percentile(scores, 95), scores.max())",
+      names: [['scores', 'the {{miss}} from {{run_track()}}']],
+      check: 'Mean **3.40 m**, 95th percentile **7.85 m**, worst **16.07 m** (at second 1151, near the far end of the path, where the submarine is far from the array).',
+      hints: ['{{truth, fixes, miss = run_track()}}, then {{print(miss.mean(), np.percentile(miss, 95), miss.max())}}.'],
+    },
+    {
+      task: 'Draw the fixes in the 3D view as orange dots along the path.',
+      goal: 'The finish: 1,201 orange dots, one per second, lying along the white path. Every dot is a position your own solver worked out from four arrival times with 1 ms of noise.',
+      how: [
+        '{{p.add_points(points, ...)}} draws one dot per row of an (N, 3) array.',
+        '{{render_points_as_spheres=True}} with {{point_size=6}} makes round dots 6 pixels across, the same size however far you zoom.',
+        'The misses are a few metres on a 10.8 km path, so from far away the dots cover the white line exactly. Zoom in near an end to see them scatter.',
+      ],
+      where: '**src/main.py**, above {{p.show()}}. Import {{run_track}} from {{src.track}}.',
+      pattern: "p.add_points(stars, color='yellow', point_size=6, render_points_as_spheres=True)   # one dot per row",
+      names: [['stars', 'your {{fixes}}, from {{truth, fixes, miss = run_track()}}'], ["'yellow'", "{{'orange'}}"]],
+      check: 'Run {{python -m src.main}}. An orange beaded line covers the white path from end to end, with the sound front and the green fix as before. Zoom in at the far end (x = 5000): the dots scatter a few metres either side of the line, more than in the middle.',
+      hints: ["{{truth, fixes, miss = run_track()}}, then {{p.add_points(fixes, color='orange', point_size=6, render_points_as_spheres=True)}}."],
+      mistakes: [['**The dots are under the sea floor**', '{{run_track}} must call {{locate}} with {{above=True}}.']],
+    },
     {
       task: 'Save a screenshot of the 3D track for the README.',
       goal: 'The README needs a picture of the track. PyVista can save the window as an image when you close it.',
@@ -963,60 +995,23 @@ export const TASKS: BuildTask[][] = [
       where: '**src/main.py**, the last line.',
       pattern: "p.show(screenshot='figures/picture.png')    # saved when you close the window",
       patternNote: 'Pure setup: change {{p.show()}} to this, with the file name **figures/track.png**.',
-      check: 'Run it, turn the view to show both tracks, close the window: **figures/track.png** appears.',
+      check: 'Run it, turn the view to show the dots along the path, close the window: **figures/track.png** appears.',
     },
     {
-      task: 'Make **README.md** with six headings: Question, Method, Verification, Results, Limits, Conclusion.',
-      goal: 'The shape of a report from the lesson. Headings first, so you fill one section at a time.',
+      task: 'Write a short **README.md**: the result first, then why to trust it.',
+      goal: 'A short write-up. Lead with the track, because finding the submarine is what the project set out to do; then the conditioning study, which says when it works and when it cannot.',
       how: [
-        '{{#}} is the title, {{##}} a section heading.',
-        'Write the Question and a few lines of Method now: what you built, in the order of the steps.',
+        'Title and the question: where is the submarine, and how much does the layout of the hydrophones matter?',
+        '**Result**: with 1 ms of timing noise, your tracker follows the submarine for 20 minutes with a mean miss of **3.40 m** and a 95th percentile of **7.85 m**. Add **figures/track.png** under it.',
+        '**Why to trust it**: **7 passed**; Gauss and LU match NumPy on 100 random systems; the perfect-data fix is exact to about 1e-12 m.',
+        '**Why the layout matters**: condition number **1.44** (spread) against **inf** (line), and error growing in step with it (slope **1.02**). Add **figures/conditioning.png**.',
+        '**Limits and conclusion**, two sentences: straight sound paths, hydrophone positions known exactly, Gaussian timing noise; and with the spread layout, 5 m accuracy needs a clock good to about **1.8 ms** (5 ÷ 2.77 m per ms, from step 7).',
       ],
       where: '**README.md** in the project folder (not in **src**).',
-      pattern: '# Find the Submarine\n\n## Question\nWhere is the submarine, and how much does the layout of the hydrophones matter?\n\n## Method\n...',
-      patternNote: 'You can copy the title and the question.',
+      pattern: '# Find the Submarine\n\nWhere is the submarine, and how much does the layout of the hydrophones matter?\n\n## Result\n...\n\n![The estimated track](figures/track.png)',
+      patternNote: 'You can copy the title, the question and the picture line. A picture is {{![words](path)}}; the words are read out to anyone who cannot see it.',
+      check: 'On GitHub, after pushing, the README shows **track.png** and **conditioning.png**, and quotes **3.40 m** and **7.85 m**, **7 passed**, **1.44** and **inf**, slope **1.02**, and **1.8 ms**.',
     },
-    {
-      task: 'Fill in **Verification** and **Results** with your own numbers.',
-      goal: 'Verification says why your code can be trusted; Results says what it found. Each claim needs its number.',
-      how: [
-        'Verification: the tests, the solver against NumPy, the perfect-data fix.',
-        'Results: the condition numbers, the slope, least squares, the λ sweep and the track, each with the numbers from your runs.',
-      ],
-      where: 'Under those two headings.',
-      check: 'Your list: **10 passed**; Gauss and LU match NumPy on 100 random systems; the perfect-data fix is exact to about 1e-12 m; condition **1.44** (spread) and **inf** (line); slope **1.02**; least squares **148.6 → 102.3 m** on the bad layout; λ sweep **102 → 7.7 m** (bad) and **2.5 → 8.3 m** (good) at λ = 10⁶; track **3.40 / 7.85 m** without and **38.53 / 51.17 m** with refraction (mean / 95th percentile).',
-    },
-    {
-      task: 'Add the figures under **Results**, with **conditioning.png** first.',
-      goal: 'The guide says the central figure is error against condition number, so it goes first. The other three follow.',
-      how: [
-        '{{![words](path)}} shows a picture. The words in square brackets are read out to anyone who cannot see it.',
-        'The path is from the README\'s folder, so it starts with **figures/**.',
-      ],
-      where: 'Under **Results**.',
-      pattern: '![Error against condition number](figures/conditioning.png)',
-      check: 'On GitHub, after pushing, the four pictures show: **conditioning.png**, **svd.png**, **lambda.png**, **track.png**.',
-    },
-    {
-      task: 'Write **Limits**: the guide\'s four assumptions, one sentence each.',
-      goal: 'Every model leaves things out. Say what, and which way each could make the real error **bigger** than your figures say.',
-      how: [
-        'The four from the guide: straight sound paths (apart from the simple profile), a point source, hydrophone positions known exactly, Gaussian timing noise.',
-        'For each, one sentence: what is assumed, and how breaking it would add error (for example, a hydrophone 2 m out of place adds about 2 m of range error, like 1.3 ms of clock error).',
-      ],
-      where: 'Under **Limits**.',
-      check: 'Four sentences: straight sound paths (apart from the simple profile), a point source, hydrophone positions known exactly, Gaussian timing noise.',
-    },
-    {
-      task: 'Write the practical conclusion in one sentence.',
-      goal: 'Answer a real question: for a **5 m** accuracy, how good must the clock be with the spread layout, and with a layout of condition number 100?',
-      how: [
-        'Your table gives the error for 1 ms of noise. The error grows in step with the noise, so the clock you need is 5 m ÷ (error per 1 ms).',
-        'Spread gave 2.77 m per 1 ms. The 0.99 layout (condition number 100) gave 148.6 m per 1 ms.',
-      ],
-      where: 'Under **Conclusion**.',
-      check: 'From your table: spread gives 2.77 m per 1 ms, so 5 m needs about **1.8 ms**. The 0.99 layout gives 148.6 m per 1 ms, so about **0.034 ms** (34 microseconds). (The lesson\'s rule of thumb, 5 ÷ 1.44 ÷ 1,500, gives 2.3 ms for spread: same size, slightly optimistic.)',
-    },
-    gitSave('Step 11: README with the conditioning study', 'git add README.md src/ figures/'),
+    gitSave('Step 8: the submarine tracked for 20 minutes, and the README', 'git add README.md src/ figures/'),
   ],
 ];

@@ -74,14 +74,14 @@ const SUB_START: V3 = [-5000, -2000, -1000], SUB_END: V3 = [5000, 2000, -1000];
 const SUB_MID = SUB_START.map((v, i) => (v + SUB_END[i]) / 2);
 const TRUE: V3 = [800, -400, -2000];
 
-/** Python reference run: noise.py (seed 0 per call, 500 trials, sigma 1 ms), track.py (seed 7). */
+/** Python reference run: noise.py (seed 0 per call, 500 trials, sigma 1 ms), track.py (seed 7; worst second of the plain run is 1151, 16.07 m). */
 const REF = {
   spreadNoisyFix: [800.29, -400.63, -2000.75], spreadMiss: 1.02, nearLineFix: [800.67, -1042.29, -1753.28], nearLineMiss: 688,
   shapes: [0.0, 0.5, 0.8, 0.9, 0.95, 0.98, 0.99, 0.995, 0.998, 0.999],
   errs: [2.77, 2.78, 5.35, 11.86, 26.48, 71.97, 148.6, 303.85, 824.67, 1835.57], slope: 1.02,
   lsq: { spread: [2.77, 2.52], bad: [148.6, 102.26] },
   tik: { badFirst: 102.24, badMin: 7.71, badLast: 7.98, goodFirst: 2.52, goodAt1e6: 8.315, goodLast: 1086.48 },
-  track: { mean: 3.40, p95: 7.85, refrMean: 38.53, refrP95: 51.17, biasMean: 38.44, max: 70.3 },
+  track: { mean: 3.40, p95: 7.85, worst: 16.07, worstAt: 1151, refrMean: 38.53, refrP95: 51.17, biasMean: 38.44, max: 70.3 },
 };
 
 describe('n2p1 tasks: structure', () => {
@@ -250,14 +250,14 @@ describe('step 9: least squares and Tikhonov', () => {
   it('41 values from 1 to 1e10: 1e6 is the 25th', () => { near(10 ** (24 * 10 / 40), 1e6, 1e-6); });
 });
 
-describe('step 10: tracking', () => {
+describe('step 10 (Go further: refraction) and step 11 (page 8): tracking', () => {
   it('track, sound speeds', () => {
     const at = (k: number) => SUB_START.map((v, i) => v + (k / 1200) * (SUB_END[i] - v));
     at(600).forEach((v, i) => near(v, SUB_MID[i], 1e-9));
     near(dist(SUB_START, SUB_END) / 1200, 8.975, 0.001);
     const c = (z: number) => 1520 + (z * 40) / 3000;
     expect(c(0)).toBe(1520); near(c(-1000), 1506.67, 0.005); expect(c(-3000)).toBe(1480);
-    has(9, '**(1201, 3)**'); has(9, '**1506.67**'); has(9, '**9 m/s**');
+    has(10, '**(1201, 3)**'); has(9, '**1506.67**'); has(10, '**9 m/s**'); has(10, '10,770 m');
   });
   it('bent_times at SUB_MID: average speed 1,493.33 m/s, about 21 m longer on the far paths', () => {
     const c = (z: number) => 1520 + (z * 40) / 3000;
@@ -266,18 +266,89 @@ describe('step 10: tracking', () => {
     near((c(-1000) + c(-3000)) / 2, 1493.33, 0.005);
     near((bent[0] - times(SUB_MID, PHONES)[0]) * 1500, 21, 0.1);
     near(dist(SUB_START, SUB_END), 10770, 0.5);
-    has(9, '[3.14090341 3.14090341 2.41443166 1.33928571]'); has(9, '**1,493.33 m/s**'); has(9, '**21 m**'); has(9, '10,770 m');
+    has(9, '[3.14090341 3.14090341 2.41443166 1.33928571]'); has(9, '**1,493.33 m/s**'); has(9, '**21 m**');
   });
-  it('pinned track errors', () => {
+  it('pinned track errors: the plain run on the main path, the bent run in the extra', () => {
     expect(REF.track.p95).toBeGreaterThan(REF.track.mean); expect(REF.track.refrMean - REF.track.biasMean).toBeLessThan(0.5);
-    for (const s of ['**3.40 m**', '**7.85 m**', '**38.53 m**', '**51.17 m**', '**38.44 m**', '**70.3 m**']) has(9, s);
+    expect(REF.track.worst).toBeGreaterThan(REF.track.p95); expect(REF.track.worstAt).toBeGreaterThan(600);   // the far end of the path
+    for (const s of ['**3.40 m**', '**7.85 m**', '**16.07 m**', 'second 1151']) has(10, s);
+    for (const s of ['**38.53 m**', '**51.17 m**', '**38.44 m**', '**70.3 m**', '**3.40 / 7.85 m**', '**38.53 / 51.17 m**']) has(9, s);
+    expect(stepText(10)).not.toMatch(/38\.5|51\.17|refraction|bent_times|sound_speed/);
+  });
+  it('with no timing noise every fix along the track is exact (below 1e-9 m)', () => {
+    let worst = 0;
+    for (let k = 0; k <= 1200; k++) {
+      const p = SUB_START.map((v, i) => v + (k / 1200) * (SUB_END[i] - v));
+      worst = Math.max(worst, dist(locate(times(p, PHONES), PHONES, true), p));
+    }
+    expect(worst).toBeLessThan(1e-9); has(10, '**1e-9**');
+    near(dist(locate(times(SUB_MID, PHONES), PHONES, false), SUB_MID), 4000, 1e-6);   // the "about 4,000 m off" mistake
+    expect((GUIDES_V3.n2p1.stuck ?? []).map(s => s[0]).join(' ')).toContain('4,000 m');
   });
 });
 
-describe('step 11: the conclusion', () => {
+describe('step 11 (page 8): the write-up', () => {
   it('clock needed for 5 m', () => {
     near(5 / REF.errs[0], 1.8, 0.01); near(5 / REF.errs[6], 0.034, 0.0005); near(5 / 1.44 / 1500 * 1000, 2.3, 0.02);
-    has(10, '**1.8 ms**'); has(10, '**0.034 ms**'); has(10, '2.3 ms');
-    near(2 / 1500 * 1000, 1.3, 0.05); has(10, '1.3 ms');
+    has(10, '**1.8 ms**'); has(10, '5 ÷ 2.77');
+    for (const s of ['**3.40 m**', '**7.85 m**', '**7 passed**', '**1.44**', '**inf**', '**1.02**']) has(10, s);
+    expect(stepText(10)).not.toContain('10 passed');
+  });
+});
+
+/* ------------------------------------------------------------------ the one-week main path */
+// Main path: guide steps 1 to 7 and 11, shown as pages 1 to 8. Guide steps 8, 9, 10 are Go further extras, called by name.
+const MAIN = [1, 2, 3, 4, 5, 6, 7, 11];
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 11: 8 };
+const EXTRA_NAME: Record<number, string> = { 8: 'SVD', 9: 'rescue', 10: 'refraction' };
+const COMMIT = (n: number) => (PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `);
+const steps = () => GUIDES_V3.n2p1.steps;
+
+describe('n2p1 is one week: the main path', () => {
+  it('main steps and extras are marked, and the main path is 50 to 75 cards', () => {
+    for (const n of MAIN) expect(steps()[n - 1].extra, `step ${n}`).toBeFalsy();
+    for (const n of [8, 9, 10]) expect(steps()[n - 1].extra, `step ${n}`).toBeTruthy();
+    expect(steps().filter(s => !s.extra).length).toBe(8);
+    const cards = MAIN.reduce((sum, n) => sum + TASKS[n - 1].length, 0);
+    expect(cards).toBe(58); expect(cards).toBeGreaterThanOrEqual(50); expect(cards).toBeLessThanOrEqual(75);
+    expect(9 + 6 + 8 + 7 + 6 + 8 + 7 + 7).toBe(58);
+  });
+  it('every main step has 2 to 9 cards and ends with a page-numbered Git commit; extras commit by name', () => {
+    for (let n = 1; n <= 11; n++) {
+      const t = TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeGreaterThanOrEqual(2); expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(t[t.length - 1].pattern, `step ${n}`).toContain(COMMIT(n));
+    }
+    expect(TASKS[10].at(-1)!.pattern).toContain('"Step 8: ');
+    expect(TASKS[7].at(-1)!.pattern).toContain('"Go further, SVD: ');
+  });
+  it('the main path never leans on an extra: no SVD, least-squares, Tikhonov or refraction names', () => {
+    for (const n of MAIN) {
+      const text = JSON.stringify(TASKS[n - 1]) + JSON.stringify(steps()[n - 1]);
+      expect(text, `step ${n}`).not.toMatch(/design_matrix|locate_lsq|locate_tikhonov|lstsq|sound_speed|bent_times|refraction|python -m src\.svd|svd\.png|lambda\.png|track_error|10 passed/);
+    }
+  });
+  it('every learner-visible "step N" is a page number (1 to 8); extras are called by name', () => {
+    const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+    for (const [i, st] of steps().entries()) {
+      for (const m of (strip(TASKS[i]) + strip({ ...st, tasks: undefined, lessons: undefined })).matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(8);
+    }
+    expect(stepText(5)).toContain('Go further: SVD'); expect(stepText(6)).toContain('Go further: rescue');
+  });
+  it('extras that build on main-path work say so first', () => {
+    for (const n of [8, 10]) expect(TASKS[n - 1][0].goal, `step ${n}`).toMatch(/You already have/);
+    expect(TASKS[9][0].goal).toContain('step 8');
+    expect(steps()[9].do[0]).toMatch(/You already have/);
+  });
+  it('test counts: 7 on the main path, 10 after Go further: SVD', () => {
+    expect(3 + 4).toBe(7); expect(7 + 3).toBe(10);
+    has(5, '**7 passed**'); has(7, '**10 passed**'); has(7, '**7 passed** from step 6');
+  });
+  it('the finish: the guide\'s last main step ends on the track', () => {
+    const last = steps()[10];
+    expect(last.t).toMatch(/Track the submarine/);
+    expect(last.see).toContain('**3.40 m**'); expect(last.see).toContain('**7.85 m**');
+    expect(last.hint).toContain('16.07 m'); expect(last.hint).toContain('1.8 ms');
+    expect(TASKS[10].at(-2)!.task).toMatch(/README/);
   });
 });

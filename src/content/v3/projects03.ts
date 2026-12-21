@@ -147,14 +147,14 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 0,
     domain: 'Health Logistics',
     difficulty: 'Beginner',
-    time: '2-3 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n0p1'],
     concepts: {
       math: [
         'Vectors in 3D: position, velocity, adding a wind vector to an air speed',
         'Interpolation: reading a height from a grid between its points',
-        'Expected value: the average cost of a delivery over many random days',
-        'Solving for the wind vector from two legs flown on different headings',
+        'Go further: expected value and the 95th percentile, over a thousand random flights',
+        'Go further: solving for the wind vector from two legs flown on different headings',
         'A correction that learns from its own error, and the gain at which it stops converging',
       ],
       physics: [
@@ -172,35 +172,37 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       'Zipline has flown tens of thousands of blood and vaccine deliveries in Rwanda and Ghana since 2016, and the mission planning behind each flight is this calculation: can the battery make the round trip in this wind, and where must the package be released so it lands on the pad? Blood has a short shelf life and rural clinics cannot store every type, so the flight either arrives in time or the unit is wasted.',
     explain:
-      'A drone leaves with two units of blood, climbs over a ridge, and has to get back. The wind is against it one way and behind it the other, and the battery does not care about your optimism. Release the package too late and it sails past the pad, because it keeps the drone forward speed. Your GPS lies to you by a few metres, your barometer drifts, and nobody tells you what the wind is doing up there. So the drone works the wind out from its own motion, misses the pad, and corrects its aim from the miss. Wind the correction up too far and watch it overshoot further every single flight.',
+      'A drone leaves with two units of blood, climbs over a ridge, and has to get back. The wind is against it one way and behind it the other, and the battery does not care about your optimism. Release the package too late and it sails past the pad, because it keeps the drone forward speed. Your GPS lies to you by a few metres, your barometer drifts, and your drag model is wrong. So the drone misses the pad, and corrects its aim from the miss, pass after pass, until the package lands on it. Wind the correction up too far and watch it overshoot further every single flight. Go further, if you want more: size a solar panel to keep it flying, let the drone work the wind out from its own motion, and fly it a thousand times.',
     firstWin:
       'Early win: a 3D ridge with your drone crossing it and the package arcing down onto the clinic pad, missing it the first time.',
     problem:
-      'Build a drone mission simulator over a real digital elevation model. Model cruise power as a function of air speed and wind, and integrate energy to get battery state along a route; refuse any route that cannot return. Model the package drop as projectile motion with quadratic drag, and solve for the release point that lands on a pad. Add noise: GPS error of a few metres and barometer drift. Then make the drone work out the wind aloft from its own air speed, heading and ground track, and validate that estimate against the wind you injected. Finally, let it correct its release point from the miss it measured on the last flight, derive the gain at which that loop stops converging, and demonstrate it. Measure the landing error distribution over 1,000 flights with the correction off and on, reporting mean miss, 95th percentile, and the fraction of flights refused for energy.',
+      'Build a drone mission simulator over a real digital elevation model. Model cruise power as a function of air speed and wind, and integrate energy to get battery state along a route; refuse any route that cannot return. Model the package drop as projectile motion with quadratic drag, and solve for the release point that lands on a pad. Add noise: GPS error of a few metres and barometer drift, keeping the true and the believed position apart. Then let the drone correct its release point from the miss it measured on the last flight, derive the gain at which that loop stops converging, and demonstrate it. Finish in the 3D view: with a drag model that is wrong on purpose, the first drop lands 6.20 m short, and with a gain of 0.5 the miss halves every pass until pass 11 lands within 1 cm. Go further (optional): size a solar panel and battery for a week of flights, work out the wind aloft from air speed, heading and ground track and validate it against the wind you injected, and measure the landing error over 1,000 flights with the correction off and on (mean miss, 95th percentile, fraction refused for energy).',
     deliverableType: '3D terrain flight viewer (Ursina) with the aim correcting itself flight by flight',
     deliverableWhy:
-      'The 3D view shows whether the route clears the ridge, which no table can, and the shrinking miss distance shows the correction working. The claims rest on the drop solver reproducing the analytic no-drag answer when drag is set to zero, on the wind estimate recovering the injected wind, and on the energy budget being conservative.',
+      'The 3D view shows whether the route clears the ridge, which no table can, and the arcs closing in on the pad show the correction working. The claims rest on the drop solver reproducing the analytic no-drag answer when drag is set to zero, on the energy budget refusing a round trip it cannot make, and on the correction settling below its derived gain limit and growing above it.',
     dataSource:
-      'A digital elevation model tile (SRTM via a public mirror, or a generated ridge if offline) and a NASA POWER wind series.',
+      'A digital elevation model tile (SRTM via a public mirror, or a generated ridge if offline). Go further: a NASA POWER irradiance series for the solar side lab.',
     milestones: [
-      '3D vectors and an elevation grid with bilinear interpolation, both tested.',
+      'An elevation grid with bilinear interpolation, tested exact at grid points and at the midpoint.',
+      'Package drop with quadratic drag, checked against the exact no-drag answer, and a solver for the release point.',
       'A cruise power model and an energy budget that refuses routes with no return margin.',
-      'Package drop with quadratic drag, and a solver for the release point.',
       'Sensor noise: GPS and barometer error, true against measured state.',
-      'Wind aloft solved from air speed, heading and ground track, validated against the injected wind.',
       'A release correction that learns from the last miss, with its stability limit derived and demonstrated.',
-      '1,000-flight Monte Carlo: landing error with the correction off and on, failure rate, convergence shown.',
-      '3D viewer: terrain, route, drone, package arc, pad and the shrinking miss.',
+      '3D viewer: terrain, route, drone, package arc, pad, battery and wind on screen.',
+      'The finish: the aim corrects itself pass by pass in the 3D view, from 6.20 m short to within 1 cm on pass 11, and a short README.',
+      'Go further: a solar panel and battery sized for the week, the wind solved from two legs, and a 1,000-flight Monte Carlo with the correction off and on.',
     ],
     validation: [
       'With drag set to zero the drop solver matches the analytic range v sqrt(2h/g) to within 1e-9.',
-      'The elevation interpolation returns the exact grid value at grid points, and is monotone between them.',
-      'A route whose energy requirement exceeds battery capacity is always refused, including when the wind is applied in the worst direction.',
-      'The wind solved from two legs recovers the injected wind vector to within 1e-9 with noise off.',
+      'The elevation interpolation returns the exact grid value at grid points, and the average of the four at the midpoint.',
+      'A route whose energy requirement exceeds battery capacity is always refused: 5 km out and back against 8 m/s needs 189.91 Wh, more than the 160 Wh allowed.',
       'The release correction converges for a gain under the derived limit and provably diverges above it, both shown in a test.',
+      'In the 3D view the miss halves every pass with a gain of 0.5: 6.20, 3.10, 1.55 m short, and under 1 cm on pass 11.',
+      'Go further: the wind solved from two legs recovers the injected wind vector to within 1e-12 with noise off.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina', 'pytest', 'rasterio'],
     extensions: [
+      'Go further (optional steps in the build guide): a solar panel and battery for the week, the wind solved from the drone\'s own motion, and a thousand noisy flights with the 95th percentile miss.',
       'Add a parachute and compare the landing accuracy against the ballistic drop.',
       'Plan the lowest-energy route over the terrain (this becomes a graph search in Stage 2).',
       'Add a battery degradation model and ask how many flights a battery is good for.',
@@ -215,12 +217,13 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 1,
     domain: 'Space Situational Awareness',
     difficulty: 'Intermediate',
-    time: '3 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n0p1'],
     concepts: {
       math: [
         'Root-finding: bisection and Newton, and when each one fails',
-        'Numerical derivatives, and the step size that minimises total error',
+        'A numerical derivative: the central difference as a rate of change',
+        'Go further: the step size that minimises total error',
         'Relative motion: closest approach as a minimisation in time',
       ],
       physics: [
@@ -230,35 +233,38 @@ export const PROJECTS_V3_03: LegacyProject[] = [
       ],
       programming: [
         'Vectorising: from a Python loop over 20,000 objects to NumPy arrays',
-        'Spatial data structures: a uniform grid and a k-d tree, with measured speedups',
+        'Spatial data structures: a uniform grid and a k-d tree that find exactly the pairs brute force finds',
+        'Go further: measured speedups of the grid and the tree, with fitted log-log slopes',
         'Classes for objects with state, and why the array version is 100x faster',
       ],
     },
     context:
       'There are more than 35,000 tracked objects in orbit and the US Space Force issues conjunction warnings to satellite operators daily. The ISS has performed dozens of debris avoidance manoeuvres. The 2009 Iridium-Cosmos collision created thousands of new fragments, and Starlink alone now performs tens of thousands of automated avoidance manoeuvres per year. Screening every pair for close approaches is exactly the computation you build.',
     explain:
-      'Twenty thousand objects are circling the Earth at eight kilometres a second, and one of them is a space station with people on it. Your job is to find out, every day, which ones are going to come too close, and how long you have to move. Checking every pair is two hundred million comparisons per time step, so the station would learn about the collision afterwards. You find the trick that makes it fast enough to matter, then work out the exact moment of closest approach, then decide whether to burn.',
+      'Twenty thousand objects are circling the Earth at eight kilometres a second, and one of them is a space station with people on it. Your job is to find out, every day, which ones are going to come too close, and how long you have to move. Checking every pair is two hundred million comparisons per time step, so the station would learn about the collision afterwards. You find the trick that makes it fast enough to matter, then work out the exact moment of closest approach, list the week\'s warnings, and watch the close passes flash on a moving 3D Earth. Go further, if you want more: measure the best step size for a derivative, and time the three pair finders up to 50,000 objects.',
     firstWin:
       'Early win: a 3D Earth with thousands of objects orbiting it, and a red flash the moment one of them lines up on the station.',
     problem:
-      'Propagate 20,000 catalogued objects on circular and slightly elliptical orbits in 3D. Build the screening pipeline three ways and time all three: brute-force pairs, a uniform spatial grid, and a k-d tree. For each candidate pair, find the time of closest approach by minimising the distance (bisection on the derivative, then Newton for refinement) and report the miss distance and relative speed. Compare numerical derivatives against the analytic one and find the step size with the smallest total error. Finish with a 3D viewer showing the catalogue and live warnings, and a table of measured runtimes and speedups.',
-    deliverableType: '3D orbital viewer (Ursina or VisPy) plus a timed screening pipeline',
+      'Propagate 20,000 catalogued objects on circular orbits in 3D, first one object at a time with a leapfrog step, then the whole catalogue as arrays, with a test that both agree. Find close pairs three ways that must return exactly the same set: brute-force pairs, a uniform spatial grid, and a k-d tree. Find the time of closest approach between two objects by bracketing the root of the rate of change of the squared distance (a central difference) with bisection, then refining with Newton, and check it against a hand-computed case to within 1 metre. Report a seven-day warning table for the station with miss distances, times, relative speeds and impact energies. Finish with a 3D viewer showing the moving catalogue and live warnings, and a short README. Go further (optional): measure the derivative step size with the smallest total error, and time the three pair finders up to 50,000 objects with fitted slopes.',
+    deliverableType: '3D orbital viewer (Ursina or VisPy) plus a tested screening pipeline and a warning table',
     deliverableWhy:
-      'Seeing 20,000 objects orbit makes the scale real. The engineering claim is the speedup table, and it must be measured, not asserted: the grid and tree results must agree exactly with brute force on a small catalogue.',
+      'Seeing 20,000 objects orbit makes the scale real. The claim is the warning table, and it must be backed by checks, not asserted: the grid and tree must agree exactly with brute force, and the closest approach must reproduce a hand-computed case to within 1 metre.',
     dataSource:
       'A generated catalogue with realistic altitude and inclination distributions. Optionally real TLEs from CelesTrak if the network allows.',
     milestones: [
+      'Root-finding: bisection and Newton, tested against known roots.',
       'An object class and a 3D propagator, then the same thing vectorised, with a measured speedup.',
-      'Root-finding: bisection and Newton, tested against known roots, and a derivative step-size study.',
+      'Brute-force screening, then a uniform grid, then a k-d tree, with identical results.',
       'Closest approach between two objects, solved and tested against an analytic case.',
-      'Brute-force screening, then a uniform grid, then a k-d tree, with identical results and a timing table.',
-      'A warning report: pairs, times, miss distances and relative speeds.',
-      '3D viewer: Earth, the catalogue, and live conjunction warnings.',
+      'A warning report: pairs, times, miss distances, relative speeds and energies.',
+      '3D viewer: Earth, the moving catalogue, and live conjunction warnings, with a short README.',
+      'Go further: a derivative step-size study, a timing table with fitted slopes, and a full six-section report.',
     ],
     validation: [
       'The grid and k-d tree find exactly the same close pairs as brute force on a 2,000-object catalogue.',
       'For two coplanar circular orbits with a known crossing geometry, the computed closest approach matches the analytic value to within 1 metre.',
-      'The derivative step-size study shows the expected V shape, with the minimum near the theoretical sqrt(machine epsilon) scale.',
+      'The array step matches the one-object loop to within 1e-9 m on 100 objects.',
+      'Go further: the derivative step-size study shows the expected V shape, with the minimum near the theoretical sqrt(machine epsilon) scale.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina', 'pytest'],
     extensions: [
@@ -273,13 +279,14 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 1,
     domain: 'Agricultural Early Warning',
     difficulty: 'Intermediate',
-    time: '3 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n0p3'],
     concepts: {
       math: [
         'Vector averages: the three flocking rules as sums over neighbours',
         'Advection: a cloud carried by a wind field',
-        'Growth rates: how a swarm multiplies between generations',
+        'Forecast error and skill against a baseline, with standard errors',
+        'Go further: growth rates: how a swarm multiplies between generations',
       ],
       physics: [
         'Transport by wind: downwind drift and why swarms follow seasonal wind systems',
@@ -287,40 +294,42 @@ export const PROJECTS_V3_03: LegacyProject[] = [
         'Diffusion as the random part of movement',
       ],
       programming: [
-        'Object-oriented agents first, then the same model as NumPy arrays',
-        'Neighbour search with a grid, and the cost of getting it wrong',
-        'Reading gridded wind and rainfall data, and interpolating it in space and time',
+        'A clear loop version first, then the same model as NumPy arrays, proved identical by a test',
+        'Go further: neighbour search with a grid, and the cost of getting it wrong',
+        'Reading gridded wind data, and interpolating it in space and time',
       ],
     },
     context:
-      "The FAO's Desert Locust Information Service forecasts swarm movement to direct spraying, because a swarm eats its own weight daily and the 2019-2021 upsurge in the Horn of Africa damaged crops across ten countries. Forecasts combine wind fields with breeding conditions after rain, which is the structure of the model you build.",
+      "The FAO's Desert Locust Information Service forecasts swarm movement to direct spraying, because a swarm eats its own weight daily and the 2019-2021 upsurge in the Horn of Africa damaged crops across ten countries. Forecasts combine wind fields with breeding conditions after rain: you build the wind part, and the Go further steps add breeding and spraying.",
     explain:
-      'A swarm is eating its way across a country and you have three spray planes. Nobody is steering the swarm: each insect reacts only to the few around it and to the wind, and out of that comes a cloud that crosses borders. You build it twice, slowly and clearly first, then fast enough to run a hundred thousand of them. Then you have to decide where to send the planes tomorrow, knowing the swarm will have moved by the time they get there and that rain two weeks ago is about to produce a new generation.',
+      'A swarm is eating its way across a country, and someone has to say where it will be next week. Nobody is steering the swarm: each insect reacts only to the few around it and to the wind, and out of that comes a cloud that crosses borders. You build it twice, slowly and clearly first, then as fast arrays, and prove the two are the same model. Then you put it on a wind map, forecast where it will be in 7, 14 and 30 days, score that forecast against plain wind drift, and watch a month of it fly over the hills in 3D. Go further, if you want more: a neighbour grid for really big swarms, a new generation after the rains, and three spray planes to aim.',
     firstWin:
-      'Early win: a 3D swarm of ten thousand locusts drifting over East African terrain on real wind, with your first spray run cutting a hole in it.',
+      'Early win: two thousand locusts over 3D hills, spreading into nothing because nobody has given them rules yet.',
     problem:
-      'Implement the three flocking rules (separation, alignment, cohesion) for agents in 3D, first as a class-per-agent model, then vectorised with a grid-based neighbour search. Verify the vectorised version reproduces the object version exactly for a small identical seed. Add a wind field from gridded reanalysis data, interpolated in space and time, plus a random diffusion term. Add a breeding rule driven by rainfall-derived vegetation, so the swarm grows or shrinks between generations. Forecast swarm position 7, 14 and 30 days ahead, and score the forecast against a withheld run. Report the measured speedup from objects to arrays and from naive to grid neighbour search.',
-    deliverableType: '3D swarm viewer (VisPy or Ursina) plus a tested forecasting model',
+      'Implement the three flocking rules (separation, alignment, cohesion) for agents in 3D, first as a loop over agents, then vectorised with NumPy. Verify the vectorised version reproduces the loop version to 1e-12 for a small identical seed. Add a wind field from a gridded file, interpolated in space and time, plus a random diffusion term. Forecast swarm position 7, 14 and 30 days ahead, and score the forecast against withheld runs next to a pure-wind-drift baseline. Fly a month in 3D and check the swarm ends where the wind carries it. Go further (optional): a grid-based neighbour search with a measured speedup, a breeding rule driven by rainfall-derived vegetation, and spray planes aimed three ways over 100 seasons.',
+    deliverableType: '3D swarm viewer (VisPy) plus a tested forecasting model scored against a wind-drift baseline',
     deliverableWhy:
-      'The 3D cloud is the only honest way to show a forecast that is a distribution, not a point. The validation is that the two implementations agree and that forecasts are scored against data the model never saw.',
+      'The 3D cloud is the honest way to show a forecast that is a distribution, not a point. The validation is that the two implementations agree, that pure wind moves the swarm exactly at wind speed, and that forecasts are scored against runs the model never saw, next to a baseline.',
     dataSource:
-      'Gridded wind and precipitation from NASA POWER or ERA5. Swarm observations are generated by a withheld run, since real locust observations are sparse.',
+      'A synthetic gridded wind file in the same shape as NASA POWER or ERA5 (swap in a real one if you like); rainfall only in the Go further breeding step. Swarm observations are generated by withheld runs, since real locust observations are sparse.',
     milestones: [
       'The three rules, agent by agent, with a unit test for each rule in isolation.',
-      'The vectorised version, matching the agent version bit for bit on a small seeded case.',
-      'Grid-based neighbour search with a measured speedup over the naive version.',
-      'Wind advection and diffusion from real gridded data, interpolated in space and time.',
-      'A breeding rule driven by rainfall, and a swarm size trajectory.',
-      '3D viewer and a forecast scorecard at 7, 14 and 30 days.',
+      'The vectorised version, matching the agent version to 1e-12 on a small seeded case.',
+      'Wind advection and diffusion from gridded data, interpolated in space and time: 262.5 km in the first day.',
+      'A forecast scorecard at 7, 14 and 30 days, with the wind-drift baseline beside the model.',
+      'A month in 3D and a write-up: the swarm ends on 31 March within a few km of the wind-drift baseline, about 1,762 km from the start.',
+      'Go further: grid-based neighbour search with a measured speedup, and a breeding rule driven by rainfall.',
     ],
     validation: [
       'The vectorised model and the agent model give identical positions (to 1e-12) for 200 agents over 100 steps with the same seed.',
       'With the rules switched off and a constant wind, the swarm centre moves exactly at the wind speed.',
-      'Forecast skill is reported against a withheld run, with a baseline (pure wind drift) for comparison, so improvement is measurable.',
+      'Forecast skill is reported against withheld runs, with a baseline (pure wind drift) for comparison, so improvement is measurable.',
+      'Go further: the grid finds exactly the same neighbour pairs as all-pairs, and spray policies are compared on the same 100 seasons with 95% intervals.',
     ],
-    tools: ['Python 3', 'NumPy', 'SciPy', 'VisPy or Ursina', 'pytest', 'xarray'],
+    tools: ['Python 3', 'NumPy', 'SciPy', 'VisPy', 'pytest', 'xarray'],
     extensions: [
-      'Add spraying: remove a fraction of the swarm in a chosen area and measure the effect.',
+      'Go further (optional steps in the build guide): a neighbour grid and its speedup, breeding driven by rain, and three spray planes aimed three ways.',
+      'Use a real ERA5 or NASA POWER wind file in place of the synthetic one.',
       'Fit the flocking parameters to an observed swarm shape.',
       'Couple to a vegetation index from satellite data instead of rainfall alone.',
     ],
@@ -392,24 +401,24 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 2,
     domain: 'Sonar and Inverse Problems',
     difficulty: 'Intermediate',
-    time: '3-4 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n1p1'],
     concepts: {
       math: [
         'Writing a measurement as a linear system A x = b and solving it',
         'Gaussian elimination and LU decomposition, written by hand',
         'Condition number: how much a system amplifies the error already in your data',
-        'Regularisation, and least squares when you have more measurements than unknowns',
+        'Go further: regularisation, and least squares when you have more measurements than unknowns',
       ],
       physics: [
         'Sound in seawater at about 1500 m/s, and why a millisecond is a metre and a half',
         'Ranging from travel time, and trilateration from several listeners',
         'Why the geometry of your listeners matters more than the quality of your clock',
-        'Refraction: sound bends toward slower water, so straight lines are a lie',
+        'Go further: refraction: sound bends toward slower water, so straight lines are a lie',
       ],
       programming: [
-        'The SVD of your own matrix, and reading the badly determined direction off it',
-        'Sparse and dense linear algebra, and when each is worth it',
+        'Go further: the SVD of your own matrix, and reading the badly determined direction off it',
+        'Seeded noise over hundreds of trials, summarised as a root mean square, a mean and a 95th percentile',
         'Simulating a noisy measurement and keeping truth and estimate strictly separate',
         'A 3D ocean view with listeners, the true track and your estimated track',
       ],
@@ -417,32 +426,34 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       'A submarine is located by listening: several hydrophones hear the same sound at slightly different times, and those differences pin down a position. The same mathematics reconstructs a body in a CT scanner, locates an earthquake from seismometers, and finds a phone from cell towers. In every one of them the hard part is not the measurement, it is that the system can be close to singular, so a tiny timing error becomes a kilometre of position error.',
     explain:
-      'Something is moving under the water and you cannot see it. You have four hydrophones on the sea floor and a clock. Each one hears the same sound a few milliseconds apart, and from those differences you work out where the thing is. It works beautifully until you move the hydrophones into a line, and then your solver returns a position hundreds of kilometres away with complete confidence. That failure is the entire lesson of this project, and you will meet it again in every inverse problem you ever touch.',
+      'Something is moving under the water and you cannot see it. You have four hydrophones on the sea floor and a clock. Each one hears the same sound a few milliseconds apart, and from those differences you work out where the thing is. It works beautifully until you move the hydrophones into a line, and then your solver returns a position about 700 m off with complete confidence and no warning. That failure is the entire lesson of this project, and you will meet it again in every inverse problem you ever touch. Then you put it to work: you follow the submarine for twenty minutes, one fix a second, to within a few metres. Go further, if you want more: look inside the matrix with the SVD, rescue a bad layout with regularisation, and let the sound bend.',
     firstWin:
       'Early win: a 3D ocean with four hydrophones on the floor and your first position fix appearing, slightly wrong, next to the true track.',
     problem:
-      'Build the forward problem: given a source position, compute arrival times at each hydrophone. Then invert it. Write your own Gaussian elimination and LU decomposition and validate them against NumPy on 100 random systems. Solve for position from four arrival times, then from many with least squares. Study conditioning: compute the condition number for several hydrophone layouts, show that a spread layout is well conditioned and a collinear one is singular, and relate the position error to the condition number times the timing error. Add regularisation and show it rescues the bad geometry at the cost of accuracy. Then track a moving submarine over time, with refraction bending the rays, and report the error against the true track.',
+      'Build the forward problem: given a source position, compute arrival times at each hydrophone. Then invert it. Write your own Gaussian elimination and LU decomposition and validate them against NumPy on 100 random systems. Solve for position from four arrival times. Study conditioning: compute the condition number for several hydrophone layouts, show that a spread layout is well conditioned and a collinear one is singular, and relate the position error to the condition number times the timing error. Then track a moving submarine for 20 minutes with 1 ms of timing noise and report the error against the true track as a mean and a 95th percentile. Go further (optional): the SVD of the layout and its blind direction, least squares with every hydrophone and Tikhonov regularisation to rescue the bad geometry at the cost of accuracy, and refraction bending the rays.',
     deliverableType: '3D ocean tracking view plus linear algebra written by hand and a conditioning study',
     deliverableWhy:
-      'The portfolio value is that the solver is yours, not a library call, and that you can show exactly when and why it fails. The conditioning figure is the result; the track is how you see it.',
+      'The portfolio value is that the solver is yours, not a library call, and that you can show exactly when and why it fails. The track is the result you can see, about 3.4 m off on average; the conditioning figure says why the layout makes it possible.',
     dataSource:
-      'Self-generated tracks with controlled timing noise, so the truth is known exactly. Sound speed from published seawater profiles.',
+      'Self-generated tracks with controlled timing noise, so the truth is known exactly. Go further: a simple depth profile of sound speed, shaped like published seawater profiles.',
     milestones: [
       'Gaussian elimination and LU by hand, matching NumPy on 100 random systems.',
-      'Arrival times from a known position, and a first fix from four hydrophones.',
-      'Least squares with more hydrophones than unknowns, and the error it buys you.',
-      'A conditioning study across hydrophone layouts, including a singular one.',
-      'Regularisation, and the accuracy it costs on good geometry.',
-      'A moving target tracked over time with refraction, scored against the true track.',
+      'Arrival times from a known position, and a first fix from four hydrophones, exact on perfect data.',
+      'A conditioning study across hydrophone layouts, including a singular one: error grows in step with the condition number.',
+      'A moving submarine tracked for 20 minutes with 1 ms of timing noise: a mean miss of 3.40 m and a 95th percentile of 7.85 m.',
+      'A short write-up (result, verification, the conditioning figure, limits), ending on the track.',
+      'Go further: the SVD of the layout, least squares and regularisation with the accuracy they cost, and refraction bending the rays.',
     ],
     validation: [
-      'cond2(A) equals the ratio of largest to smallest singular value to 1e-9, and cond2(A^T A) equals cond2(A) squared, both checked on the project matrices.',
       'Hand-written LU solves 100 random well-conditioned systems to within 1e-10 of NumPy.',
       'With zero timing noise the recovered position matches the true one to machine precision, for any non-degenerate layout.',
       'Hydrophones spread across the sea floor give a condition number near 1.4; placed in a straight line the system is singular, and the measured position error tracks the condition number times the timing error.',
+      'With no timing noise every fix along the 20-minute track is exact to better than 1e-9 m; with 1 ms of noise the mean miss is 3.40 m.',
+      'Go further: cond2(A) equals the ratio of largest to smallest singular value to 1e-9, and cond2(A^T A) equals cond2(A) squared, both checked on the project matrices.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina or PyVista', 'pytest'],
     extensions: [
+      'Go further (optional steps in the build guide): the SVD and the direction a layout cannot see, least squares and a Tikhonov sweep, and a depth-dependent sound speed with the bias it adds.',
       'Add a sound speed profile that varies with depth and bend the rays properly.',
       'Add a Kalman filter so the track smooths instead of jumping.',
       'Work out where to put a fifth hydrophone to improve the geometry most.',

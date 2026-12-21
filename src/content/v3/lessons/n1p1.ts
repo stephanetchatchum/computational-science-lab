@@ -120,7 +120,7 @@ export const LESSONS: Lesson[][] = [
       turnN('At h = 0.1, the forward difference gives **0.4974** and the truth is **0.5403**. What is the error?', 0.0429, 0.0002, '0.5403 − 0.4974 = **0.0429**.'),
     ] },
     { title: 'Truncation error: when h is too big', subject: 'Maths', screens: [
-      recall('From Project 1, step 10', 'Every step of your flight was slightly wrong because it pretended something stayed the same over the step: **truncation error**. Halving dt halved it: **first order**.'),
+      recall('From Project 1, Go further: step size', 'Every step of your flight was slightly wrong because it pretended something stayed the same over the step: **truncation error**. Halving dt halved it: **first order**.'),
       board('Halve h and watch', ['h = 0.1:   forward 0.0429,   central 0.00090', 'h = 0.05:  forward 0.0213,   central 0.00023', 'forward: halved  →  first order', 'central: quartered  →  second order']),
       word('Second order', 'The central difference\'s errors on the two sides cancel each other out, mostly. What is left shrinks with **h²**: make h 10 times smaller and the error is 100 times smaller. This is called **second order**.'),
       turnN('The central error is **0.0009** at h = 0.1. Roughly what is it at **h = 0.01**? (Give it as a decimal.)', 0.000009, 0.000001, 'h is 10 times smaller, so the error is 10² = 100 times smaller: 0.0009 ÷ 100 = **0.000009**.'),
@@ -162,7 +162,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Gravity as an arrow, and a step that keeps the circle', subject: 'Physics', screens: [
       recall('From step 1', 'A **unit vector** is a direction of length 1: divide an arrow by its length. The pull of gravity points from the object to the centre, so its direction is −r ÷ |r|, where |r| means the length of r.'),
       board('Gravity as an arrow', ['size: μ ÷ |r|²', 'direction: −r ÷ |r|', 'together: a = −μ × r ÷ |r|³', 'one line of NumPy:  a = -MU * r / np.linalg.norm(r)**3']),
-      recall('From Project 1, step 10', 'A fixed time step dt moves the state forward a little at a time. Each step is slightly wrong.'),
+      recall('From Project 1, step 8', 'A fixed time step dt moves the state forward a little at a time. Each step is slightly wrong.'),
       play('Plain Euler against leapfrog', 'Both use the same gravity. Change the step.', 'n1p1_integrators'),
       word('Leapfrog', 'Plain Euler moves with the old speed, and every step adds a little energy, so the orbit spirals out. **Leapfrog** does: half the speed change (**half kick**), the move with that speed (**drift**), then the other half of the speed change using the new position. It keeps the circle round.'),
       board('The numbers, dt = 1 s, one 90-minute run', ['plain Euler: the radius drifts by 95 km', 'leapfrog: the radius drifts by 4 m', 'the guide\'s test allows 1 km', 'only leapfrog passes']),
@@ -230,7 +230,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Brute force takes **2 s** for 5,000 objects. Roughly how long for **20,000**, in seconds?', 32, 0.5, '4 times N gives 4² = 16 times the time: 2 × 16 = **32 s**.'),
     ] },
     { title: 'Reading the power from a log-log plot', subject: 'Maths', screens: [
-      recall('From step 4', 'Log axes space powers of ten evenly, so 1e-12 to 1e-11 is the same step as 1e-2 to 1e-1.'),
+      recall('From Go further: step size', 'Log axes space powers of ten evenly, so 1e-12 to 1e-11 is the same step as 1e-2 to 1e-1.'),
       recall('From the maths check', 'y = mx + c is a straight line with slope m.'),
       play('Bend or straight line', 'Switch between ordinary and log axes.', 'n1p1_loglog'),
       board('Why the slope is the power', ['time = c × Nᵖ', 'take log of both sides:  log t = p × log N + log c', 'that is y = mx + c with y = log t, x = log N', 'so the slope of the line is p']),
@@ -251,7 +251,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Finding the moment with a root finder', subject: 'Maths', screens: [
       ev('The bottom of a valley', 'Walking through a valley, the ground goes down, flattens, then goes up. The lowest point is exactly where the slope changes from downhill to uphill.'),
       word('Use the squared distance', 'Squared distance is smallest at the same moment as distance, and it needs no square root, which saves time in a loop run millions of times. Call it D(t).'),
-      word('The function to find a root of', 'The rate of change of D is negative while they close and positive once they part. Call it g(t). Work it out with the central difference from step 4: **g(t) ≈ (D(t + h) − D(t − h)) ÷ 2h**. Closest approach is the root of g.'),
+      word('The function to find a root of', 'The rate of change of D is negative while they close and positive once they part. Call it g(t). Work it out with a **central difference**: look a tiny time h each way and divide the change by 2h, **g(t) ≈ (D(t + h) − D(t − h)) ÷ 2h**. Closest approach is the root of g.'),
       board('The recipe', ['1. sample g every 60 s until its sign goes from − to +', '2. that pair of times is a bracket: bisect it', '3. a few Newton steps polish the answer', '4. report the miss distance, the time, and the relative speed']),
       turnN('g is **−40** at t = 180 s and **+25** at t = 240 s. Where does bisection look first, in seconds?', 210, 0, 'The middle of the bracket: (180 + 240) ÷ 2 = **210 s**.'),
     ] },
@@ -259,7 +259,7 @@ export const LESSONS: Lesson[][] = [
   // Step 10: report a warning, with the energy
   [
     { title: 'How fast do they hit?', subject: 'Physics', screens: [
-      recall('From step 9', 'What matters for a collision is the **relative velocity**: velocity of B minus velocity of A.'),
+      recall('From step 7', 'What matters for a collision is the **relative velocity**: velocity of B minus velocity of A.'),
       ev('Two cars at a junction', 'Two cars at the same speed side by side on the same road barely touch. The same two cars meeting head on is a disaster. Same speeds, different directions.'),
       play('Change the crossing angle', 'Both objects do 7.67 km/s. The white arrow is how fast B moves as seen from A.', 'n1p1_crossing'),
       board('The relative speed', ['two speeds v, paths crossing at an angle', 'the difference arrow makes an isosceles triangle', 'relative speed = 2 × v × sin(angle ÷ 2)', '90°: 2 × 7.67 × sin 45° = 10.85 km/s', '180°, head on: 15.35 km/s']),
@@ -299,8 +299,8 @@ export const LESSONS: Lesson[][] = [
   // Step 12: write it up
   [
     { title: 'The claim and what backs it', subject: 'Science', screens: [
-      recall('From Project 1, step 19', 'A report has a question, a model with assumptions, verification, validation, results with uncertainty, and limits.'),
-      word('Your central claim', 'The claim is the timing table: the grid and tree are many times faster than brute force, and grow more slowly. It only counts because a test proves all three return **exactly the same pairs**. Say both in the same paragraph.'),
+      recall('From Project 1, step 10', 'A report has a question, a model with assumptions, verification, validation, results with uncertainty, and limits.'),
+      word('Your central claims', 'Your headline is the warning table, and it is backed by the hand-computed closest approach. If you did Go further: timing study, the speedup is a second claim: the grid and tree are many times faster than brute force, and grow more slowly. It only counts because a test proves all three return **exactly the same pairs**. Say both in the same paragraph.'),
       word('Limits, in plain words', 'Real Earth is slightly fat at the equator, which slowly turns orbits round (the **J2** effect). Low orbits are slowed by thin air (**drag**). Your catalogue is generated, not real tracking data. Each of these is a limit to state.'),
       word('Why it matters: Kessler syndrome', 'Each collision makes thousands of new fragments, which make more collisions. If that chain runs away, some orbits become unusable for generations. This cascade is called **Kessler syndrome**, and warnings like yours are how it is held off.'),
       turnN('At 20,000 objects brute force takes **18 s** and the grid **0.12 s**. What speedup goes in your table?', 150, 0.5, '18 ÷ 0.12 = **150** times faster, with the same pairs found.'),

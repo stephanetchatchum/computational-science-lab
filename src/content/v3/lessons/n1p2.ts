@@ -89,7 +89,7 @@ export const LESSONS: Lesson[][] = [
       board('Distance between two locusts', ['a = (0, 0, 0),  b = (2, 3, 6)', 'differences: 2, 3, 6', 'distance = √(2² + 3² + 6²)', '= √(4 + 9 + 36) = √49 = 7']),
       code('In code', '{{np.linalg.norm}} does the squares, the sum and the root for you. A generic example:', 'import numpy as np\na = np.array([1.0, 1.0, 1.0])\nb = np.array([4.0, 5.0, 1.0])\nd = np.linalg.norm(b - a)   # 5.0'),
       word('Do not count yourself', 'When locust i compares itself with every locust, one of them is itself, at distance 0. Skip it ({{if j == i: continue}}), or separation divides by zero.'),
-      board('How many comparisons', ['each of N locusts checks the other N − 1', 'N = 2,000  →  2,000 × 1,999 = 3,998,000 checks', 'every single time step', 'this is why step 5 needs something faster']),
+      board('How many comparisons', ['each of N locusts checks the other N − 1', 'N = 2,000  →  2,000 × 1,999 = 3,998,000 checks', 'every single time step', 'this is why step 4 needs something faster']),
       turnN('How far apart are **(0, 0, 0)** and **(2, 3, 6)**, in metres?', 7, 0, '√(4 + 9 + 36) = √49 = **7 m**.'),
     ] },
     { title: 'One time step: weights, velocity, position', subject: 'Physics', screens: [
@@ -119,7 +119,7 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'Same model, not a similar one', subject: 'Science', screens: [
       ev('Two cooks, one recipe', 'Two cooks follow the same recipe. One is quick, one is slow, but the cakes must taste the same. If they differ, one cook changed the recipe.'),
-      recall('From Project 1, step 7', 'Decimals are stored slightly rounded: 0.1 + 0.2 = 0.30000000000000004. So you check closeness with {{np.isclose}}, not {{==}}.'),
+      recall('From Project 1', 'Decimals are stored slightly rounded: 0.1 + 0.2 = 0.30000000000000004. So you check closeness with {{np.isclose}}, not {{==}}.'),
       board('The order of adding matters a tiny bit', ['(0.1 + 0.2) + 0.3 = 0.6000000000000001', '0.1 + (0.2 + 0.3) = 0.6', 'a difference of about 1e-16', '1e-12 = 0.000000000001', 'far bigger than rounding, far smaller than a real bug']),
       board('The update-order bug', ['version A: velocity first, then position', 'version B: position first, then velocity', 'v = 2 m/s, acceleration 1 m/s², dt = 0.1 s', 'A moves (2 + 0.1) × 0.1 = 0.21 m', 'B moves 2 × 0.1 = 0.20 m', 'the gap grows by a × dt² = 0.01 m every step']),
       turnN('With that bug the gap grows by **0.01 m** every step. How far apart are the two versions after **100** steps, in metres?', 1, 0.001, '100 × 0.01 = **1 m**, far outside the 1e-12 the test allows.'),
@@ -162,10 +162,10 @@ export const LESSONS: Lesson[][] = [
       turnN('Wind is **4 m/s** at 06:00 and **10 m/s** at 12:00. What is it at **10:00**, in m/s?', 8, 0.01, '10:00 is 4 of the 6 hours along: 4 + 4/6 × 6 = 4 + 4 = **8 m/s**.'),
     ] },
     { title: 'Carried along, plus a wobble', subject: 'Physics', screens: [
-      recall('From Project 1, step 17', 'With a crosswind, the aircraft\'s velocity through the air plus the wind gave its velocity over the ground. A locust is the same: its own flight plus the wind.'),
+      recall('From Project 1, Go further: crosswind', 'With a crosswind, the aircraft\'s velocity through the air plus the wind gave its velocity over the ground. A locust is the same: its own flight plus the wind.'),
       word('The word', 'Being carried along by a flow is **advection**. In code: each step, add the wind at the locust\'s position to its movement. The small random part on top is the diffusion from step 1.'),
       play('Wind and wobble together', 'Rules switched off. Turn the wobble up: the cloud spreads, but its centre still rides the wind.', 'n1p2_advect'),
-      recall('From Project 1, step 16', 'Averages settle down: with many random wobbles, the ups and downs cancel. That is why, with diffusion on, the centre of a big cloud moves at almost exactly the wind speed. The test switches diffusion off, so it can demand exactly.'),
+      recall('From Project 1', 'Averages settle down: with many random wobbles, the ups and downs cancel. That is why, with diffusion on, the centre of a big cloud moves at almost exactly the wind speed. The test switches diffusion off, so it can demand exactly.'),
       board('The pure-advection test', ['rules off, every locust starts still at x = 0', 'wind (3, 0, 0) m/s, one step of dt = 1 s', 'every locust moves 3 × 1 = 3 m', 'so the centre moves 3 m: exactly wind × time', 'anything else: wrong sign or wrong scale']),
       turnN('Rules off, no wobble. Wind **3 m/s**, **10** steps of **dt = 1 s**. Where is the swarm centre, in metres from the start?', 30, 0, '3 × 1 × 10 = **30 m**.'),
     ] },
@@ -206,7 +206,7 @@ export const LESSONS: Lesson[][] = [
       turnR('The guide says to forecast at 7, 14 and 30 days. Why not only at 7?', 'Because errors grow with lead time, and a model can beat the baseline at one lead time but not at another. Reporting all three shows **where** the skill holds.'),
     ] },
     { title: 'Scoring a forecast: MAE and RMSE', subject: 'Statistics', screens: [
-      recall('From Project 1, step 12', 'An error is the gap between what you wanted and what you got. Here: the distance, by Pythagoras, from the forecast centre to the true centre.'),
+      recall('From Project 1', 'An error is the gap between what you wanted and what you got. Here: the distance, by Pythagoras, from the forecast centre to the true centre.'),
       word('Mean absolute error', 'Average the sizes of the misses: **MAE = (|e₁| + |e₂| + … + |eₙ|) ÷ n**. Every kilometre counts the same. It answers "how far off am I, usually?"'),
       word('Root mean square error', 'Square each miss, average, then take the square root: **RMSE = √((e₁² + … + eₙ²) ÷ n)**. Squaring makes big misses count far more. It is never smaller than the MAE.'),
       play('One big miss', 'Four forecasts are fixed. Drag the fifth.', 'n1p2_scores'),
@@ -215,7 +215,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Model MAE **45 km**, baseline MAE **60 km**. What is the skill?', 0.25, 0.001, '1 − 45 ÷ 60 = 1 − 0.75 = **0.25**.'),
     ] },
     { title: 'How sure is your score?', subject: 'Statistics', screens: [
-      recall('From Project 1, steps 15 and 16', 'σ, the standard deviation, measures how spread out results are. A rate from more trials wobbles less: its standard error shrinks like 1 ÷ √n.'),
+      recall('From Project 1', 'σ, the standard deviation, measures how spread out results are. A rate from more trials wobbles less: its standard error shrinks like 1 ÷ √n.'),
       word('The same idea for an average', 'Your MAE is an average over n withheld runs. Run the study again with other seeds and it would come out a little different. Its **standard error** is **σ ÷ √n**, where σ is the spread of the single-run errors.'),
       board('Worked example', ['20 runs, errors spread with σ = 40 km', 'standard error = 40 ÷ √20 = 40 ÷ 4.47 = 8.9 km', 'report: MAE 120 ± 8.9 km', 'want half the wobble? four times the runs: 80']),
       turnN('**20** withheld runs, spread **σ = 30 km**. What is the standard error of the mean, in km?', 6.71, 0.02, '30 ÷ √20 = 30 ÷ 4.472 = **6.71 km**.'),
@@ -238,11 +238,11 @@ export const LESSONS: Lesson[][] = [
       turnN('Forecast counts per strip: **40, 90, 70, 20, 60, 10** thousand. With **3** planes, greedy, how many thousand locusts are sprayed?', 220, 0, 'The three biggest: 90 + 70 + 60 = **220** thousand.'),
     ] },
     { title: 'A fair comparison of policies', subject: 'Statistics', screens: [
-      recall('From Project 1, step 16', 'Computers make random numbers from a seed; the same seed gives the same numbers. That makes a run repeatable.'),
+      recall('From Project 1', 'Computers make random numbers from a seed; the same seed gives the same numbers. That makes a run repeatable.'),
       word('Same seasons for every policy', 'Give all three policies the **same 100 seeds**: the same weather and the same swarms. Then a difference in the kill comes from the policy, not from one policy getting easier seasons.'),
       word('The word', 'A **95% confidence interval** is the mean ± 1.96 standard errors. It is the range the true average very likely sits in. If two policies\' intervals overlap a lot, you cannot claim either is better.'),
       board('Worked example', ['100 seasons, average kill 42%, σ = 15 points', 'standard error = 15 ÷ √100 = 1.5 points', '95% interval: 42 ± 1.96 × 1.5 = 42 ± 2.9', 'so between 39.1% and 44.9%']),
-      recall('From Project 1, step 18', 'Two results closer than about two standard errors cannot be told apart. Say so honestly rather than claiming a winner.'),
+      recall('From Project 1, Go further: unseen runway', 'Two results closer than about two standard errors cannot be told apart. Say so honestly rather than claiming a winner.'),
       turnN('100 seasons, spread **σ = 20** percentage points. What is the ± half-width of the 95% interval?', 3.92, 0.01, 'Standard error 20 ÷ √100 = 2. Then 1.96 × 2 = **3.92** points.'),
     ] },
   ],
@@ -271,7 +271,7 @@ export const LESSONS: Lesson[][] = [
   // Step 11: write it up
   [
     { title: 'What your checks prove, and what they do not', subject: 'Science', screens: [
-      recall('From Project 1, step 19', '**Verification**: does the code do the maths right? **Validation**: is the maths a good enough picture of the real world? They are different questions.'),
+      recall('From Project 1, step 10', '**Verification**: does the code do the maths right? **Validation**: is the maths a good enough picture of the real world? They are different questions.'),
       board('Sort your evidence', ['loop and array versions agree  →  verification', 'centre moves at the wind speed  →  verification', '   (it checks code against an exact answer)', 'beats wind drift on held-back runs', '   →  skill, but against your own model', 'match real swarm tracks  →  validation: not done']),
       word('Synthetic truth', 'Your truth runs came from your own model. Beating the baseline on them shows the forecasting machinery works. It does **not** show that real locusts flock with your weights. Say this plainly in the Limits section.'),
       turnR('Your model beats pure wind drift on 20 held-back runs. Does that prove it would forecast real swarms better?', 'No. The truth was **synthetic**, made by the same model. It shows the forecast method works on its own world; real swarms might follow different rules, so that is a limit to state.'),

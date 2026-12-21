@@ -4,6 +4,10 @@
  * "What we want" (goal) first, then one idea at a time (how), and every name in the pattern explained (names).
  * Numbers come from a Python reference run and are checked in tests/tasks_n1p1.test.ts.
  *
+ * One week, about ten hours. Main path: guide steps 1, 2, 3, 5, 6, 7, 9, 10, 11, which the page shows as steps 1 to 9.
+ * Guide steps 4 (step size), 8 (timing study) and 12 (full write-up) are optional "Go further" extras (src/content/v3/extras/n1p1.ts).
+ * Every learner-visible "step N" is a page number; extras are called by name and commit as "Go further, <name>: ...".
+ *
  * Names used across the steps (keep them the same everywhere):
  *   src/orbit.py    R_EARTH, MU, circular_speed, gravity, Debris (.pos, .vel, .step), propagate, gravity_all, step_all,
  *                   step_loop, make_catalogue, best_time
@@ -285,7 +289,7 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'See Newton fail: start it at x0 = 0, then at x0 = 100.',
-      goal: 'Newton is fast but fragile. Watching it break now means you will recognise it later, and it is why step 9 brackets with bisection first and only polishes with Newton.',
+      goal: 'Newton is fast but fragile. Watching it break now means you will recognise it later, and it is why step 7 brackets with bisection first and only polishes with Newton.',
       how: [
         'At x = 0 the slope f′(0) = 2 × 0 = 0. The tangent is flat, and the step divides by zero.',
         'Far from the root, at 100, each step only roughly halves x (100 → 50.01 → ...), so it needs many more steps before the doubling digits kick in.',
@@ -299,7 +303,7 @@ export const TASKS: BuildTask[][] = [
   [
     {
       task: 'In **deriv.py**, write {{forward_diff(f, x, h)}}.',
-      goal: 'Estimate a slope from two nearby points: the lesson\'s **forward difference**. For sin at x = 1 with h = 0.1 the lesson got **0.4974**; the true slope is cos 1 = 0.5403.',
+      goal: 'You already have a central difference inside {{rate}} from step 7, with a step of H = 0.01 s. This Go further step asks how small such a step can safely be. Start with the simplest estimate of a slope from two nearby points: the lesson\'s **forward difference**. For sin at x = 1 with h = 0.1 the lesson got **0.4974**; the true slope is cos 1 = 0.5403.',
       how: [
         '{{f}} is a function you hand in, like {{math.sin}}. {{x}} is where you want the slope, and {{h}} is the step.',
         'The formula is rise over run: (f(x + h) − f(x)) ÷ h. It is one {{return}} line.',
@@ -395,7 +399,7 @@ export const TASKS: BuildTask[][] = [
       patternNote: 'Copy it: it only prints three numbers.',
       check: 'It prints **2.22e-16**, **1.49e-08** and **6.06e-06**. Measured 1e-8 sits next to 1.49e-8; measured 1e-5 is the power of ten nearest 6.06e-6. Theory and measurement agree.',
     },
-    gitSave('Step 4: step-size study, best h measured', 'git add src/ figures/'),
+    gitSave('Go further, step size: best h measured', 'git add src/ figures/'),
   ],
   // Step 5: write one object, the slow way
   [
@@ -411,7 +415,7 @@ export const TASKS: BuildTask[][] = [
       how: [
         '{{MU = 3.986004418e14}} is Earth\'s gravity constant μ, in m³/s². Put it next to {{R_EARTH}}, written once.',
         '**The catch:** r is the distance from the **centre** of the Earth, not the height: 6.771e6 = 6.371e6 + 400e3.',
-        'Use {{np.sqrt}}, not {{math.sqrt}}: it works on one number or a whole array, which step 6 needs.',
+        'Use {{np.sqrt}}, not {{math.sqrt}}: it works on one number or a whole array, which step 5 needs.',
       ],
       where: '**src/orbit.py**, under {{R_EARTH}}.',
       check: '{{python -c "from src.orbit import circular_speed; print(circular_speed(6.771e6))"}} prints **7672.598...**. One lap, 2πr ÷ v, is **5544.9 s = 92.4 min**.',
@@ -492,7 +496,7 @@ export const TASKS: BuildTask[][] = [
       check: '**5 passed**. With leapfrog the radius wanders by only about **4.35 m** in 5,400 s; the test allows 1,000 m.',
       mistakes: [['**assert 95271... < 1000.0**', 'That is plain Euler (move with the old speed): it drifts **95 km**. Use the three leapfrog lines.']],
     },
-    gitSave('Step 5: Debris class with leapfrog, 5 tests pass'),
+    gitSave('Step 4: Debris class with leapfrog, 5 tests pass'),
   ],
   // Step 6: now do twenty thousand at once
   [
@@ -616,7 +620,7 @@ export const TASKS: BuildTask[][] = [
       hints: ['Inside the loop, first {{pos, vel = make_catalogue(n)}}, then time {{step_loop(pos, vel, 1.0)}} and {{step_all(pos, vel, 1.0)}}.'],
       mistakes: [['**A speedup below 1**', 'You swapped the two times. Speedup = slow time ÷ fast time.']],
     },
-    gitSave('Step 6: whole catalogue as arrays, speedup measured'),
+    gitSave('Step 5: whole catalogue as arrays, speedup measured'),
   ],
   // Step 7: find close pairs three ways
   [
@@ -700,20 +704,20 @@ export const TASKS: BuildTask[][] = [
       how: ['{{a == b == c}} compares sets: same pairs, in any order. One missing or extra pair makes it fail.'],
       where: 'Git Bash.',
       pattern: 'python -m pytest -q tests/test_debris.py',
-      check: '**8 passed**: 3 roots, 2 orbit, your step-6 test, and these 2. (The guide says 7 because it does not count your step-6 test.)',
+      check: '**8 passed**: 3 roots, 2 orbit, your step-5 test, and these 2.',
     },
-    gitSave('Step 7: three pair finders that agree, 8 tests pass'),
+    gitSave('Step 6: three pair finders that agree, 8 tests pass'),
   ],
   // Step 8: time all three and make the table
   [
     {
       task: 'Set up the timing study: the radius, the sizes and empty lists.',
-      goal: 'Time each method on your real catalogue at four sizes, from 1,000 to 50,000 objects, with a warning radius of 50 km.',
+      goal: 'You already have **screen.py** with the three pair finders from step 6, {{make_catalogue}} imported and an {{if __name__ == \'__main__\':}} block from step 8, {{best_time}} from step 5, and **README.md** from step 8. This Go further step measures what the main path only claims: time each method on your real catalogue at four sizes, from 1,000 to 50,000 objects, with a warning radius of 50 km.',
       how: [
-        '{{RADIUS}} and {{SIZES}} go at the top of the file, so other functions can use them.',
+        '{{RADIUS}} and {{SIZES}} go at the top of the file, under the warning numbers, so other functions can use them.',
         'The dictionary keeps one list of times per method, filled in on the next cards.',
       ],
-      where: '**src/screen.py**: the two names at the top, a new function {{timing_study()}} at the bottom. Import {{make_catalogue}} and {{best_time}} from **src.orbit**.',
+      where: '**src/screen.py**: the two names at the top, a new function {{timing_study()}} above the {{if __name__ == \'__main__\':}} block. Add {{best_time}} to your {{from src.orbit import ...}} line.',
       pattern: "RADIUS = 50e3\nSIZES = [1000, 5000, 20000, 50000]\n\ndef timing_study():\n    times = {'brute': [], 'grid': [], 'tree': []}",
       patternNote: 'Pure setup: copy it.',
       check: 'Nothing to run yet.',
@@ -723,11 +727,11 @@ export const TASKS: BuildTask[][] = [
       goal: 'For each size, make the catalogue and measure how long each fast method takes. Printing the number of pairs at each size checks that the catalogue is right: **1**, **6**, **129** and **795**.',
       how: [
         '{{make_catalogue(n)}} gives positions and velocities. Only positions matter here, so {{pos, _ = ...}}: {{_}} is a name for "not needed".',
-        'Wrap each call in {{lambda:}} so {{best_time}} runs it itself, as in step 6.',
+        'Wrap each call in {{lambda:}} so {{best_time}} runs it itself, as in step 5.',
         'The grid is slower, so give it {{best_time(..., 1)}}: one run is enough.',
         'Print {{n}} and {{len(kdtree_pairs(pos, RADIUS))}} each time round.',
       ],
-      where: 'Inside {{timing_study()}}. Call {{timing_study()}} from {{if __name__ == \'__main__\':}} at the bottom of the file.',
+      where: 'Inside {{timing_study()}}. Call {{timing_study()}} inside your {{if __name__ == \'__main__\':}} block, and put a {{#}} in front of {{warning_table()}} while you work, so you do not wait about 20 s for it every run.',
       pattern: "for n in SIZES:\n    pos, _ = make_catalogue(n)\n    times['tree'].append(best_time(lambda: kdtree_pairs(pos, RADIUS)))",
       patternNote: 'This is the tree line: add the same for the grid.',
       names: [['times[\'tree\']', 'then {{times[\'grid\']}} for the grid']],
@@ -774,18 +778,18 @@ export const TASKS: BuildTask[][] = [
       check: 'Three straight-ish lines; brute force is steepest and highest.',
     },
     {
-      task: 'Make **README.md** with the timing table and the slopes.',
-      goal: 'Your measurements, written where anyone on GitHub can read them.',
+      task: 'Add the timing table and the slopes to **README.md**.',
+      goal: 'You already have **README.md** from step 8. Add your measurements to it, where anyone on GitHub can read them.',
       how: [
-        'A Markdown table: {{|}} separates the columns, and the second line of dashes is what makes it a table.',
+        'A Markdown table, like your warning table: {{|}} separates the columns, and the second line of dashes is what makes it a table.',
         'One row per N, with **your** times. For brute force at 50,000, write "not run (too slow)".',
       ],
-      where: 'A new file **README.md** in the project folder (not in **src**).',
-      pattern: '# Dodge the Debris\n\n| N | brute force (s) | grid (s) | tree (s) |\n|---|---|---|---|\n| 1,000 | 0.016 | 0.0051 | 0.0004 |\n\nFitted slopes: brute force 1.86, grid 1.04, tree 1.07.',
+      where: '**README.md**, a new section **Timing** under the warnings.',
+      pattern: '## Timing\n\n| N | brute force (s) | grid (s) | tree (s) |\n|---|---|---|---|\n| 1,000 | 0.016 | 0.0051 | 0.0004 |\n\nFitted slopes: brute force 1.86, grid 1.04, tree 1.07.',
       patternNote: 'The numbers shown are from the checking machine: put **yours** in.',
       check: 'On GitHub after the push, the table shows as a grid.',
     },
-    gitSave('Step 8: timing study, table and slopes', 'git add src/ figures/ README.md'),
+    gitSave('Go further, timing study: table and slopes', 'git add src/ figures/ README.md'),
   ],
   // Step 9: find the exact moment of closest approach
   [
@@ -844,13 +848,17 @@ export const TASKS: BuildTask[][] = [
       task: 'Write {{rate(r1, v1, r2, v2, t)}}: how fast the squared distance is changing.',
       goal: 'The lesson\'s g(t): the rate of change of the squared distance. It is negative while they close in and positive once they part, so closest approach is where g crosses zero.',
       how: [
-        'It is your {{central_diff}} from step 4, with {{sq_dist}} as the function of time: (D(t + H) − D(t − H)) ÷ 2H.',
+        'It is the lesson\'s **central difference**: look a tiny time H each way, and divide the change in D by the 2H between the two looks: (D(t + H) − D(t − H)) ÷ 2H. Here D is {{sq_dist}}.',
         '{{H = 0.01}} s is the step. It is tiny next to the 60 s sampling on the next card, so the estimate is sharp.',
+        '**The catch:** the two looks are 2H apart, so write {{/ (2 * H)}} with the brackets. {{/ 2 * H}} would divide by 2 and then **multiply** by H.',
         'A negative answer means they are getting closer.',
       ],
       where: '**src/approach.py**: {{H = 0.01}} at the top, the function under {{sq_dist}}.',
+      pattern: 'slope = (height(x + h) - height(x - h)) / (2 * h)   # one look each side, 2h apart',
+      names: [['height', '{{sq_dist(r1, v1, r2, v2, ...)}}'], ['x', '{{t}}'], ['h', '{{H}}'], ['slope', 'what you return']],
       check: 'Hand case at t = 0: about **−4600091**. Negative: they are closing in.',
-      hints: ['Your {{central_diff}} from step 4, with {{sq_dist}} as the function of time.', '{{return (sq_dist(r1, v1, r2, v2, t + H) - sq_dist(r1, v1, r2, v2, t - H)) / (2 * H)}}'],
+      hints: ['The central difference from the lesson, with {{sq_dist}} as the function of time.', '{{return (sq_dist(r1, v1, r2, v2, t + H) - sq_dist(r1, v1, r2, v2, t - H)) / (2 * H)}}'],
+      mistakes: [['**About −460 instead of −4600091**','You wrote {{/ 2 * H}} without brackets: it divides by 2, then **multiplies** by H. Write {{/ (2 * H)}}.']],
     },
     {
       task: 'Start {{closest_approaches(r1, v1, r2, v2, t_end, step=60.0)}}: find the brackets.',
@@ -899,7 +907,7 @@ export const TASKS: BuildTask[][] = [
         "Test 2: build {{r1, v1}} at 6.771e6 on the x axis, {{r2 = rb * np.array([np.cos(th), np.sin(th), 0.0])}}, {{v2 = vb * np.array([-np.sin(th), np.cos(th), 0.0])}} with {{th = 0.01}}. Then {{miss, t, rel_speed = closest_approaches(r1, v1, r2, v2, 4000.0)[0]}} and {{assert abs(miss - 20000.0) < 1.0}}, and that t is within 1 s of {{th / (va / ra - vb / rb)}}.",
       ],
     },
-    gitSave('Step 9: closest approach, hand case to within 1 m, 10 tests pass'),
+    gitSave('Step 7: closest approach, hand case to within 1 m, 10 tests pass'),
   ],
   // Step 10: report a warning, with the energy
   [
@@ -912,8 +920,8 @@ export const TASKS: BuildTask[][] = [
         'One gram of TNT releases 4,184 J.',
         'The catalogue has no masses, so every object counts as a 1 cm bolt: say so in the README.',
       ],
-      where: '**src/screen.py**, under {{RADIUS}} and {{SIZES}}.',
-      pattern: 'WEEK = 7 * 24 * 3600                          # seconds\nWARN_DIST = 5e3                               # metres\nBOLT_KG = 7.8 * (4 / 3) * np.pi * 0.5 ** 3 / 1000   # 1 cm steel ball\nTNT_J_PER_G = 4184',
+      where: '**src/screen.py**, near the top, under the imports.',
+      pattern: 'WEEK = 7 * 24 * 3600                        # seconds\nWARN_DIST = 5e3                               # metres\nBOLT_KG = 7.8 * (4 / 3) * np.pi * 0.5 ** 3 / 1000   # 1 cm steel ball\nTNT_J_PER_G = 4184',
       patternNote: 'Pure setup, from the lesson: copy it.',
       check: '{{BOLT_KG * 1000}} is **4.08** g; {{0.5 * BOLT_KG * 10e3 ** 2}} is **204203.5 J**, which ÷ 4184 is **48.8 g** of TNT. The guide\'s anchor.',
     },
@@ -925,7 +933,7 @@ export const TASKS: BuildTask[][] = [
         'Keep index i if {{abs(r[i] - r[0]) < WARN_DIST}}. Object 0 is the station.',
         'Start at 1: the station is not a danger to itself.',
       ],
-      where: '**src/screen.py**, a new function. Import {{closest_approaches}} from **src.approach**.',
+      where: '**src/screen.py**, a new function under {{grid_pairs}}. Import {{make_catalogue}} from **src.orbit** and {{closest_approaches}} from **src.approach**.',
       pattern: 'nearby = [i for i in range(1, len(h)) if abs(h[i] - h[0]) < 5.0]   # skip 0 itself',
       names: [['h', '{{r}}, the radii'], ['5.0', '{{WARN_DIST}}'], ['nearby', 'call it {{cand}}']],
       check: '{{pos, vel = make_catalogue(20000)}}, {{r = np.linalg.norm(pos, axis=1)}}: **174** candidates.',
@@ -949,9 +957,9 @@ export const TASKS: BuildTask[][] = [
       how: [
         '{{rows.sort()}} sorts tuples by their first item, the miss distance: closest first.',
         'Keep metres and seconds in the rows; convert only when printing: ÷ 1,000 for km and km/s, ÷ 3,600 for hours.',
-        'Call {{warning_table()}} from {{if __name__ == \'__main__\':}}, and put a {{#}} in front of {{timing_study()}} while you work, so you do not wait for it every run.',
+        'At the bottom of the file, not indented, add {{if __name__ == \'__main__\':}} and call {{warning_table()}} inside it. Then {{python -m src.screen}} prints the table, but importing **screen.py** (as the tests and the viewer do) does not.',
       ],
-      where: 'End of {{warning_table()}}.',
+      where: 'End of {{warning_table()}}, and the {{if __name__ == \'__main__\':}} block at the bottom of **src/screen.py**.',
       pattern: "rows.sort()                                   # tuples sort by their first item\nfor dist, t, name in rows:\n    print(f'{name:>8s} {dist / 1e3:8.3f} km  {t / 3600:6.2f} h')",
       names: [['dist, t, name', '{{miss, t, vrel, i}}: four items, in the order you stored them'], ['name:>8s', 'write {{i:8d}} instead: your object number is a whole number, not text'], ['the last column', 'add {{vrel / 1e3}} km/s the same way']],
       check: 'Top row: object **5560**, **1.211 km**, at **5.14 h**, **13.83 km/s**. Object 5560 appears **5** times: it sits about 1 km below the station and meets it every half orbit.',
@@ -970,17 +978,19 @@ export const TASKS: BuildTask[][] = [
       mistakes: [['**TNT about 0.09 g**', 'You used km/s in the energy. The formula needs metres per second: use {{vrel}} as it is, and divide only for printing.']],
     },
     {
-      task: 'Add the 1 cm bolt anchor and your warning table to the README.',
-      goal: 'The anchor gives a reader a feel for the numbers: a bolt you could hold between two fingers carries the energy of a small explosion.',
+      task: 'Start **README.md** with the 1 cm bolt anchor and your warning table.',
+      goal: 'Put your warnings where anyone on GitHub can read them. The anchor gives a reader a feel for the numbers: a bolt you could hold between two fingers carries the energy of a small explosion.',
       how: [
         'Start with the anchor sentence, with the numbers from the first card of this step.',
         'Say that every object is treated as a 1 cm bolt, because the catalogue has no masses.',
-        'Then your 10 rows, as a Markdown table like the timing one.',
+        'Then your 10 rows as a Markdown table: {{|}} separates the columns, and the second line of dashes is what makes it a table.',
       ],
-      where: '**README.md**, a new section **Warnings**.',
-      check: 'The section says: a 1 cm steel bolt is 4.08 g; at 10 km/s it carries 204 kJ, about 49 g of TNT. Then your 10 rows.',
+      where: 'A new file **README.md** in the project folder (not in **src**), with a section **Warnings**.',
+      pattern: '# Dodge the Debris\n\n## Warnings\n\n| object | miss (km) | in (h) | speed (km/s) | energy (kJ) | TNT (g) |\n|---|---|---|---|---|---|\n| 1234 | 0.000 | 0.00 | 0.00 | 0.0 | 0.0 |',
+      patternNote: 'The row shown is made up, to show the shape: put **your** 10 rows in.',
+      check: 'The section says: a 1 cm steel bolt is 4.08 g; at 10 km/s it carries 204 kJ, about 49 g of TNT. Then your 10 rows, which show as a grid on GitHub after the push.',
     },
-    gitSave('Step 10: seven-day warning table with energies', 'git add src/ README.md'),
+    gitSave('Step 8: seven-day warning table with energies', 'git add src/ README.md'),
   ],
   // Step 11: build the 3D viewer
   [
@@ -1070,17 +1080,32 @@ export const TASKS: BuildTask[][] = [
       check: 'Top left shows **warnings: 0**, flicking up to 1, 2 or 3 as flashes come and go.',
       hints: ["{{counter.text = f'warnings: {len(markers)}'}}"],
     },
-    gitSave('Step 11: animated viewer with flashing warnings', 'git add src/'),
+    {
+      task: 'Write the short write-up at the top of **README.md**, with a screenshot.',
+      goal: 'Anyone opening your project should see the result in five seconds: in the next week, **10** objects come within 5 km of the station, and the closest, object **5560**, passes **1.211 km** away in **5.14 h** at **13.83 km/s**. Under it, why to trust it, and what it leaves out.',
+      how: [
+        'The question in one line, then the headline in bold, with **your** numbers from step 8.',
+        'Why to trust it, one line each: **10 passed**; the closest approach reproduces the hand case, 20,000 m, to within 1 m; the three pair finders return exactly the same pairs; the array version matches the loop to 1e-9 m and is many times faster (your speedup at 20,000 from step 5; **173** on the checking machine).',
+        '**Limits**: circular orbits only, no J2 (Earth\'s bulge), no air drag, a **generated** catalogue rather than real tracking data, and every object treated as a 1 cm bolt.',
+        'Take a screenshot while {{python -m src.main}} shows a flash (Windows: Win + Shift + S), save it as **figures/viewer.png**, and show it with {{![words](path)}}.',
+      ],
+      where: '**README.md**, above the **Warnings** section, under the title.',
+      pattern: 'Can a laptop warn a space station about debris a week ahead?\n\n**Yes: in the next 7 days __ objects come within 5 km. The closest, object __, passes __ km away in __ h at __ km/s.**\n\n![The viewer](figures/viewer.png)',
+      patternNote: 'Copy it, fill in your numbers, then add the trust lines and the limits under it.',
+      check: 'On GitHub after the push: the headline (10 warnings; object 5560 at 1.211 km in 5.14 h, 13.83 km/s), the checks ending with **10 passed**, the limits, and the picture of the Earth, the shell and a red flash.',
+      mistakes: [['**A broken image on GitHub**', 'The picture is not committed, or the path is wrong. It is relative to the README: {{figures/viewer.png}}.']],
+    },
+    gitSave('Step 9: animated viewer with flashing warnings, and the write-up', 'git add src/ README.md figures/'),
   ],
-  // Step 12: write it up
+  // Step 12: write it up (Go further: full write-up)
   [
     {
       task: 'Give the README its six sections.',
-      goal: 'A reader should find, in order: the question, how you answered it, why to trust it, the answer, the warnings, and the limits.',
+      goal: 'You already have a short README from step 9: the headline, the checks, the limits, a screenshot and the warning table. This Go further step turns it into a full report. A reader should find, in order: the question, how you answered it, why to trust it, the answer, the warnings, and the limits.',
       how: [
         'The six headings are Question, Method, Verification, Results, Warnings and Limits.',
         'In Markdown, {{## }} at the start of a line makes a heading.',
-        'Move the timing table under Results and the warning table under Warnings.',
+        'Move what you already wrote under them: the question under Question, your trust lines under Verification, the headline under Results, the warning table under Warnings, your limits under Limits. If you did Go further: timing study, its table goes under Results.',
       ],
       where: '**README.md**.',
       pattern: '## Question\n\nCan a laptop screen 20,000 objects for close approaches, and how fast?\n\n## Method\n\n...',
@@ -1088,7 +1113,7 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Under Verification, write up the step-size study with its picture.',
-      goal: 'Show that your derivative is trustworthy: the measured best h for each formula sits next to what theory predicts.',
+      goal: 'Only if you did Go further: step size (otherwise skip this card). Show that your derivative is trustworthy: the measured best h for each formula sits next to what theory predicts.',
       how: [
         'Give the measured best h and its error for each formula, with the theory value beside it (your comment in **deriv.py** has all four).',
         '{{![words](path)}} shows a picture. The words describe it; the path is relative to the README.',
@@ -1099,8 +1124,8 @@ export const TASKS: BuildTask[][] = [
       mistakes: [['**A broken image on GitHub**', 'The picture is not committed, or the path is wrong. It is relative to the README: {{figures/stepsize.png}}.']],
     },
     {
-      task: 'Under Verification, list your other four checks, one sentence each.',
-      goal: 'Every claim in the README rests on a test. Name each one, so a reader knows what was checked and how.',
+      task: 'Under Verification, give each of your four tested checks a full sentence.',
+      goal: 'Every claim in the README rests on a test. Your step 9 write-up lists them in one line each; here, name the test behind each one, so a reader knows what was checked and how.',
       how: [
         'The root tests: bisection and Newton find √2, and bisection refuses a bad bracket.',
         'The leapfrog orbit: about 4 m of drift in 5,400 s, against 95 km for plain Euler.',
@@ -1111,8 +1136,8 @@ export const TASKS: BuildTask[][] = [
       check: 'Four sentences, each naming the test that proves it. **10 passed** is the last line of that section.',
     },
     {
-      task: 'Under Results, state the central claim.',
-      goal: 'Your central claim is the speedup. It only counts because the equality test proves all three methods find the same pairs, so both go in the same paragraph.',
+      task: 'Under Results, state the speedup of the grid and the tree.',
+      goal: 'Only if you did Go further: timing study (otherwise skip this card). The speedup only counts because the equality test proves all three methods find the same pairs, so both go in the same paragraph.',
       how: [
         'The speedup at 20,000 is brute time ÷ grid time (and ÷ tree time), from **your** table.',
         'Then say that all three return the same pairs, and that a test checks it.',
@@ -1120,29 +1145,6 @@ export const TASKS: BuildTask[][] = [
       where: '**README.md**, **Results**, above the timing table.',
       check: 'One sentence with **your** numbers: the speedup at 20,000 = brute time ÷ grid time (on the checking machine 4.25 ÷ 0.115 = **37**; the tree, 4.25 ÷ 0.0105 = **405**), then "all three return the same pairs".',
     },
-    {
-      task: 'Write the Limits in plain words.',
-      goal: 'Say plainly what the model leaves out, so nobody trusts it further than it deserves.',
-      how: [
-        'Real Earth bulges at the equator, which slowly turns orbits round: the **J2** effect. You left it out.',
-        'Low orbits are slowed by thin air (**drag**). Also left out.',
-        'The catalogue is **generated**, not real tracking data, and every object is treated as a 1 cm bolt.',
-      ],
-      where: '**README.md**, **Limits**.',
-      check: 'At least: circular orbits only; no J2 (Earth\'s bulge); no air drag; a **generated** catalogue, not real tracking data; every object treated as a 1 cm bolt for the energy; warnings only for the station.',
-      hints: ['The guide\'s hint: say plainly that the catalogue is synthetic, so nobody reads it as real.'],
-    },
-    {
-      task: 'Add a screenshot of the viewer to the README.',
-      goal: 'One picture of the moving shell with a red flash tells a reader what the project is about faster than any paragraph.',
-      how: [
-        'Run {{python -m src.main}} and take a screenshot when a flash is showing (Windows: Win + Shift + S).',
-        'Save it as **figures/viewer.png**, and link it like the step-size picture.',
-      ],
-      where: '**README.md**, near the top.',
-      pattern: '![The viewer](figures/viewer.png)',
-      check: 'The README on GitHub shows the Earth, the shell and a red flash.',
-    },
-    gitSave('Step 12: README write-up', 'git add README.md figures/'),
+    gitSave('Go further, full write-up: README in six sections', 'git add README.md figures/'),
   ],
 ];

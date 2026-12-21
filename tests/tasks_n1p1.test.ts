@@ -62,6 +62,86 @@ const REF = {
   stationScreen: [-0.5675, 0.0802, 0.895],
 };
 
+// One week, about ten hours. The page numbers main-path steps by position (guide 5, 6, 7, 9, 10, 11 show as 4 to 9);
+// Go further steps are called by name.
+const MAIN = [1, 2, 3, 5, 6, 7, 9, 10, 11];
+const PAGE: Record<number, number> = Object.fromEntries(MAIN.map((g, i) => [g, i + 1]));
+const EXTRA_NAME: Record<number, string> = { 4: 'step size', 8: 'timing study', 12: 'full write-up' };
+const COMMIT: Record<number, string> = Object.fromEntries(Array.from({ length: 12 }, (_, i) => i + 1).map(n => [n, PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `]));
+const G = GUIDES_V3.n1p1;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+
+describe('n1p1: the one-week main path', () => {
+  it('pages: guide 1, 2, 3, 5, 6, 7, 9, 10, 11 are pages 1 to 9', () => {
+    expect(PAGE).toEqual({ 1: 1, 2: 2, 3: 3, 5: 4, 6: 5, 7: 6, 9: 7, 10: 8, 11: 9 });
+  });
+  it('guide steps 4, 8 and 12 are extras; the rest are not', () => {
+    G.steps.forEach((st, i) => expect(!!st.extra, `step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(G.steps.filter(s => !s.extra).length).toBe(9);
+  });
+  it('main path: 2 to 9 cards a step, 69 cards in all (about ten hours, like Project 1\'s 75)', () => {
+    const counts = MAIN.map(n => TASKS[n - 1].length);
+    for (const c of counts) { expect(c).toBeGreaterThanOrEqual(2); expect(c).toBeLessThanOrEqual(9); }
+    expect(counts).toEqual([8, 6, 7, 8, 9, 7, 9, 7, 8]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(69);
+    expect(TASKS.flat().length - 69).toBe(8 + 7 + 5);
+  });
+  it('commit messages: "Step N" with the page number on the main path, "Go further, <name>" on extras', () => {
+    TASKS.forEach((t, i) => {
+      expect(t[t.length - 1].task).toBe('Save your work to Git.');
+      expect(t[t.length - 1].pattern, `guide step ${i + 1}`).toContain(COMMIT[i + 1]);
+    });
+  });
+  it('every learner-visible "step N" is a page number (1 to 9); other projects\' steps and code do not count', () => {
+    for (const [i, st] of G.steps.entries()) {
+      const text = (strip(TASKS[i]) + strip({ ...st, tasks: undefined })).replace(/Project \d+, steps? \d+/g, '');
+      for (const m of text.matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(9);
+      for (const m of text.matchAll(/step-(\d+) test/g)) expect(Number(m[1])).toBe(5);
+    }
+    // Project 1 references use Project 1's page numbers (it has 10 main steps).
+    for (const st of G.steps) for (const m of strip(st.lessons).matchAll(/Project 1, step (\d+)/g)) expect(Number(m[1])).toBeLessThanOrEqual(10);
+    // Specific references that moved: Newton's failure is used in step 7, the extra test was added in step 5.
+    has(2, 'why step 7 brackets'); has(4, 'which step 5 needs'); has(6, 'your step-5 test');
+    expect(G.steps[6].see).toContain('added in step 5');
+  });
+  it('the main path never leans on an extra: no step-size or timing names', () => {
+    for (const n of MAIN) {
+      const text = strip(TASKS[n - 1]) + strip({ ...G.steps[n - 1], tasks: undefined });
+      expect(text, `step ${n}`).not.toMatch(/forward_diff|central_diff|step_size_study|timing_study|SIZES|RADIUS|stepsize\.png|timing\.png|polyfit|from step 4|step 12/);
+    }
+    // What the extras made before is now made on the main path: the README and the __main__ block of screen.py (page 8).
+    expect(JSON.stringify(TASKS[9])).toContain('Start **README.md**');
+    expect(JSON.stringify(TASKS[9])).toContain("add {{if __name__ == '__main__':}} and call {{warning_table()}}");
+    expect(JSON.stringify(TASKS[9])).toContain('Import {{make_catalogue}} from **src.orbit**');
+  });
+  it('extras that repeat main-path work say so first', () => {
+    for (const n of [4, 8, 12]) expect(TASKS[n - 1][0].goal, `step ${n}`).toMatch(/You already (have|use)/);
+    expect(G.steps[3].why).toContain('from step 7');
+    expect(G.steps[7].why).toContain('You already have');
+  });
+  it('test counts: 3, 5, 6, 8 then 10 passed on the main path; the extras add no tests', () => {
+    has(2, '**3 passed**'); has(4, '**5 passed**'); has(5, '**6 passed**'); has(6, '**8 passed**'); has(8, '**10 passed**');
+    expect(3 + 2).toBe(5); expect(5 + 1).toBe(6); expect(6 + 2).toBe(8); expect(8 + 2).toBe(10);
+    expect(G.steps[8].see).toContain('**10 passed**'); expect(G.steps[6].see).toContain('**8 passed**');
+    for (const n of [4, 8]) expect(strip(TASKS[n - 1]) + (G.steps[n - 1].see ?? '')).not.toMatch(/\d+ passed/);
+  });
+  it('the finish (page 9): the moving viewer and a short write-up with the headline warning', () => {
+    const last = TASKS[10];
+    expect(last.at(-2)!.task).toMatch(/write-up/);
+    for (const s of ['**10**', '**5560**', '**1.211 km**', '**5.14 h**', '**13.83 km/s**', `**${REF.speedups[2]}**`, '**10 passed**', 'figures/viewer.png']) has(10, s);
+    expect(REF.top.missM / 1e3).toBeCloseTo(1.211, 3); expect(REF.top.tS / 3600).toBeCloseTo(5.14, 2); expect(REF.top.vrel / 1e3).toBeCloseTo(13.83, 2);
+    expect(REF.warnings).toBe(10);
+    for (const s of ['5560', '1.211 km', '5.14 h', '13.83 km/s']) expect(G.steps[10].see).toContain(s);
+    expect(G.steps[10].see).not.toMatch(/UNVERIFIED/);
+    expect(G.steps[9].see).toContain('174 candidates and 10 warnings'); expect(G.steps[9].see).toContain('93.4 g');
+  });
+  it('page 7: the rate card teaches the central difference itself, and its bracket mistake', () => {
+    const g0 = -4600091, Hs = 0.01, change = g0 * 2 * Hs;
+    expect(change / 2 * Hs).toBeCloseTo(-460.0, 1);    // "/ 2 * H" without brackets
+    has(8, '**About −460 instead of −4600091**'); has(8, '/ (2 * H)');
+  });
+});
+
 describe('n1p1 tasks: structure', () => {
   it('one list per guide step, 12 steps', () => { expect(TASKS.length).toBe(GUIDES_V3.n1p1.steps.length); expect(TASKS.length).toBe(12); });
   it('every step ends with the Git save task', () => TASKS.forEach(t => expect(t[t.length - 1].task).toBe('Save your work to Git.')));

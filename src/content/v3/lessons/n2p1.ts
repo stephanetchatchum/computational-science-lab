@@ -71,14 +71,14 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'Solving by elimination', subject: 'Maths', screens: [
       ev('Subtract one receipt from the other', '"2 coffees + 1 cake = 7" minus "1 coffee + 1 cake = 4" leaves "1 coffee = 3". The cake vanished, because both receipts had one.'),
-      recall('From Project 1', 'You may do the same thing to both sides of an equation and it stays true, like a balance scale (Project 1, step 7). Subtracting one whole equation from another is the same idea.'),
+      recall('From Project 1', 'You may do the same thing to both sides of an equation and it stays true, like a balance scale (Project 1, Go further: stall test). Subtracting one whole equation from another is the same idea.'),
       word('Row operation', 'Taking a multiple of one equation (one **row**) away from another is a **row operation**. Choose the multiple that makes one unknown vanish. That is **elimination**.'),
       board('Example', ['2x + y = 7', '4x + 5y = 23', 'row 2 − 2 × row 1:   (4 − 4)x + (5 − 2)y = 23 − 14', '3y = 9,  so  y = 3', 'put y = 3 back in row 1:  2x + 3 = 7,  so  x = 2']),
       word('Back substitution', 'The last line has one unknown, so you solve it. Then you put that answer **back** into the line above, which now has one unknown left. Working upwards like this is **back substitution**.'),
       turnN('Solve **x + y = 10** and **2x + 3y = 26** by elimination. What is **x**?', 4, 0, 'Row 2 − 2 × row 1: y = 26 − 20 = 6. Back into row 1: x = 10 − 6 = **4**. Your two row operations: "row 2 − 2 × row 1", then back substitution into row 1.'),
     ] },
     { title: 'Testing a solver on random systems', subject: 'Programming', screens: [
-      recall('From Project 1', 'Tests compare your answer with one you already trust, using {{np.isclose}} because decimals round (step 7). A fixed **seed** makes random numbers repeat exactly (step 16).'),
+      recall('From Project 1', 'Tests compare your answer with one you already trust, using {{np.isclose}} because decimals round (Go further: stall test). A fixed **seed** makes random numbers repeat exactly (Go further: noisy world).'),
       word('Trusting a solver', 'One hand-made example can pass by luck. A hundred random systems, each checked against NumPy\'s own solver, cannot. {{np.allclose}} is {{np.isclose}} for whole arrays: every entry must be close.'),
       word('The identity matrix', '{{np.eye(n)}} is the n × n matrix with 1s down the **diagonal** (top left to bottom right) and 0s everywhere else. Multiplying by it changes nothing, so it is called the **identity**.'),
       word('Why add a big diagonal', 'The tests add {{n * np.eye(n)}} to each random matrix. That makes the diagonal numbers big, which keeps the system far from the "parallel lines" case. These are the gentle systems on purpose; the nasty ones arrive in step 6.'),
@@ -189,7 +189,7 @@ export const LESSONS: Lesson[][] = [
   // Step 7: measure how bad it gets
   [
     { title: 'Many noisy trials', subject: 'Statistics', screens: [
-      recall('From earlier projects', 'Noise is random error added on purpose, drawn from a bell curve of width σ, with a fixed seed (Project 1, step 16). Running many noisy trials and summarising them is a Monte Carlo study (Project 2, Blood Over the Ridge, step 10).'),
+      recall('From earlier projects', 'Noise is random error added on purpose, drawn from a bell curve of width σ, with a fixed seed (Project 1, Go further: noisy world). Running many noisy trials and summarising them is a Monte Carlo study (Project 2, Blood Over the Ridge, step 10).'),
       word('Timing noise', 'Real clocks are slightly off. Add a random error of σ = 1 ms to each arrival time, locate, and see how far the fix lands from the truth. Do it 500 times for each layout.'),
       play('Watch the fixes scatter', 'Each dot is one fix. Slide towards a line and watch the cloud stretch, and the scale grow.', 'n2p1_cloud'),
       recall('From Project 4', 'The **root mean square** error: square each miss, average, then square root (Project 4, Locust War, step 8). It is the typical size of a miss.'),
@@ -224,7 +224,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Transpose and the normal equations', subject: 'Maths', screens: [
       word('Transpose', 'The **transpose** of A, written **Aᵀ**, swaps rows and columns: row 1 becomes column 1. A 4 × 3 matrix becomes 3 × 4. In NumPy it is {{A.T}}.'),
       board('Example', ['A has rows (1, 2) and (3, 4) and (5, 6)', 'Aᵀ has rows (1, 3, 5) and (2, 4, 6)', 'AᵀA is 2 × 2: row of Aᵀ times column of A', 'top left: 1×1 + 3×3 + 5×5 = 35']),
-      word('The normal equations', 'Multiply both sides of A x = b by Aᵀ: **AᵀA x = Aᵀb**. These are the **normal equations**. AᵀA is always square, so it looks like an easy way to solve. Step 9 uses them.'),
+      word('The normal equations', 'Multiply both sides of A x = b by Aᵀ: **AᵀA x = Aᵀb**. These are the **normal equations**. AᵀA is always square, so it looks like an easy way to solve. Go further: rescue uses them.'),
       word('The hidden cost', 'AᵀA applies the stretches twice, so its singular values are the **squares** of A\'s. So its condition number is **squared**: 1,000 becomes 1,000,000. That is why careful least squares uses the SVD, not AᵀA.'),
       turnN('A has condition number **300**. What is the condition number of **AᵀA**?', 90000, 0, '300² = **90,000**.'),
     ] },
@@ -249,7 +249,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Same equation, **0.01 x = 0.3**, with **λ = 0.0001**. What is x?', 15, 0, '(0.0001 + 0.0001) x = 0.003, so x = 0.003 ÷ 0.0002 = **15**.'),
     ] },
   ],
-  // Step 10: track something moving
+  // Step 10 (Go further: refraction): sound bends
   [
     { title: 'Sound bends', subject: 'Physics', screens: [
       ev('A straw in a glass', 'A straw in a glass of water looks broken at the surface. Light changes direction when its speed changes. Sound does the same.'),
@@ -267,19 +267,19 @@ export const LESSONS: Lesson[][] = [
       board('One step', ['prediction 1,000 m, new fix 1,040 m, α = 0.3', 'fix − prediction = 40 m', 'guess = 1,000 + 0.3 × 40 = 1,012 m']),
       turnN('Prediction **2,000 m**, fix **2,050 m**, **α = 0.4**. What is the new guess, in metres?', 2020, 0, '2,000 + 0.4 × 50 = **2,020 m**.'),
     ] },
+  ],
+  // Step 11 (page 8): track the submarine, and write it up
+  [
     { title: 'Reporting the bad moments', subject: 'Statistics', screens: [
       recall('From Project 2', 'The **95th percentile** is the value 95 out of 100 results come in under (Project 2, Blood Over the Ridge, step 10). {{np.percentile(errors, 95)}} computes it.'),
       word('Why not only the mean', 'A tracker can be 10 m off on average and still lose the submarine by a kilometre for a few seconds every time it passes the badly placed hydrophones. The mean hides that; the 95th percentile shows it.'),
       turnN('Your track has **200** fixes. How many of them are allowed to be worse than the 95th percentile?', 10, 0, '5% of 200 = **10** fixes.'),
     ] },
-  ],
-  // Step 11: write it up
-  [
     { title: 'The practical conclusion', subject: 'Science', screens: [
-      recall('From Project 1', 'A report states the question, the model and its assumptions, verification, validation, results with their uncertainty, and limits (Project 1, step 19).'),
-      word('Your headline', 'The central result is one figure: position error against condition number. From it you can answer a real question: for the clock you have, how well must the hydrophones be laid out, or for the layout you have, how good must the clock be?'),
+      recall('From Project 1', 'A report states the question, the model and its assumptions, verification, validation, results with their uncertainty, and limits (Project 1, step 10).'),
+      word('Your headline', 'Your headline is the track and its two numbers. Behind it stands one figure: position error against condition number. From it you can answer a real question: for the clock you have, how well must the hydrophones be laid out, or for the layout you have, how good must the clock be?'),
       board('Working it backwards', ['want: position error of 5 m', 'spread layout, condition number 1.44', 'range error allowed ≈ 5 ÷ 1.44 = 3.47 m', 'clock error allowed ≈ 3.47 ÷ 1,500 = 0.0023 s', 'about 2.3 ms']),
-      word('Limits to state', 'Straight sound paths apart from a simple depth profile. A point source. Hydrophone positions known exactly. Timing errors on a bell curve by assumption. Each one could make the real error bigger than your figure says.'),
+      word('Limits to state', 'Straight sound paths. A point source. Hydrophone positions known exactly. Timing errors on a bell curve by assumption. Each one could make the real error bigger than your figure says.'),
       turnN('Same goal, **5 m**, but a layout with condition number **10**. Roughly how good must the clock be, in milliseconds?', 0.333, 0.01, '5 ÷ 10 = 0.5 m of range error; 0.5 ÷ 1,500 = 0.000333 s = **0.333 ms**. A worse layout demands a far better clock.'),
     ] },
   ],

@@ -161,7 +161,7 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Read three heights on the ridge with {{height_at}}.',
-      goal: 'Try {{height_at}} on real numbers, in metres: once exactly on a grid point, once between four of them, and once at (2,500 m, 1,500 m), which is where the clinic\'s landing pad will be in step 11.',
+      goal: 'Try {{height_at}} on real numbers, in metres: once exactly on a grid point, once between four of them, and once at (2,500 m, 1,500 m), which is where the clinic\'s landing pad will be in step 8.',
       how: [
         'x and y are in **metres**, and the last argument is {{SPACING}} (30). The function does the division itself.',
         '1,500 ÷ 30 = 50 exactly, so (1500, 1500) is the grid point at row 50, column 50: no blending, just that height.',
@@ -169,7 +169,7 @@ export const TASKS: BuildTask[][] = [
         '2,500 m is 1,000 m east of the crest, two widths of the bump, so the pad is low down on the far slope.',
       ],
       where: 'Inside the {{if __name__ == \'__main__\':}} block.',
-      check: '{{height_at(grid, 1500, 1500, SPACING)}} is **530.0** (a grid point: column 50, row 50). {{height_at(grid, 1515, 1515, SPACING)}} is about **530.03**, between the four points around it. {{height_at(grid, 2500, 1500, SPACING)}} is about **270.65**: that is where the pad will be in step 11.',
+      check: '{{height_at(grid, 1500, 1500, SPACING)}} is **530.0** (a grid point: column 50, row 50). {{height_at(grid, 1515, 1515, SPACING)}} is about **530.03**, between the four points around it. {{height_at(grid, 2500, 1500, SPACING)}} is about **270.65**: that is where the pad will be in step 8.',
       hints: ['Pass x and y in metres, and {{SPACING}} as the last argument.'],
       mistakes: [['**You get about 230 or 800**', 'You passed the column number (50) instead of metres (1500), or forgot the spacing. {{height_at}} wants metres.']],
     },
@@ -554,7 +554,7 @@ export const TASKS: BuildTask[][] = [
       check: 'It prints **2.25** m² and **900** Wh, and the low point: **131.8 Wh**, day 5 at 09:00 (hour 105: 105 ÷ 24 = day index 4, hour 9).',
       hints: ['Day number = {{hour // 24 + 1}}, hour of the day = {{hour % 24}}.'],
     },
-    GIT('Step 6: solar panel and battery sizing'),
+    GIT('Go further, power budget: solar panel and battery sizing'),
   ],
   // Step 7: add sensor noise
   [
@@ -578,7 +578,7 @@ export const TASKS: BuildTask[][] = [
       task: 'Put the sensor and flight numbers at the top of **sensors.py** as named constants.',
       where: '**src/sensors.py**, under the import, outside any function. Also {{from src.drop import release_point}}.',
       pattern: 'GPS_SIGMA = 3.0     # m\nGPS_TAU = 10.0      # s\nBARO_SIGMA = 2.0    # m\nBARO_TAU = 60.0     # s: the barometer drifts slowly\nDRAG_MODEL = 0.01   # the drag your solver believes\nDRAG_TRUE = 0.01    # the drag the real package has (same, for now)\nPAD_X = 500.0       # m along the track',
-      patternNote: 'Pure setup, copy it. Keeping the model drag and the true drag apart is the same habit as true and believed position. Step 9 makes them differ.',
+      patternNote: 'Pure setup, copy it. Keeping the model drag and the true drag apart is the same habit as true and believed position. Step 7 makes them differ.',
     },
     {
       task: 'Start {{fly_drop}}: draw the starting errors and decide where to let go from the belief.',
@@ -634,13 +634,13 @@ export const TASKS: BuildTask[][] = [
       patternNote: 'Pure setup, copy it.',
       check: 'Noise off: **0.0**. Noise on: a few metres, no longer zero, even though the drop solver is exact. Change the seed and run a few times: about 95 in 100 land within **±6 m** (the spread is about 3 m).',
     },
-    GIT('Step 7: true and believed position, drifting GPS and barometer'),
+    GIT('Step 6: true and believed position, drifting GPS and barometer'),
   ],
   // Step 8: work out the wind from the drone itself
   [
     {
       task: 'Write {{unit(deg)}}: the arrow of length 1 pointing at an angle.',
-      goal: 'Headings and tracks are angles, but the maths needs arrows. {{unit(deg)}} turns an angle into an arrow of length 1. Angles are measured anticlockwise from **east** (x), with y pointing **north**, so 0° is east and 90° is north.',
+      goal: 'You already have a wind in the 3D view from step 8: you chose it, {{WIND = np.array([3.0, -4.0])}}, and drew its arrow. A real drone is not told the wind; here it works it out from its own motion. First a helper. Headings and tracks are angles, but the maths needs arrows. {{unit(deg)}} turns an angle into an arrow of length 1. Angles are measured anticlockwise from **east** (x), with y pointing **north**, so 0° is east and 90° is north.',
       how: [
         'The arrow at angle a is (cos a, sin a). Its length is always 1.',
         '**The catch:** NumPy\'s {{cos}} and {{sin}} want radians, not degrees. {{np.radians}} converts.',
@@ -694,7 +694,7 @@ export const TASKS: BuildTask[][] = [
       where: '**tests/test_drone.py**, at the bottom.',
       pattern: 'def test_square_root_undoes_squaring():\n    x = 7.3\n    assert np.allclose(np.sqrt(x**2), x, atol=1e-12)',
       names: [['x', 'your chosen wind, {{np.array([3.0, -4.0])}}'], ['x**2', 'the tracks it causes: {{t1 = track_deg(0.0, 15.0, wind)}} and {{t2 = track_deg(90.0, 15.0, wind)}}'], ['np.sqrt(...)', '{{solve_wind(0.0, t1, 90.0, t2, 15.0)}}']],
-      check: 'The tracks are **−12.529°** and **74.745°**; the solved wind is **[3, −4]** to about **1e-15**. **8 passed**.',
+      check: 'The tracks are **−12.529°** and **74.745°**; the solved wind is **[3, −4]** to about **1e-15**. **10 passed**: the 9 from the main path plus this one.',
       hints: ['{{assert np.allclose(solve_wind(0.0, t1, 90.0, t2, 15.0), wind, atol=1e-12)}}'],
     },
     {
@@ -708,7 +708,7 @@ export const TASKS: BuildTask[][] = [
       where: '**tests/test_drone.py**, at the bottom.',
       pattern: "import pytest\n\ndef test_dividing_by_zero_is_refused():\n    with pytest.raises(ZeroDivisionError):\n        1 / 0",
       names: [['ZeroDivisionError', '{{np.linalg.LinAlgError}}'], ['1 / 0', 'your call with the same leg twice']],
-      check: '**9 passed**.',
+      check: '**11 passed**.',
       hints: ['{{with pytest.raises(np.linalg.LinAlgError): solve_wind(0.0, t1, 0.0, t1, 15.0)}}'],
       mistakes: [['**LinAlgError: Singular matrix in your own code**', 'That is the test\'s point: the same heading twice gives the same line twice, so there is no single crossing.']],
     },
@@ -725,11 +725,16 @@ export const TASKS: BuildTask[][] = [
       hints: ['{{t1 + rng.normal(0, 1.0)}} for each track. Error size: {{np.sqrt(((solved - wind) ** 2).sum())}}.'],
     },
     {
-      task: 'Print the injected and the solved wind side by side; the arrow comes in step 11.',
-      goal: 'The guide asks for the wind arrow on the 3D view, but you build that view in step 11. Printing both winds next to each other gives you the same check now; you draw the arrow then.',
-      check: 'Your output shows the injected wind and the solved wind side by side. Nothing to draw yet.',
+      task: 'Point the viewer\'s wind arrow at the solved wind instead of the chosen one.',
+      goal: 'The guide asks for the wind arrow on the 3D view. You already have that arrow from step 8, pointing along {{WIND}}, the wind you chose. Point it along the wind the drone **solved** instead: with noise off the two are the same, so the arrow must not move.',
+      how: [
+        'In {{run_viewer}}, make the two tracks with {{track_deg}} from {{WIND}}, and solve them with {{solve_wind}}, as in your test.',
+        'Use the solved wind in the arrow\'s {{look_at}} in place of {{WIND}}.',
+      ],
+      where: '**src/viewer.py**, {{run_viewer}}, just before the wind arrow. {{from src.wind import track_deg, solve_wind}}.',
+      check: '{{python -m src.main}}: the arrow points exactly where it did, towards +x and −z, because the solved wind is **[3, −4]**.',
     },
-    GIT('Step 8: wind from two legs, exact without noise'),
+    GIT('Go further, wind: wind from two legs, exact without noise'),
   ],
   // Step 9: let it correct its own aim
   [
@@ -833,16 +838,16 @@ export const TASKS: BuildTask[][] = [
         'Import both functions from **src.learn** at the top of the new block.',
       ],
       where: '**tests/test_drone.py**, at the bottom.',
-      check: '{{miss_sequence(1.0, 0.8, 10.0, 20)[-1]}} is about 5e-13 and {{learn_flights(1.5, 20)[-1]}} about **5e-6**: both under 0.001. {{miss_sequence(3.0, 0.8, 10.0, 20)[-1]}} and {{learn_flights(2.5, 20)[-1]}} are both over 10. **11 passed**.',
+      check: '{{miss_sequence(1.0, 0.8, 10.0, 20)[-1]}} is about 5e-13 and {{learn_flights(1.5, 20)[-1]}} about **5e-6**: both under 0.001. {{miss_sequence(3.0, 0.8, 10.0, 20)[-1]}} and {{learn_flights(2.5, 20)[-1]}} are both over 10. **9 passed** (11 if you have done Go further: wind).',
       hints: ['{{assert abs(learn_flights(1.5, 20)[-1]) < 0.001}} and {{assert abs(learn_flights(2.5, 20)[-1]) > 10.0}}.'],
     },
-    GIT('Step 9: release correction and its stability limit', 'src/ tests/ learn.png'),
+    GIT('Step 7: release correction and its stability limit', 'src/ tests/ learn.png'),
   ],
   // Step 10: run a thousand flights
   [
     {
       task: 'Start {{run_study(n, correction, seed=1)}}: a random wind for each flight, and count the refusals.',
-      goal: 'One flight is an anecdote; 1,000 show the spread. Each flight gets its own random wind, about **3 m/s** in each direction. First, count how often the energy check refuses to fly: about **13%** of the time.',
+      goal: 'You already have everything one flight needs: {{can_return}} from step 5, and {{fly_drop}} with its {{offset}} from step 7. This step runs them 1,000 times. One flight is an anecdote; 1,000 show the spread. Each flight gets its own random wind, about **3 m/s** in each direction. First, count how often the energy check refuses to fly: about **13%** of the time.',
       how: [
         'Make one generator from the seed, before the loop.',
         '{{rng.normal(0, WIND_SIGMA, size=2)}} draws two numbers at once: the wind east and the wind north.',
@@ -870,7 +875,7 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'If {{correction}} is on, move the aim after each flight.',
-      goal: 'With the correction on, the drone learns the 2.571 m drag bias over the flights, just as in step 9. Use a gentle gain, **K = 0.3**, well under the limit of 2.',
+      goal: 'With the correction on, the drone learns the 2.571 m drag bias over the flights, just as in step 7. Use a gentle gain, **K = 0.3**, well under the limit of 2.',
       how: [
         'After each flight: {{if correction: offset = offset - K * miss}}.',
         'Use the **signed** miss here: its sign says which way to move. Only the list of sizes uses {{abs}}.',
@@ -922,7 +927,7 @@ export const TASKS: BuildTask[][] = [
       names: [['a, b', 'your misses with the correction off and on'], ["'a', 'b'", "labels such as {{'correction off'}} and {{'correction on'}}"], ["'hist.png'", "{{'miss_hist.png'}}"]],
       check: 'Both lean right: lots of small misses, a long tail of big ones. The "on" bars sit further left.',
     },
-    GIT('Step 10: 1,000-flight Monte Carlo, off and on', 'src/ miss_hist.png'),
+    GIT('Go further, thousand flights: 1,000-flight Monte Carlo, off and on', 'src/ miss_hist.png'),
   ],
   // Step 11: build the 3D flight view
   [
@@ -1034,86 +1039,83 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Show the battery left, the wind arrow and the misses so far on screen.',
-      goal: 'The guide wants three things on screen while the drone flies. With the wind **[3, −4]** from step 8 the drone flies through the air at **12.65 m/s** and draws **602.4 W**, so one 2,500 m pass takes the battery from 200 Wh to about **172.1 Wh**.',
+      goal: 'The guide wants three things on screen while the drone flies. With a wind of **[3, −4]** (3 m/s towards the east, 4 m/s towards the south) the drone flies through the air at **12.65 m/s** and draws **602.4 W**, so one 2,500 m pass takes the battery from 200 Wh to about **172.1 Wh**.',
       how: [
         '**Battery**: make a {{Text}} before the update function. Each frame take {{power_w(air speed) * dt / 3600}} Wh, using the same sped-up dt the drone moves by, and refresh the text.',
         'The air speed with this wind: (15, 0) − (3, −4) = (12, 4), and √(12² + 4²) = 12.65 m/s.',
         '**Wind arrow**: a long, thin cube. Wind x is scene x and wind y (north) is scene z, so point it with {{look_at}} towards a spot {{Vec3(3, 0, -4)}} away.',
-        '**Misses**: at each release, call {{fly_drop(rng, h=h_drop)}}, add the result to a list, and show the list in the text.',
+        '**Misses**: at each release, call {{fly_drop(rng, h=h_drop)}}, add the result to a list, and show the list in the text. Import {{fly_drop}} from **src.sensors**, and make {{rng = np.random.default_rng(1)}} once, before the update function.',
       ],
-      where: '{{run_viewer}}: the {{Text}} and the arrow before the update function; refresh the text inside it. Use {{WIND = np.array([3.0, -4.0])}} (from step 8).',
+      where: '{{run_viewer}}: the {{Text}} and the arrow before the update function; refresh the text inside it. Put {{WIND = np.array([3.0, -4.0])}} with the other constants: a wind you choose, in m/s.',
       pattern: "arrow = Entity(model='cube', color=color.cyan, scale=(4, 4, 150), position=(1500, 2100, 600))\narrow.look_at(arrow.position + Vec3(1, 0, -1))   # point its long side that way",
       names: [['arrow', 'your wind arrow'], ['Vec3(1, 0, -1)', '{{Vec3(WIND[0], 0, WIND[1])}}']],
-      check: 'With that wind the air speed is **12.65 m/s** and the power **602.4 W**, so after one 2,500 m pass the battery shows about **172.1 Wh**. The arrow points towards +x and −z.',
+      check: 'With that wind the air speed is **12.65 m/s** and the power **602.4 W**, so after one 2,500 m pass the battery shows about **172.1 Wh**. The arrow points towards +x and −z. The misses come out about 6 m short, give or take a few metres: since step 7 the real package is draggier than the solver thinks. Step 9 fixes that.',
       hints: ['{{hud = Text(text=\'\', position=(-0.85, 0.45))}}, then in the update {{hud.text = f\'battery {battery:.1f} Wh\'}}.'],
       mistakes: [['**The battery drops 5 times too slowly**', 'You used {{time.dt}} for the drone but forgot SPEEDUP for the battery. Use the same {{dt}} for both.']],
     },
-    GIT('Step 11: 3D terrain, drone, arc, pad and dashboard'),
+    GIT('Step 8: 3D terrain, drone, arc, pad and dashboard'),
   ],
-  // Step 12: write it up
+  // Step 12 (page 9): watch the aim correct itself, and write it up
   [
     {
-      task: 'Make {{make test}} work: a **Makefile** with one target that runs your tests.',
-      where: 'A new file **Makefile** (no extension) in the project folder.',
-      pattern: 'test:\n\tpython -m pytest -q tests/test_drone.py',
-      patternNote: 'Pure setup. The second line **must** start with a Tab, not spaces.',
-      check: '{{make test}}: **11 passed**.',
-      mistakes: [['**Makefile: *** missing separator. Stop.**', 'Your editor put spaces in front of the command. Replace them with one Tab.'], ['**make: command not found**', 'Normal on Windows: {{make}} is not installed. Run {{python -m pytest -q tests/test_drone.py}} instead, and say in the README that {{make test}} does the same thing.']],
+      task: 'Keep an aim offset in the viewer, and correct it after every pass.',
+      goal: 'Since step 7 the real package is draggier than the solver thinks, so every drop from the cruise height lands short: **6.20 m** short with the noise off. Make the viewer do what {{learn_flights}} does: after each pass, move the aim against the miss with a gain of **K = 0.5**, so the next pass misses by half as much.',
+      how: [
+        'Where 6.20 comes from: from 379.35 m the solver expects the package to travel **65.16 m** forward (drag 0.01), but the real one (drag 0.012) only goes **58.96 m**. 58.96 − 65.16 = −6.20.',
+        'Keep the offset in your {{state}} dictionary, next to {{state[\'released\']}}: {{state[\'offset\'] = 0.0}}. A plain variable cannot be changed from inside the update function.',
+        'At each release, pass it on and switch the noise off for now, so the numbers repeat exactly: {{fly_drop(rng, h=h_drop, offset=state[\'offset\'], gps_sigma=0, baro_sigma=0)}}.',
+        'Then move against the miss: {{state[\'offset\'] -= K * miss}}, with {{K = 0.5}} at the top of viewer.py. That is well under the limit of 2 you found in step 7.',
+      ],
+      where: '**src/viewer.py**, in the drone\'s update function, where it lets go and adds the miss to the list (step 8).',
+      pattern: "state = {'aim': 0.0}\ndef throw():\n    miss = dart(state['aim'])\n    state['aim'] -= gain * miss   # move against the miss",
+      names: [['state', 'your {{state}} dictionary'], ["'aim'", "{{'offset'}}"], ["dart(state['aim'])", "{{fly_drop(rng, h=h_drop, offset=state['offset'], gps_sigma=0, baro_sigma=0)}}"], ['gain', '{{K}}']],
+      check: 'The first three misses on screen are **−6.20**, **−3.10** and **−1.55** m: each pass half the last.',
+      hints: ["{{miss = fly_drop(rng, h=h_drop, offset=state['offset'], gps_sigma=0, baro_sigma=0)}}, then {{state['offset'] -= K * miss}}."],
+      mistakes: [
+        ['**UnboundLocalError: offset referenced before assignment**', 'You used a plain {{offset}} variable and changed it inside the update function. Keep it in the {{state}} dictionary.'],
+        ['**The miss doubles every pass, on one side**', 'You wrote {{+= K * miss}}. Move **against** the miss: minus, as in {{learn_flights}}.'],
+      ],
     },
     {
-      task: 'README, part 1: what you verified, each with its number and its test.',
-      goal: 'A reader should see at once what you proved and how. One line per claim: what it is, its number, and the test that checks it.',
+      task: 'Draw the arc where the real package falls, let go with the offset.',
+      goal: 'The orange arc still shows what the solver believes, so it always lands on the pad. Draw what really happens instead: let go at the corrected point and fall with the **true** drag. On the first pass the arc ends about **6.2 m** short of the pad, and every pass it creeps closer.',
       how: [
-        'Take them from your tests: the no-drag drop, the terrain, the wind solve and the correction limit.',
-        'Give the real number each time (90.305 m, 15, 1e-15, k < 2), not just "it works".',
+        'The release point is now {{PAD_AT - release_point(h_drop, GROUND_SPEED, DRAG_MODEL) + state[\'offset\']}}: **2,434.84 m** on the first pass, when the offset is still 0.',
+        'The arc is {{drop_path(h_drop, GROUND_SPEED, DRAG_TRUE)}}: the true drag, so it travels about 58.96 m, not 65.16. Import {{DRAG_TRUE}} from **src.sensors**.',
+        '2,434.84 + 58.96 = **2,493.80**: 6.20 m before the pad at 2,500.',
+        '**Order matters:** work out the release, draw the arc, call {{fly_drop}}, and only then change the offset. Then the arc and the miss belong to the same pass.',
+        'Leave the old arcs on screen: you will see them bunch up onto the pad.',
       ],
-      where: '**README.md**, a section **Verified**.',
-      check: 'Four lines: the no-drag drop matches 90.305 m to 1e-9; terrain is exact at grid points and 15 at the midpoint; the wind from two legs comes back to about 1e-15; the correction converges below its limit and grows above it.',
+      where: '**src/viewer.py**, the release code in the drone\'s update function.',
+      check: 'Pass 1: the arc ends visibly short of the pad, at about **2,493.8 m**. Pass 2 ends about 3.1 m short, pass 3 about 1.55 m short: the arcs close in on the pad.',
+      mistakes: [['**The arc lands on the pad while the miss says −6.20**', 'You still draw the arc with {{DRAG_MODEL}}. The arc is what really happens: use {{DRAG_TRUE}}.'], ['**The arc and the miss disagree by half**', 'You changed the offset before working out the release point. Release first, offset last.']],
     },
     {
-      task: 'README, part 2: the energy model, its numbers and their source.',
-      goal: 'Anyone checking why a flight was refused needs the model behind it: the formula, where its numbers came from, the speed and the reserve.',
+      task: 'Watch eleven passes, then switch the noise back on.',
+      goal: 'This is the finished project: the drone crosses the ridge with 120 m to spare, lets go, misses, and corrects its own aim until the package lands on the pad. Count the passes it needs to get within **1 cm**.',
       how: [
-        'Write P = P0 + C v³ with your P0 and C, and cite their source (or say they are the lesson\'s example values).',
-        'State the ground speed (15 m/s) and the reserve (20%).',
-        'One worked case, so a reader can redo the sum: against 8 m/s, 149.7 Wh out and 40.2 Wh back.',
+        'Each miss is the last one times (1 − K) = 0.5, so: 6.20, 3.10, 1.55, 0.78, ...',
+        'Ten halvings: 6.20 × 0.5¹⁰ = 0.006 m. So pass 11 is the first under 1 cm.',
+        'Then take out {{gps_sigma=0, baro_sigma=0}}. The misses stop shrinking: the drone has learned the drag, but it cannot learn the GPS, which is different every flight.',
       ],
-      where: '**README.md**, a section **Energy**.',
-      check: 'P = P0 + C v³ with your P0 and C and a citation, ground speed 15 m/s, 20% reserve. One worked case: 5 km out and back against 8 m/s needs 189.9 Wh, more than the 160 Wh allowed, so it is refused.',
+      where: '{{python -m src.main}}, watching the misses on screen.',
+      check: 'Noise off: **−6.20, −3.10, −1.55, −0.78, −0.39, −0.19, −0.10, −0.05, −0.02, −0.01**, and on pass 11 **−0.006 m**: on the pad. Noise on: the misses scatter either side of the pad instead of all landing 6 m short; about 95 in 100 land within **7 m** of it.',
+      mistakes: [['**The misses grow, flipping side each pass**', 'Your K is above 2, or the sign is wrong. K = 0.5 never flips side.']],
     },
     {
-      task: 'README, part 3: the miss distribution from step 10, off and on, and the refusal rate.',
-      goal: 'The headline answer for the clinic: how big must the pad be? That is the 95th percentile miss, with the correction off and on, plus how often the drone refuses to fly.',
+      task: 'Write a short README: the result, what you checked, and the limits.',
+      goal: 'A reader should see in one minute what you built and why to trust it. Keep it short: a headline, a few checked numbers, a picture, the limits.',
       how: [
-        'A small table: mean, 95th percentile and error of the mean, off and on, all from the same seed.',
-        'Add the refused fraction (about 13%).',
-        'Say how much the correction helps, as a share of the 95th percentile without it.',
+        '**Headline**: the drone clears the ridge by 120 m; its first drop lands 6.20 m short, and correcting with K = 0.5 brings it under 1 cm by pass 11. The loop settles for 0 < k < 2 and grows above it (your **learn.png**).',
+        '**Checked**: the no-drag drop matches 90.305 m to 1e-9; the terrain is exact at grid points; 5 km out and back against 8 m/s needs 189.91 Wh, more than the 160 Wh allowed, so it is refused. {{python -m pytest -q}} gives **9 passed**.',
+        '**Limits**: one constant wind; the wind does not push the falling package; a two-part power model with the lesson\'s numbers; altitude ignored in the energy; Gaussian sensor noise; a correction that learns one number; a made-up ridge.',
+        '**Picture**: a screenshot of the arcs closing in on the pad (Windows: Win + Shift + S), saved as **view.png**, shown with {{![3D view](view.png)}}. Show your **learn.png** from step 7 the same way.',
       ],
-      where: '**README.md**, a section **Results**. Put the histogram in with {{![miss distribution](miss_hist.png)}}.',
-      check: 'A small table: mean, 95th percentile and the error of the mean, off and on, from the same seed, plus the refused fraction. With the numbers in this guide: (7.5 − 6.3) ÷ 7.5 = about **16%** smaller 95th percentile. The headline is the 95th percentile, not the mean.',
+      where: '**README.md** in the project folder.',
+      pattern: '# Blood Over the Ridge\n\n**Headline:** ...\n\n![3D view](view.png)\n\n## Checked\n- ...\n\n## Limits\n- ...',
+      patternNote: 'The shape only: fill in your own numbers.',
+      check: 'README.md in VS Code\'s preview (Ctrl + Shift + V) shows the headline, both pictures and the limits, and {{python -m pytest -q}} says **9 passed**.',
     },
-    {
-      task: 'README, part 4: the limits, plainly.',
-      goal: 'Every model leaves things out. Saying what yours leaves out is what makes its numbers trustworthy.',
-      how: [
-        'One line per simplification, in plain words.',
-        'Where you can, say which way it pushes the results. For example, ignoring altitude makes the energy too low on a route that climbs.',
-      ],
-      where: '**README.md**, a section **Limits**.',
-      check: 'At least: constant wind per leg; wind does not push the falling package; a two-part power model; altitude ignored in the energy; no obstacle avoidance; Gaussian sensor noise by assumption; a correction that learns one number; a synthetic ridge (or one spacing for a tile in degrees). If your figures differ a lot from published ones (Zipline publishes some), say so.',
-    },
-    {
-      task: 'Add a screenshot of the 3D view to the README.',
-      goal: 'One picture of the drone over the ridge tells a reader more than a page of text.',
-      how: [
-        'Run {{python -m src.main}}, take a screenshot (Windows: Win + Shift + S) and save it as **view.png** in the project folder.',
-        'In Markdown, {{![text](file)}} shows a picture. The text in square brackets is shown if the picture cannot be.',
-      ],
-      where: '**README.md**, under the 3D view.',
-      pattern: '![3D view](view.png)',
-      patternNote: 'Pure setup, copy it.',
-      check: 'Open README.md in VS Code\'s preview (Ctrl + Shift + V): both pictures show.',
-    },
-    GIT('Step 12: README with verification, results and limits', 'README.md Makefile view.png miss_hist.png src/ tests/'),
+    GIT('Step 9: the aim corrects itself, and the README', 'README.md view.png src/ tests/'),
   ],
 ];

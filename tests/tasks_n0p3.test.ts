@@ -53,7 +53,7 @@ describe('n0p3 build tasks', () => {
   it('one list per guide step', () => {
     expect(TASKS.length).toBe(GUIDES_V3.n0p3.steps.length);
     expect(TASKS.length).toBe(12);
-    expect(TASKS.map(t => t.length)).toEqual([6, 8, 5, 8, 8, 7, 7, 8, 9, 7, 9, 7]);
+    expect(TASKS.map(t => t.length)).toEqual([6, 8, 5, 8, 8, 7, 7, 8, 9, 7, 9, 5]);
   });
 
   it('every card but pure setup and Git explains its goal and how', () => {
@@ -235,5 +235,96 @@ describe('n0p3 build tasks', () => {
     expect(power(va)).toBeCloseTo(602.4, 1);
     expect(200 - (power(va) * (2500 / 15)) / 3600).toBeCloseTo(172.1, 1);
     expect(10 * 1.5 ** 19 * 0.2571).toBeGreaterThan(5000);
+  });
+});
+
+// One week, about ten hours: guide steps 6, 8 and 10 are optional "Go further" extras.
+// The page numbers main-path steps by position (guide 7, 9, 11, 12 show as 6, 7, 8, 9); extras go by name.
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 7: 6, 9: 7, 11: 8, 12: 9 };
+const EXTRA_NAME: Record<number, string> = { 6: 'power budget', 8: 'wind', 10: 'thousand flights' };
+const MAIN = Object.keys(PAGE).map(Number);
+const STEPS = () => GUIDES_V3.n0p3.steps;
+
+describe('n0p3: the one-week main path', () => {
+  it('extras are exactly steps 6, 8 and 10, and the main path is 9 steps of 2 to 9 cards, 50 to 75 in all', () => {
+    STEPS().forEach((st, i) => expect(Boolean(st.extra), `step ${i + 1}`).toBe(Boolean(EXTRA_NAME[i + 1])));
+    let total = 0;
+    for (const n of MAIN) {
+      const t = TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeGreaterThanOrEqual(2);
+      expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      total += t.length;
+    }
+    expect(MAIN.length).toBe(9);
+    expect(total).toBe(65);
+    expect(total).toBeGreaterThanOrEqual(50); expect(total).toBeLessThanOrEqual(75);
+  });
+
+  it('every step ends with Git: "Step N" with the page number on the main path, "Go further, <name>" on extras', () => {
+    TASKS.forEach((t, i) => {
+      const n = i + 1, last = t[t.length - 1];
+      expect(last.task).toMatch(/^Save your work to Git/);
+      expect(last.pattern, `step ${n}`).toContain(PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `);
+    });
+  });
+
+  it('every learner-visible "step N" is a page number (1 to 9); extras are called by name', () => {
+    const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' || k === 'lessons' ? undefined : v));
+    for (const [i, st] of STEPS().entries()) {
+      const text = strip(st.tasks) + strip({ ...st, tasks: undefined });
+      for (const m of text.matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(9);
+    }
+    const g = GUIDES_V3.n0p3;
+    expect(JSON.stringify(g.done) + JSON.stringify(g.stuck)).not.toMatch(/[Ss]tep 1[0-2]/);
+  });
+
+  it('the main path never leans on an extra: no names that only the extras create', () => {
+    const extraOnly = /make_week|simulate_week|size_system|kit_cost|CLOUD|load_sun|\{\{unit\(|track_deg|solve_wind|src\.wind|run_study|src\.study|miss_hist|hist\.png|percentile|LinAlgError/;
+    for (const n of MAIN) {
+      const text = JSON.stringify(TASKS[n - 1]) + JSON.stringify({ ...STEPS()[n - 1], tasks: undefined, lessons: undefined, code: undefined });
+      expect(text, `step ${n}`).not.toMatch(extraOnly);
+    }
+  });
+
+  it('extras that build on the main path say so in their first card', () => {
+    expect(TASKS[7][0].goal).toMatch(/You already have a wind in the 3D view from step 8/);
+    expect(TASKS[9][0].goal).toMatch(/You already have .*\{\{can_return\}\} from step 5.*\{\{fly_drop\}\} with its \{\{offset\}\} from step 7/);
+  });
+
+  it('test counts: 9 on the main path; Go further: wind adds 2', () => {
+    // 2 terrain (step 1) + 2 drop (step 3) + 1 stepper (step 4) + 2 mission (step 5) + 2 correction (page 7)
+    expect(2 + 2 + 1 + 2 + 2).toBe(9);
+    const checks = (n: number) => TASKS[n - 1].map(t => t.check ?? '').join(' ');
+    expect(STEPS()[3].see).toContain('**5 passed**');
+    expect(STEPS()[4].see).toContain('**7 passed**');
+    expect(checks(9)).toContain('**9 passed** (11 if you have done Go further: wind)');
+    expect(checks(12)).toContain('**9 passed**');
+    expect(STEPS()[11].see).toContain('**9 passed**');
+    expect(checks(8)).toContain('**10 passed**'); expect(checks(8)).toContain('**11 passed**');
+    for (const n of [7, 11]) expect(checks(n) + (STEPS()[n - 1].see ?? '')).not.toMatch(/\d+ passed/);
+  });
+
+  it('the finish (page 9): the aim corrects itself in the 3D view', () => {
+    const R = ridge(), h = 650 - heightAt(R, 2500, 1500, 30);
+    const model = releasePoint(h, 15, 0.01), truth = releasePoint(h, 15, 0.012), bias = truth - model;
+    expect(model).toBeCloseTo(65.16, 2);
+    expect(truth).toBeCloseTo(58.96, 2);
+    expect(bias).toBeCloseTo(-6.20, 2);
+    expect(2500 - model).toBeCloseTo(2434.84, 2);
+    expect(2500 - model + truth).toBeCloseTo(2493.80, 2);
+    // fly_drop with the noise off misses by offset + truth - model; K = 0.5 halves it each pass
+    const misses: number[] = []; let offset = 0;
+    for (let i = 0; i < 11; i++) { const m = offset + bias; misses.push(m); offset -= 0.5 * m; }
+    expect(misses.slice(0, 10).map(m => +m.toFixed(2))).toEqual([-6.2, -3.1, -1.55, -0.78, -0.39, -0.19, -0.1, -0.05, -0.02, -0.01]);
+    expect(misses[10]).toBeCloseTo(-0.006, 3);
+    expect(misses.findIndex(m => Math.abs(m) < 0.01) + 1).toBe(11);
+    expect((6.2 - 3.1) / 6.2).toBeCloseTo(0.5, 12);
+    // noise on: GPS spread 3 m, widened by the loop to 3 √(2 ÷ (2 − K)); 95 in 100 within about 7 m
+    expect(1.96 * 3 * Math.sqrt(2 / (2 - 0.5))).toBeCloseTo(7, 0);
+    // clearance and the round trip quoted in the README card
+    expect(650 - R[50][50]).toBeCloseTo(120, 9);
+    expect(energyWh(5000, [-8, 0]) + energyWh(5000, [-8, 0], -1)).toBeCloseTo(189.91, 2);
+    const text = JSON.stringify(TASKS[11]);
+    for (const s of ['**6.20 m**', '**−6.20**', '**−3.10**', '**2,434.84 m**', '**2,493.80**', '**−0.006 m**', '**7 m**', '189.91 Wh', '**9 passed**']) expect(text).toContain(s);
   });
 });

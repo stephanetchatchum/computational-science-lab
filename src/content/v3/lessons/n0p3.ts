@@ -79,7 +79,7 @@ export const LESSONS: Lesson[][] = [
       turnN('Finish the board: how wide is the tile from its first column to its last, in metres?', 108000, 0, '3,600 gaps × 30 m = **108,000 m**, about 108 km.'),
     ] },
     { title: 'No internet? Make a ridge', subject: 'Maths', screens: [
-      recall('The bell curve', `In ${P1}, step 15, random nudges made a bell shape: tall in the middle, falling away on both sides. The same shape makes a good hill.`),
+      recall('The bell curve', `Many small random nudges added together make a bell shape: tall in the middle, falling away on both sides (${P1}, Go further: learning, shows it happening). The same shape makes a good hill.`),
       word('The word', '**exp** is a function that turns a negative number into something between 0 and 1: exp(0) = 1, exp(−0.5) = 0.61, exp(−2) = 0.14. In NumPy it is {{np.exp}}. The bump A × exp(−x² ÷ (2w²)) is A tall at x = 0 and fades away beyond its width w.'),
       play('Build a ridge', 'A is the height, w the width, the tilt lifts one side. Move the probe.', 'n0p3_ridge'),
       board('One width from the crest', ['A = 300 m, w = 500 m, x = 500 m', 'x² ÷ (2w²) = 250,000 ÷ 500,000 = 0.5', 'exp(−0.5) = 0.607', 'bump = 300 × 0.607']),
@@ -113,7 +113,7 @@ export const LESSONS: Lesson[][] = [
   // Step 4: drop the package with drag
   [
     { title: 'Drag as an acceleration', subject: 'Physics', screens: [
-      recall('Drag', `In ${P1}, step 8: drag D = ½ × ρ × v² × S × C_D, and it points backwards along the motion.`),
+      recall('Drag', `In ${P1}, step 7: drag D = ½ × ρ × v² × S × C_D, and it points backwards along the motion.`),
       board('Divide by mass to get acceleration', ['a = D ÷ m = (ρ × S × C_D ÷ 2m) × v²', 'call everything in brackets k', 'drag acceleration = k × v²', 'k holds the air, the shape and the mass in one number']),
       word('Why it matters', 'Double the speed and drag is four times stronger. A falling package speeds up until drag equals gravity, then stops speeding up. In your code {{drag}} is this k.'),
       turnN('k = **0.01**, speed **20 m/s**. How big is the drag acceleration, in m/s²?', 4, 0, '0.01 × 20² = 0.01 × 400 = **4 m/s²**, about 40% of gravity.'),
@@ -127,7 +127,7 @@ export const LESSONS: Lesson[][] = [
       turnN('vx = **12**, vy = **−16** m/s, k = **0.02**. What is ax, in m/s²?', -4.8, 0.01, 's = √(144 + 256) = 20. ax = −0.02 × 20 × 12 = **−4.8 m/s²**.'),
     ] },
     { title: 'Stepping the fall', subject: 'Programming', screens: [
-      recall('A fixed step', `In ${P1}, step 10: move with the current speed for a short time dt, then change the speed. Smaller dt, smaller error.`),
+      recall('A fixed step', `In ${P1}, step 8: move with the current speed for a short time dt, then change the speed. Smaller dt, smaller error.`),
       code('In code', 'A ball thrown upwards, with no drag. Yours has four numbers to update and the drag in the accelerations.', 'y, vy, dt = 0.0, 12.0, 0.01\nwhile y >= 0:\n    y = y + vy * dt\n    vy = vy - 9.81 * dt'),
       word('The last step goes underground', 'The loop stops one step after the package passes y = 0, slightly below the ground. Use interpolation from step 1: with heights y_old above and y_new below, the ground is f = y_old ÷ (y_old − y_new) of the way through that step.'),
       play('Try it', 'With drag at 0 the dots should sit on the grey curve. Make dt smaller. Then turn drag on.', 'n0p3_dropstep'),
@@ -159,14 +159,14 @@ export const LESSONS: Lesson[][] = [
       turnN('P0 = **400 W**, c = **0.1**. What power at **15 m/s** air speed, in W?', 737.5, 0.5, '15³ = 3,375. 400 + 0.1 × 3,375 = **737.5 W**.'),
     ] },
     { title: 'Wind: air speed and ground speed', subject: 'Physics', screens: [
-      recall('Arrows add', `In ${P1}, step 17: the aircraft\'s motion through the air plus the wind gives its motion over the ground. Velocities are vectors and add as arrows.`),
+      recall('Arrows add', `Velocities are vectors and add as arrows: the motion through the air plus the wind gives the motion over the ground. (${P1}, Go further: crosswind, is built on this.)`),
       board('Straight into the wind', ['you want 15 m/s over the ground', 'headwind 8 m/s pushes you back', 'air speed needed = 15 + 8 = 23 m/s', 'tailwind 8 m/s: air speed = 15 − 8 = 7 m/s']),
       play('Any wind direction', 'Set the ground speed you want and the wind. Purple is what the drone must fly.', 'n0p3_windtri'),
       word('The rule for your code', 'Wind is an arrow, not a number added to speed. **air velocity = ground velocity − wind**, done separately along x and along y. Then air speed = √(x² + y²), and the power model uses that.'),
       turnN('Ground speed **15 m/s** east, wind **8 m/s** straight across, to the north. What air speed must the drone fly, in m/s?', 17, 0.01, 'Air velocity = (15, 0) − (0, 8) = (15, −8). √(225 + 64) = √289 = **17 m/s**.'),
     ] },
     { title: 'Adding up a route, and a reserve', subject: 'Maths', screens: [
-      recall('Adding up', `In ${P1}, step 13: an integral is area built up slice by slice. Energy is power added up over time.`),
+      recall('Adding up', `In ${P1}, step 9: an integral is area built up slice by slice. Energy is power added up over time.`),
       word('Leg by leg', 'Split the route into straight **legs**. On each leg the air speed is constant, so the power is constant and energy = power × time, with time = length ÷ ground speed. Add the legs.'),
       board('5 km out against 8 m/s, then back (P0 = 400, c = 0.1, ground 15 m/s)', ['time each way: 5,000 ÷ 15 = 333.3 s', 'out, air 23 m/s:  1,616.7 W × 333.3 s = 149.7 Wh', 'back, air 7 m/s:  434.3 W × 333.3 s = 40.2 Wh', 'total 189.9 Wh; in still air it would be 2 × 68.3 = 136.6 Wh', 'the tailwind never pays back the headwind']),
       word('Reserve', 'Never plan to empty the battery. Keep a **reserve**, say 20%, for a gust or a missed approach. {{can_return}} refuses any trip that needs more than the rest. Stating the reserve is part of the answer.'),
@@ -202,7 +202,7 @@ export const LESSONS: Lesson[][] = [
       ev('A watch that runs fast', 'Your watch is 3 minutes fast. You believe it is 10:03 when it is really 10:00, and you act on what you believe: you leave early.'),
       svgPic('Two positions', 'From now on the drone has two positions.', SVG_BELIEF),
       word('The words', 'The **true** position is where the drone really is. The **believed** position is what its sensors say. The sensors\' mistake is **measurement noise**. The drone decides with the believed position; the landing is scored with the true one.'),
-      recall('Noise and seeds', `In ${P1}, step 16: random variation is noise, and a fixed seed makes it repeat exactly. Use one seeded generator here too.`),
+      recall('Noise and seeds', `Random variation is noise, and a fixed seed makes it repeat exactly (${P1}, Go further: noisy world, uses this). Use one seeded generator here.`),
       turnN('The GPS says the drone is **4 m further along** than it truly is. It releases when it believes it is at the release point. How many metres short of the pad does the package land?', 4, 0, 'It releases 4 m too early in truth, so it lands **4 m** short.'),
     ] },
     { title: 'Jitter or drift', subject: 'Statistics', screens: [
@@ -215,7 +215,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Averaging measurements', subject: 'Statistics', screens: [
       ev('Weighing yourself three times', 'Step on a cheap scale three times and get three slightly different numbers. Their average is a better guess than any one of them.'),
       pic('Averages settle', 'Each dot is one noisy reading; the line is the average so far.', 'lln'),
-      recall('From Project 1', `In ${P1}, step 16: the wobble of an average shrinks like 1 ÷ √n. Four times the readings, half the error.`),
+      recall('From Project 1', `From ${P1}, Go further: noisy world: the wobble of an average shrinks like 1 ÷ √n. Four times the readings, half the error.`),
       word('The catch', 'That only works when each reading\'s error is fresh. With drift, ten readings in ten seconds share nearly the same error, so averaging them barely helps. Averaging works across times longer than τ.'),
       turnN('Each GPS reading has σ = **4 m** and the errors are fresh each time. What is the error of the average of **16** readings, in metres?', 1, 0, '4 ÷ √16 = 4 ÷ 4 = **1 m**.'),
     ] },
@@ -242,7 +242,7 @@ export const LESSONS: Lesson[][] = [
   [
     { title: 'Learning from each miss', subject: 'Control', screens: [
       ev('Throwing darts', 'Your dart lands 10 cm left. Next throw you aim a bit right; not all 10 cm, because you are not sure how much your arm moves the dart.'),
-      recall('From Project 1', `In ${P1}, step 14: moving the aim by k × the miss multiplies the miss by (1 − k a) each try, and the loop only settles while 0 < k a < 2.`),
+      recall('From Project 1', `From ${P1}, Go further: breaking gain: moving the aim by k × the miss multiplies the miss by (1 − k a) each try, and the loop only settles while 0 < k a < 2.`),
       word('What a is here', 'Your drop solver uses a drag coefficient that is a guess. So moving the release point by 1 m moves the landing by **a** metres, not exactly 1. If your model is 20% off, a = 0.8. You do not know a; the loop must work anyway.'),
       board('Deriving the limit', ['miss now: e', 'move the release by −k × e', 'the landing moves by −k × a × e', 'next miss = e − k a e = (1 − k a) × e', 'shrinks only if −1 < 1 − k a < 1, that is 0 < k a < 2']),
       play('Miss against flight', 'Set a = 0.8 and raise k. Watch the bars flip side, then grow.', 'n0p3_misschart'),
@@ -251,7 +251,7 @@ export const LESSONS: Lesson[][] = [
     { title: 'Flipping sides', subject: 'Control', screens: [
       play('See it fly', 'The same loop, in the air. Wind k up past the limit.', 'aimlearn'),
       board('a = 0.8, first miss 10 m', ['k = 1:    × 0.2   →  2.0, 0.4, 0.08: settles from one side', 'k = 2.2:  × −0.76 →  −7.6, 5.8, −4.4, 3.3: flips side, but shrinks', 'k = 3:    × −1.4  →  −14, 19.6, −27.4: flips side and grows']),
-      recall('Plotting', `In ${P1}, step 13: {{plt.plot}} draws a list against another. Plot miss against flight number, one line per gain.`),
+      recall('Plotting', `In ${P1}, step 9: {{plt.plot}} draws a list against another. Plot miss against flight number, one line per gain.`),
       turnN('a = **0.8**, k = **2.2**, this miss **+10 m**. What is the next miss, in metres? (Keep the sign.)', -7.6, 0.01, '10 × (1 − 2.2 × 0.8) = 10 × (−0.76) = **−7.6 m**: the other side, but smaller.'),
     ] },
   ],
@@ -261,7 +261,7 @@ export const LESSONS: Lesson[][] = [
       ev('How often does a die show six?', 'You could work it out, or you could roll it 6,000 times and count. When the maths is too tangled, counting works.'),
       word('The word', 'Running a simulation many times with random inputs and counting what happens is a **Monte Carlo** study, named after the casino. Each run draws a new wind and new sensor noise from one seeded generator.'),
       code('In code', 'A generic example: how often two dice add to more than 9.', 'rng = np.random.default_rng(1)\nwins = 0\nfor _ in range(1000):\n    if rng.integers(1, 7) + rng.integers(1, 7) > 9:\n        wins += 1\nprint(wins / 1000)'),
-      recall('How sure?', `In ${P1}, step 16: a fraction p from n trials wobbles by √(p(1 − p) ÷ n).`),
+      recall('How sure?', `From ${P1}, Go further: noisy world: a fraction p from n trials wobbles by √(p(1 − p) ÷ n).`),
       turnN('**37** of **1,000** flights are refused for energy. What is the standard error of that fraction? (Three decimal places.)', 0.006, 0.0005, 'p = 0.037. √(0.037 × 0.963 ÷ 1,000) = **0.006**, so 3.7% ± 0.6 points.'),
     ] },
     { title: 'Histograms and percentiles', subject: 'Statistics', screens: [
@@ -292,18 +292,18 @@ export const LESSONS: Lesson[][] = [
       ev('Maps of mountains', 'Relief models of mountains are almost always stretched upwards. At true scale the Alps would look like crumpled paper.'),
       play('True scale is flat', 'A 300 m ridge, 4 km wide, with a drone 20 m above the crest. Stretch it.', 'n0p3_exaggerate'),
       word('The word', 'Multiplying only the heights when drawing is **vertical exaggeration**. Use it to see clearance while debugging, and say so on screen. Never feed the stretched heights back into the physics.'),
-      recall('The dashboard', `In ${P1}, step 9: a {{Text}} entity and an f-string show live numbers. Show battery left, the wind and every miss.`),
+      recall('The dashboard', `In ${P1}, step 8: a {{Text}} entity and an f-string show live numbers. Show battery left, the wind and every miss.`),
       turnN('Spacing **30 m**, exaggeration **×3**. A grid point at row 4, column 10 is **250 m** high. What is its y in the scene?', 750, 0, 'y = height × exaggeration = 250 × 3 = **750**. (x = 300, z = 120.)'),
     ] },
   ],
-  // Step 12: write it up
+  // Step 12 (page 9): watch it correct its aim, and write it up
   [
     { title: 'What you checked and what you assumed', subject: 'Science', screens: [
-      recall('Report structure', `In ${P1}, step 19: question, model and assumptions, verification, validation, results with uncertainty, limits.`),
-      word('Verified here', 'The no-drag drop against √(2h ÷ g), the terrain at grid points, the wind solved from two legs with noise off, and the stability limit of the correction. Each has a test.'),
+      recall('Report structure', `In ${P1}, step 10: question, model and assumptions, verification, validation, results with uncertainty, limits.`),
+      word('Verified here', 'The no-drag drop against √(2h ÷ g), the terrain at grid points, the refused round trip, and the stability limit of the correction. Each has a test. (If you did Go further: wind, add the wind solved from two legs with noise off.)'),
       word('Assumed here', 'Constant wind on each leg, a two-part power model, Gaussian sensor noise, no obstacles, and a correction that learns one number. Say each one plainly; a reader can only trust what you admit.'),
-      word('Report the right number', 'The headline is the **95th percentile** miss, with the correction off and on, each from the same seeds, with its uncertainty. If published figures from real drone services differ a lot from yours, say so.'),
-      turnN('The 95th percentile miss is **6.2 m** with the correction off and **3.1 m** with it on. By what percentage did the correction cut it?', 50, 0, '(6.2 − 3.1) ÷ 6.2 = 0.5 = **50%**.'),
+      word('Report the right number', 'The headline is the result you can show: the miss on the first pass, and how many passes the correction needs to land on the pad. If you did Go further: thousand flights, add the **95th percentile** miss, off and on, from the same seeds. If published figures from real drone services differ a lot from yours, say so.'),
+      turnN('The first pass misses by **6.2 m**, and after one correction the next misses by **3.1 m**. By what percentage did the correction cut it?', 50, 0, '(6.2 − 3.1) ÷ 6.2 = 0.5 = **50%**: with K = 0.5, every pass halves the miss.'),
     ] },
   ],
 ];
