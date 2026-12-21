@@ -133,7 +133,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     stage: 4,
     domain: 'Fluid Dynamics and Public Health',
     difficulty: 'Advanced',
-    time: '4-5 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n4p1'],
     concepts: {
       math: [
@@ -142,9 +142,10 @@ export const PROJECTS_V3_47: LegacyProject[] = [
         'Iterative linear solves inside a time step (the pressure Poisson equation)',
       ],
       physics: [
-        'Incompressible flow, viscosity and the Reynolds number',
+        'Incompressible flow, viscosity, and air changes per hour as a ventilation measure',
         'Buoyancy: warm exhaled air rises',
         'Dose over time: the Wells-Riley model linking exposure to infection risk',
+        'Go further: the Reynolds number, and the exact flows a solver can be validated against',
       ],
       programming: [
         'Stable Fluids: a semi-Lagrangian advection and a projection step',
@@ -155,31 +156,31 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     context:
       'Tuberculosis transmission in crowded clinic waiting rooms is a documented occupational and patient risk in high-burden countries, and the WHO recommendation is ventilation. Which window, which fan and which seating layout actually works is a computational fluid dynamics question, and infection risk is then estimated with the Wells-Riley model. This is the fluid simulator with a reason to exist.',
     explain:
-      'Someone in the corner of a packed waiting room has untreated TB and nobody knows yet. The droplets that matter float, so where they go is decided entirely by the air: the windows, the door, a fan, and the warmth coming off forty bodies. You build the fluid solver, release the cough, and watch it spread. Then you get one change: open a window, move a fan, respace the chairs. You have to work out which one actually helps, and by how much.',
+      'Someone in the corner of a packed waiting room has untreated TB and nobody knows yet. The droplets that matter float, so where they go is decided entirely by the air: the windows, the door, a fan, and the warmth coming off forty bodies. You build the fluid solver, release the cough, and watch it spread. Then you get one change: open a window, move a fan, respace the chairs. You have to work out which one actually helps, and by how much. Go further, if you want more: validate the solver against two exact flows, and run the same case in a commercial CFD code.',
     firstWin:
       'Early win: a 3D plume of exhaled air crossing the room, and the moment you open a window and watch it leave instead.',
     problem:
-      'Implement a 3D incompressible fluid solver (Stable Fluids: advect, diffuse, project) with walls, inlets and outlets. Validate on three cases: a lid-driven cavity against published benchmark velocities, Poiseuille flow in a channel against the analytic parabolic profile, and divergence after projection (which must be near zero). Add buoyancy from body heat and an aerosol scalar released by a coughing occupant. Compute per-occupant cumulative exposure, then infection risk with the Wells-Riley model. Compare ventilation layouts (closed, one window, cross-ventilation, a fan, and seat spacing) at equal cost, reporting risk with uncertainty. Finish with a 3D volume rendering.',
-    deliverableType: '3D aerosol volume rendering plus a validated fluid solver and a risk model',
+      'Implement a 3D incompressible fluid solver (Stable Fluids: advect, diffuse, project) with walls, inlets and outlets. Verify it as you build it: divergence after projection must be near zero, mass in must equal mass out, and the aerosol must be conserved. Add buoyancy from body heat and an aerosol scalar released by a coughing occupant. Compute per-occupant cumulative exposure, then infection risk with the Wells-Riley model. Compare ventilation layouts (closed, one window, cross-ventilation, a fan, and seat spacing) at equal cost, reporting risk with uncertainty. Finish with a 3D volume rendering. Go further (optional): validate against the analytic Poiseuille profile and the published lid-driven cavity benchmark, and run the same cavity in Ansys Fluent.',
+    deliverableType: '3D aerosol volume rendering plus a tested fluid solver and a risk model',
     deliverableWhy:
-      'A ranked list of ventilation changes with predicted risk reduction is a genuinely useful output, and the solver validation is what separates it from a pretty smoke demo.',
+      'A ranked list of ventilation changes with predicted risk reduction is a genuinely useful output, and the tests the solver has to pass as it is built (divergence, mass balance, conservation) are what separate it from a pretty smoke demo.',
     dataSource:
-      'Published lid-driven cavity benchmark data for validation. Room geometry defined by you. Wells-Riley parameters from the published literature, cited.',
+      'Room geometry defined by you. Wells-Riley parameters from the published literature, cited. Go further: published lid-driven cavity benchmark data for validation.',
     milestones: [
       'A 2D Stable Fluids solver, with divergence after projection measured and near zero.',
-      'Validation: lid-driven cavity against benchmark, and Poiseuille against the analytic profile.',
-      'Extension to 3D, with walls, inlets and outlets.',
-      'Buoyancy and an aerosol scalar with a cough source.',
+      'Extension to 3D, with walls, inlets and outlets, and mass in equal to mass out.',
+      'Buoyancy and an aerosol scalar with a cough source, conserved to 1e-6.',
       'Per-occupant exposure and Wells-Riley risk, with uncertainty.',
       'Ventilation comparison and 3D volume rendering.',
+      'Go further: validation against the lid-driven cavity benchmark and the analytic Poiseuille profile, and a comparison with Ansys Fluent.',
     ],
     validation: [
-      'The lid-driven cavity centreline profiles are compared against both the published Ghia benchmark and Ansys Fluent on a comparable mesh, with the differences reported.',
       'Velocity divergence after the projection step is below 1e-6 everywhere.',
-      'The Poiseuille profile matches the analytic parabola to within 2% away from the inlet.',
-      'Lid-driven cavity centreline velocities match published benchmark values within 5% at the Reynolds number tested.',
+      'Aerosol mass is conserved to 1e-6 in a closed room, and the flow into the window equals the flow out of the door.',
+      'Go further: the Poiseuille profile matches the analytic parabola to within 2% away from the inlet.',
+      'Go further: lid-driven cavity centreline velocities match published benchmark values within 5% at the Reynolds number tested, and the same profiles are compared against Ansys Fluent on a comparable mesh.',
     ],
-    tools: ['C++ or Julia for the solver', 'Python 3', 'PyVista', 'Ansys Student', 'pytest'],
+    tools: ['C++ or Julia for the solver', 'Python 3', 'PyVista', 'Ansys Student (Go further)', 'pytest'],
     extensions: [
       'Add droplet sizes with settling, not just a passive scalar.',
       'Add a HEPA filter unit and compare it with opening a window.',
@@ -368,53 +369,60 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     stage: 5,
     domain: 'Astrophysics',
     difficulty: 'Advanced',
-    time: '4-5 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n3p1'],
     concepts: {
       math: [
         'The N-body problem, and why O(N^2) is a wall',
         'Multipole approximation: treating a distant cluster as one mass',
-        'Energy conservation as the measure of a long simulation\'s honesty',
+        'Energy conservation as the measure of a long simulation\'s honesty: leapfrog against RK4 at the same cost',
       ],
       physics: [
         'Gravitational dynamics of collisionless systems',
         'Tidal tails and dynamical friction in galaxy mergers',
-        'Dark matter haloes, and how simulations test them against observed rotation',
+        'Dark matter haloes: the unseen mass that sets a disc\'s circular speeds',
+        'Go further: testing the halo against a real galaxy\'s observed rotation curve',
       ],
       programming: [
+        'C++ with a test file and a Makefile, checked against your own Python solver',
         'Octrees: building, traversing and the opening-angle criterion',
-        'Profiling, then threads, then SIMD, then GPU, with measured speedups at each step',
+        'Go further: profiling, then threads, then SIMD, then GPU, with measured speedups at each step',
         'Rendering a million particles interactively',
       ],
     },
     context:
       'The Milky Way and Andromeda will merge in a few billion years, and the way we know is simulations of exactly this kind. Cosmological N-body codes (GADGET and its successors) are also the main tool for testing dark matter models against the observed structure of the universe, and the Barnes-Hut octree is the algorithm that made them possible.',
     explain:
-      'Every star pulls on every other star, so a million stars means a trillion pairs per step, which is hopeless. The trick is that a distant cluster of stars pulls almost exactly like a single mass at its centre, so you build a tree of the sky and lump distant things together. That one idea turns an impossible calculation into an afternoon. Then you make it fast for real: profile it, thread it, and move the force loop to the GPU, measuring the speedup at every step, because unmeasured optimisation is just belief.',
+      'Every star pulls on every other star, so a million stars means a trillion pairs per step, which is hopeless. You start with the honest slow version, every pair, in C++, checked against code you already trust, and you prove its energy holds. The trick that breaks the wall is that a distant cluster of stars pulls almost exactly like a single mass at its centre, so you build a tree of the sky and lump distant things together, and measure what that costs in accuracy. Then you crash two galaxies with dark halos into each other and watch the tidal tails come out in 3D. Go further, if you want more: profile it, thread it, move the force loop to the GPU with the speedup measured at every step, and test your halo against a real galaxy\'s rotation curve.',
     firstWin:
-      'Early win: two 3D galaxies passing through each other and pulling out tidal tails, with your own octree doing the work.',
+      'Early win: two 3D galaxies on screen, spinning and drifting through each other, before a single force is computed.',
     problem:
-      'Implement direct-summation N-body with a leapfrog integrator in C++, verified against your Stage 3 solver on a two-body orbit. Then implement a Barnes-Hut octree and verify its forces against direct summation to within a stated tolerance as a function of the opening angle. Profile and report where the time goes. Optimise in stages: memory layout, OpenMP threads, SIMD, and a GPU kernel, with a measured speedup and a verified identical result at each stage. Run a galaxy merger with a disc plus a dark matter halo, and show energy conservation over the run. Produce rotation curves with and without the halo and compare with published observed curves. Finish with an interactive 3D particle render.',
-    deliverableType: '3D interactive particle viewer plus a profiled, parallel C++ N-body code',
+      'Implement direct-summation N-body with a leapfrog integrator in C++, verified against your Stage 3 solver on a two-body orbit. Measure energy conservation on a Plummer sphere, leapfrog against RK4 at the same cost. Implement a Barnes-Hut octree and verify its forces against direct summation to within a stated tolerance as a function of the opening angle. Run a galaxy merger with a disc plus a dark matter halo, show energy conservation over the run, and play it in an interactive 3D viewer. Go further (optional): profile and report where the time goes; optimise in stages (memory layout, OpenMP threads, SIMD and a GPU kernel) with a measured speedup and a verified identical result at each stage; and compare rotation curves with and without the halo against published observed curves.',
+    deliverableType: '3D interactive merger viewer plus a verified C++ N-body code with a Barnes-Hut tree',
     deliverableWhy:
-      'The speedup table with verified-identical results is the HPC deliverable, and the rotation curve comparison is the science one. The merger animation is what makes people look.',
+      'The claim is that the merger is real physics, not a pretty picture, and every link behind it is measured: the two-body orbit against your Python solver, leapfrog\'s energy against RK4\'s, the tree\'s forces against direct summation, and an energy drift of about 0.0065% over the merger itself. The 3D merger is what makes people look. Go further adds the HPC deliverable (a verified speedup table) and the science one (the rotation curve comparison).',
     dataSource:
       'Self-generated initial conditions (Plummer and exponential disc models). Published galaxy rotation curves for comparison.',
     milestones: [
+      'Two spinning discs on screen in 3D, drifting through each other with no physics yet.',
       'Direct N-body with leapfrog in C++, verified on a two-body orbit against Stage 3.',
+      'Energy conservation on a Plummer sphere: leapfrog wobbles, RK4 at the same cost drifts.',
       'A Barnes-Hut octree, with force error against opening angle measured.',
-      'A profiling report showing where the time actually goes.',
-      'Optimisation stages (layout, threads, SIMD, GPU) with measured speedups and identical results.',
-      'A galaxy merger with a halo, energy conservation reported.',
-      'Rotation curves compared with observations, and the 3D viewer.',
+      'A galaxy merger with a halo, tidal tails and energy conservation reported.',
+      'The merger playing in an interactive 3D viewer, and a short write-up with its limits.',
+      'Go further: a profiling report, optimisation stages (layout, threads, SIMD, GPU) with measured speedups and identical results, and rotation curves compared with observations.',
     ],
     validation: [
+      'The two-body orbit matches your Stage 3 solver within 1e-6 after one lap.',
+      'Over 100 time units on 1,000 particles, leapfrog\'s energy error stays bounded (largest about 4e-6) while RK4 at the same cost drifts steadily one way.',
       'Barnes-Hut forces agree with direct summation to within 0.1% for an opening angle of 0.3, and the error grows as the angle grows (the trade-off is plotted, not assumed).',
-      'Every optimisation stage produces particle positions identical to the reference within floating-point tolerance after 100 steps.',
-      'Total energy drifts by less than 0.1% over the full merger run with the chosen step size.',
+      'Total energy drifts by less than 0.1% over the full merger run with the chosen step size (about 0.0065% for 6,000 particles over 2,000 steps).',
+      'Go further: every optimisation stage produces particle positions identical to the reference within floating-point tolerance after 100 steps.',
     ],
-    tools: ['C++', 'OpenMP', 'CUDA or OpenCL', 'Python 3', 'VisPy or ParaView'],
+    tools: ['C++', 'Python 3', 'NumPy', 'VisPy', 'Matplotlib', 'Go further: OpenMP, CUDA or OpenCL'],
     extensions: [
+      'Go further (optional steps in the build guide): profile the tree code, speed up the force loop in four verified stages, and compare rotation curves with a real galaxy\'s.',
+      'Run the merger with the tree forces instead of direct summation, and compare the energy drift.',
       'Add a tree-code timestep hierarchy (different steps for different particles).',
       'Compare a modified-gravity force law with the dark matter halo on the same rotation curve.',
       'Scale to multiple nodes with MPI.',
@@ -484,13 +492,14 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     stage: 5,
     domain: 'Robotics and Learned Control',
     difficulty: 'Advanced',
-    time: '4-5 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n0p1', 'n5p1'],
     concepts: {
       math: [
         'Backpropagation derived and implemented by hand, then checked against finite differences',
         'Evolution strategies: a population, a fitness, and search without gradients',
-        'Generalisation: a controller that works on ground it never trained on',
+        'A median and a spread over seeds, because one run of a chaotic walker is luck',
+        'Go further: generalisation: a controller tested on ground it never trained on',
       ],
       physics: [
         'Rigid bodies with joints: torque, angular momentum and the limits of a motor',
@@ -498,40 +507,44 @@ export const PROJECTS_V3_47: LegacyProject[] = [
         'Balance: the centre of mass over the support polygon, and what happens when it leaves',
       ],
       programming: [
-        'A neural network from scratch in NumPy, then the same thing in PyTorch with matching gradients',
+        'A neural network from scratch in NumPy, its gradients checked against finite differences',
         'A physics loop fast enough to run thousands of lifetimes',
         'A 3D creature you can watch, fall over, and watch again',
+        'Go further: the same network in PyTorch with matching gradients, and a policy gradient',
       ],
     },
     context:
       'Every legged robot has to solve this, and until recently almost all of them solved it by hand, with gaits written by engineers. Learned locomotion is what changed that: policies trained in simulation and transferred to hardware now walk over terrain nobody scripted. The same models are used in biomechanics to test why a particular gait is efficient, and in prosthetics to work out what a replacement limb has to do.',
     explain:
-      'A body with legs, joints that can push, and no idea what walking is. The first generation falls over. So does the hundredth, but differently: one of them twitched forward before it fell, and you kept that one. A few hundred generations later something is walking, and it is not walking the way you would have told it to. Then you change the ground under it, and find out whether it learned to walk or learned one surface.',
+      'A body with legs, joints that can push, and no idea what walking is. You try to make it walk by hand with sine waves, and the best you manage is under a metre. Then you let evolution try: the first generation walks backwards and falls over. One of them twitched forward before it fell, and you kept that one. Forty generations later something is striding, and it is not walking the way you would have told it to. Five seeds later you know it was not luck: a median of 11.5 metres in five seconds, and the best one strides 34.8 metres in ten seconds without falling. Go further, if you want more: train it a second way with gradients, and change the ground under it to find out whether it learned to walk or learned one surface.',
     firstWin:
       'Early win: a 3D creature standing for a moment and then collapsing, which is already more than it could do when you started.',
     problem:
-      'Build a rigid-body creature: segments, hinge joints with torque limits, gravity, and ground contact with friction. Validate the physics against exact cases: a single pendulum period, energy conservation with no motors or friction, and a block on a slope sliding only past the friction angle. Write a controller as a small neural network from scratch, and verify its gradients against finite differences. Reproduce it in PyTorch and confirm identical gradients. Train two ways: evolution on a population, and gradient-based learning, and compare how many lifetimes each needs. Fitness is distance travelled with penalties for falling and for torque used, and you must report what careless fitness produces. Then test on slopes, steps and low friction that never appeared in training, and report the drop.',
-    deliverableType: '3D creature you watch learn to walk, plus a from-scratch network and an unseen-terrain result',
+      'Build a side-view creature with a torso, four two-segment legs, joint motors, gravity, and ground contact with friction, drawn in 3D. Validate the physics against exact cases: a single pendulum period, energy conservation with no motors or friction, and a block on a slope sliding only past the friction angle. Drive it by hand with sine waves and record a baseline. Write a controller as a small neural network from scratch, and verify its gradients against finite differences. Train it by evolution, counting every simulated step as the cost, over five seeds, and report the median and spread against the baseline. Check the gait survives a halved time step and watch the best one walk. Go further (optional): reproduce the gradients in PyTorch, train with a policy gradient and compare the two methods fairly, and test on slopes, steps and low friction that never appeared in training.',
+    deliverableType: '3D creature you watch learn to walk, plus a from-scratch network and a five-seed result against a hand-tuned baseline',
     deliverableWhy:
-      'The result is a gait that transfers to ground it never trained on, which is the only claim worth making, and the from-scratch gradient check is what makes the learning part yours rather than a library call.',
+      'The claim is that evolution finds a gait far better than you can tune by hand, and it is measured honestly: a median over five seeds, not the best run, checked against a halved time step. The from-scratch gradient check is what makes the network yours rather than a library call, and the 3D view is how you see what it actually learned.',
     dataSource:
       'Self-generated. Physics validated against exact mechanical results; no external data needed.',
     milestones: [
-      'A rigid-body creature with joints, validated against a pendulum period and energy conservation.',
-      'Ground contact and friction, validated against the friction angle on a slope.',
-      'A network from scratch with gradients checked against finite differences, then matched in PyTorch.',
-      'Evolution producing a gait, with the fitness curve across generations.',
-      'A fitness study: at least three scores, including one that learns to fall forward and call it walking.',
-      'A test on slopes, steps and low friction absent from training.',
+      'A creature standing in 3D, and the stepping validated against a pendulum period (1.41918 s against 1.41850 s) and energy conservation.',
+      'Ground contact and friction, validated against the friction angle on a slope: 30.97 degrees against arctan 0.6 = 30.96.',
+      'The creature driven by hand with sine waves, and an honest baseline: the median of five nudged runs, under a metre.',
+      'A network from scratch with gradients checked against finite differences, and the V of error against step size.',
+      'Evolution producing a gait, with the learning curve against simulated steps.',
+      'Five seeds and a short write-up, ending on the walk: a median of 11.50 m against the 0.887 m baseline, every gait surviving a halved step, and the best walker striding 34.78 m in 10 s.',
     ],
     validation: [
       'A single pendulum with motors off matches the small-angle period 2 pi sqrt(L/g) to within 1%.',
       'With no motors and no friction, total energy drifts by under 0.1% over 10,000 steps.',
       'A block on a slope stays put below the friction angle and slides above it, matching arctan(mu) to within 1 degree.',
-      'Hand-computed gradients match finite differences to 1e-6 in every layer, and PyTorch agrees to 1e-6.',
+      'Hand-computed gradients match finite differences to 1e-6 in every layer.',
+      'Go further: forward and backward passes agree with PyTorch to 1e-6, in float64.',
     ],
-    tools: ['Python 3', 'NumPy', 'PyTorch', 'Ursina or PyVista', 'pytest'],
+    tools: ['Python 3', 'NumPy', 'PyVista', 'Matplotlib', 'pytest'],
     extensions: [
+      'Go further (optional steps in the build guide): the same network in PyTorch, a policy gradient compared fairly with evolution over five seeds, and slopes, steps and low friction it never trained on, with randomised training.',
+      'A fitness study: at least three rewards, including one that learns to fall forward and call it walking.',
       'Add a second creature and evolve them to race.',
       'Damage a leg mid-run and see whether the policy adapts or collapses.',
       'Transfer the learned gait to a different body and measure how much carries over.',

@@ -421,6 +421,7 @@ export const AIR_GUIDE: Guide = {
       'Validate against two exact cases',
       'A fluid solver that has not been validated is a smoke animation. These two cases make it a model.',
       [
+        'You already have the 2D solver from step 3, and **src/main.cpp** with its {{fluid}} target from step 4: this step adds two cases to it.',
         'Open **py/validate.py**. Run Poiseuille flow in a channel and compare the velocity profile with the analytic parabola, requiring 2% away from the inlet.',
         'Run the lid-driven cavity at Reynolds number 100 and compare centreline velocities with published benchmark values, requiring 5%.',
         'Plot both comparisons.',
@@ -433,7 +434,7 @@ export const AIR_GUIDE: Guide = {
       'Go to 3D with a real room',
       'Now the geometry matters: walls, a door, windows and the people in the room.',
       [
-        'Extend the solver to 3D and define the clinic: walls, a door, one or two windows, and seated occupants as obstacles.',
+        'Extend the solver to 3D, then write **src/main.cpp** and define the clinic in it: walls, a door, one or two windows, and seated occupants as obstacles.',
         'Add inflow at a window and outflow at the door, and check that mass in equals mass out at steady state.',
         'Measure the air change rate per hour and compare it with the WHO ventilation recommendation for a waiting area, cited.',
       ],
@@ -481,6 +482,7 @@ export const AIR_GUIDE: Guide = {
       'Check yourself against Fluent',
       'Your solver reproduces two exact cases. Now put it next to the commercial code that an engineering consultancy would have run.',
       [
+        'You need your own cavity profile first: do Go further: validation before this one, so **out/cavity.csv** and the Ghia table are already there.',
         'Install Ansys Student and set up the lid-driven cavity at the same Reynolds number in Fluent, on a mesh of comparable resolution.',
         'Compare the centreline velocity profiles from both against the published Ghia benchmark, and plot all three on one chart.',
         'Then run your actual room case in Fluent at steady state and compare the overall flow pattern and the air change rate with your own result.',
@@ -494,7 +496,7 @@ export const AIR_GUIDE: Guide = {
       'Plumes drifting through a room is the image; the ranking is the result.',
       [
         'Open **py/view.py**. Volume-render the aerosol concentration in PyVista over the room geometry, with occupants visible.',
-        'README: the divergence test, both validations with their published references, the air change rate, the conservation test, and the layout ranking.',
+        'README: the divergence test, the air change rate, the conservation test, and the layout ranking (and, if you did Go further: validation, its two comparisons with their published references).',
         '**Limits**: a passive scalar rather than droplet sizes with settling, coarse grid, laminar at the Reynolds number used, and Wells-Riley parameter uncertainty.',
       ],
       'python py/view.py',
@@ -503,11 +505,11 @@ export const AIR_GUIDE: Guide = {
     ),
   ],
   done: [
-    'Velocity divergence after projection is below 1e-6 everywhere.',
-    'Poiseuille flow matches the analytic parabola within 2%.',
-    'Lid-driven cavity centreline velocities match the published benchmark within 5%.',
+    'Velocity divergence after projection is below 1e-6 everywhere, in 2D and in 3D.',
+    'The 3D room balances: 0.15 m³/s in at the window and the same out of the door, which is 3.75 air changes per hour against WHO\'s 6.0 for four patients.',
     'Scalar mass is conserved to 1e-6 with no outflow.',
-    'Five layouts are compared under identical parameters, with uncertainty.',
+    'Five layouts are compared under identical parameters, with uncertainty, and the aerosol is volume-rendered in 3D.',
+    'Go further (optional): Poiseuille within 2% of the analytic parabola, the lid-driven cavity within 5% of the published benchmark, and the same cavity run in Ansys Fluent.',
   ],
   stuck: [
     ['The flow field is full of NaN', 'Your backwards trace is leaving the grid. Clamp the traced position to the domain.'],

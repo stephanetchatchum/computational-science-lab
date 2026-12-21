@@ -7,7 +7,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { TASKS } from '../src/content/v3/tasks/n4p3';
-import { GUIDES_V3 } from '../src/content/v3/index';
+import { EXTRAS } from '../src/content/v3/extras/n4p3';
+import { GUIDES_V3, PROJECTS_V3 } from '../src/content/v3/index';
 
 const near = (a: number, b: number, tol: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
 const stepText = (i: number) => JSON.stringify(TASKS[i]);
@@ -174,5 +175,97 @@ describe('steps 9 and 10', () => {
     expect(42 * 32 * 17).toBe(22848); has(9, '**22848**'); has(9, `**${REF.render.over1pct}**`); near(REF.render.max, 0.138, 0.001);
     const i = 8 + 42 * (7 + 32 * 7); expect([i % 42, Math.floor(i / 42) % 32, Math.floor(i / (42 * 32))]).toEqual([8, 7, 7]);
     near(1000 * 9.81 * 10e-6 ** 2 / (18 * 1.81e-5), 0.003, 0.0001);
+  });
+});
+
+/* ------------------------------------------------------------------ the one-week main path */
+// Main path: guide steps 1, 2, 3, 5, 6, 7, 8, 10, shown as pages 1 to 8.
+// Guide step 4 is "Go further: validation" and guide step 9 "Go further: Fluent", both called by name.
+
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 5: 4, 6: 5, 7: 6, 8: 7, 10: 8 };
+const EXTRA_NAME: Record<number, string> = { 4: 'validation', 9: 'Fluent' };
+const MAIN = Object.keys(PAGE).map(Number);
+const COMMIT = (n: number) => (PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `);
+const steps = () => GUIDES_V3.n4p3.steps;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' || k === 'lessons' ? undefined : v));
+
+describe('n4p3 is one week: the main path', () => {
+  it('the guide marks guide steps 4 and 9 as Go further, and nothing else', () => {
+    expect(Object.keys(EXTRAS).map(Number)).toEqual([4, 9]);
+    steps().forEach((st, i) => expect(!!st.extra, `guide step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(steps().filter(st => !st.extra).length).toBe(8);
+  });
+  it('main steps have 2 to 9 cards, 51 in all, and page-numbered commits; the extras commit by name', () => {
+    for (let n = 1; n <= 10; n++) {
+      const t = TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeGreaterThanOrEqual(2); expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(t[t.length - 1].task, `step ${n}`).toBe('Save your work to Git.');
+      expect(t[t.length - 1].pattern, `step ${n}`).toContain(COMMIT(n));
+    }
+    const total = MAIN.reduce((a, n) => a + TASKS[n - 1].length, 0);
+    expect(total).toBe(51); expect(7 + 8 + 7 + 8 + 7 + 4 + 5 + 5).toBe(51);
+    expect(total).toBeGreaterThanOrEqual(50); expect(total).toBeLessThanOrEqual(75);
+    expect(TASKS[9].at(-1)!.pattern).toContain('"Step 8: ');
+    expect(TASKS[3].at(-1)!.pattern).toContain('"Go further, validation: ');
+    expect(TASKS[8].at(-1)!.pattern).toContain('"Go further, Fluent: ');
+  });
+  it('the main path never leans on an extra: no poiseuille, cavity(), Ghia, Fluent or their numbers', () => {
+    for (const n of MAIN) {
+      // naming an extra ("Go further: Fluent") is allowed; leaning on what it builds is not
+      const all = (strip(TASKS[n - 1]) + strip({ ...steps()[n - 1], tasks: undefined, extra: undefined }))
+        .replace(/Go further[:,] (validation|Fluent)/g, 'Go further');
+      expect(all, `guide step ${n}`).not.toMatch(/poiseuille|cavity\(|out\/cavity|GHIA|Ghia|Ansys|\bFluent\b|fluent_cavity|0\.87%|2\.08%|1\.05%|16641|figures\/cavity/);
+    }
+    // main.cpp, its main() and the Makefile's fluid target are made on the main path, in step 4 (guide step 5)
+    const page4 = strip(TASKS[4]);
+    expect(page4).toContain('int main(int argc, char** argv)');
+    expect(page4).toContain('-o fluid src/main.cpp');
+    // and no-slip is explained where diffuse() needs it, not left to the extra's lesson
+    expect(strip(TASKS[2])).toContain('**no-slip**');
+  });
+  it('every learner-visible "step N" is a page number (1 to 8); the extras are called by name', () => {
+    for (const [i, st] of steps().entries()) {
+      for (const m of (strip(TASKS[i]) + strip({ ...st, tasks: undefined })).matchAll(/[Ss]teps? (\d+)/g)) {
+        expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(8);
+      }
+    }
+    // an extra that repeats main-path work says so in its first card, and the guide says so in its first line
+    expect(TASKS[3][0].goal).toMatch(/^You already have \*\*src\/main\.cpp\*\*/);
+    expect(TASKS[8][0].goal).toMatch(/^You already have/);
+    expect(steps()[3].do[0]).toMatch(/^You already have/);
+    expect(steps()[8].do[0]).toMatch(/Go further: validation/);
+    for (const n of MAIN) expect(strip(TASKS[n - 1]), `guide step ${n}`).not.toMatch(/Go further step \d|Go further \d/);
+  });
+  it('test counts: all eight C++ tests are made on the main path, and the extras add none', () => {
+    has(1, '2 passed, 1 failed'); has(2, '5 passed, 0 failed'); has(4, '7 passed, 0 failed'); has(5, '8 passed, 0 failed');
+    expect(2 + 1 + 1 + 1 + 1 + 1 + 1).toBe(8);
+    for (const n of [4, 9]) expect(strip(TASKS[n - 1]) + (steps()[n - 1].see ?? ''), `guide step ${n}`).not.toMatch(/\d passed/);
+    // the regression check on page 4 quotes the 2D sweep counts instead of the extra's validation numbers
+    has(4, 'the ones from step 3: **after 162 sweeps**');
+  });
+  it('the finish: page 8 ends on both aerosol pictures, then a short write-up', () => {
+    const last = TASKS[9];
+    expect(last.at(-3)!.task).toMatch(/Render the closed room/);
+    expect(last.at(-2)!.task).toMatch(/README/);
+    expect(last.filter(t => /README/.test(t.task)).length).toBe(1);
+    has(9, 'figures/aerosol_closed.png'); has(9, '**4.7e-06**'); has(9, '**8.69e-05**');
+    const readme = last.at(-2)!.check!;
+    for (const s of ['step 7', '**1e-6**', '**8 passed**', '**0.15000**', '**3.75**', 'not a clinical risk assessment']) expect(readme).toContain(s);
+    expect(readme).toMatch(/Go further: validation/);
+  });
+  it('the guide and the spec promise one week and mark the extra-only items', () => {
+    const p = PROJECTS_V3.find(x => x.id === 'n4p3')!;
+    expect(p.time).toBe('1 week, about 10 h'); expect(p.time).toMatch(/week/);
+    for (const k of ['milestones', 'validation'] as const) {
+      const list = p[k] as string[];
+      expect(list.filter(x => /Poiseuille|cavity|Fluent/i.test(x)).every(x => x.startsWith('Go further')), k).toBe(true);
+    }
+    expect(p.concepts.physics.filter(x => /Reynolds/.test(x)).every(x => x.startsWith('Go further'))).toBe(true);
+    expect(JSON.stringify(p.problem)).toMatch(/Go further \(optional\)/);
+    expect(p.deliverableType).not.toMatch(/validated/);
+    const done = GUIDES_V3.n4p3.done!;
+    expect(done.at(-1)).toMatch(/^Go further/);
+    expect(done.filter(x => /Poiseuille|benchmark|Fluent/.test(x)).every(x => x.startsWith('Go further'))).toBe(true);
+    expect(done.some(x => x.includes('3.75 air changes per hour'))).toBe(true);
   });
 });

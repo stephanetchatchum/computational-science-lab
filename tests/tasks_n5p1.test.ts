@@ -8,7 +8,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { TASKS } from '../src/content/v3/tasks/n5p1';
-import { GUIDES_V3 } from '../src/content/v3/index';
+import { GUIDES_V3, PROJECTS_V3 } from '../src/content/v3/index';
+import { EXTRAS } from '../src/content/v3/extras/n5p1';
 
 const near = (a: number, b: number, tol: number) => expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(tol);
 const has = (i: number, s: string) => expect(JSON.stringify(TASKS[i]), `step ${i + 1} should quote ${s}`).toContain(s);
@@ -131,7 +132,7 @@ const REF = {
   profile: { buildPct: [1.4, 1.8], build: 0.0041, walk: 0.221, pulls: 1025 },
   bench: { simdDiff: 3.3e-16, floatDiff: 4.1e-8 },
   galaxyA: { drift: 2.44e-5, r0: 4.38, r50: 3.61, z0: 0.202, z50: 0.79 },
-  merger: { drift: 6.497e-5, sepMin: 13.68, far20: [0.005, 0.103] },
+  merger: { drift: 6.497e-5, sep35: 4.28, sep40: 13.68, sep70: 0.98, far20: [0.0047, 0.1027], seconds: 293 },   // separations of the disc-star medians, kpc
   rings50: [235, 259, 254, 256, 255, 256, 271],
   vcHalo: [124, 209, 241, 257, 265, 266, 276, 258, 242, 229],
   vcDisc: [115, 166, 174, 167, 157, 141, 131, 109, 96, 87],
@@ -166,6 +167,10 @@ describe('step 1: discs, drift and spin', () => {
     let worst = 0;
     for (const [x0, y0] of pts) { let x = x0, y = y0; for (let k = 0; k < 600; k++) { const nx = c * x - s * y, ny = s * x + c * y; x = nx; y = ny; } worst = Math.max(worst, Math.abs(x - x0), Math.abs(y - y0)); }
     expect(worst).toBeLessThan(1e-12);
+    // Galaxy B tilted 30° about x: its z spread is √(sin²30° × R²/4 + cos²30° × 0.3²); a reference draw (seed 1) gave 2.497.
+    near(Math.sqrt(0.25 * 25 + 0.75 * 0.09), 2.5, 0.02); near(2.497, 2.5, 0.01);
+    const T = Math.PI / 6; near(Math.cos(T) * 3, 2.6, 0.005); near(Math.sin(T) * 3, 1.5, 1e-12);
+    for (const s of ['**(−20, −3, 0)**', '**(20, 3, 0)**', '**2.5**', '**0.3**', '(20, 2.6, 1.5)']) has(0, s);
     has(0, '**0.25**'); has(0, 't = **40**'); has(0, '**400**'); has(0, '**1.047**'); has(0, '**600**'); has(0, '1e-13');
   });
 });
@@ -173,6 +178,7 @@ describe('step 1: discs, drift and spin', () => {
 describe('step 2: two-body orbit', () => {
   it('pull, energy, and the 1,000 and 10,000 step laps', () => {
     const a = accel(twoBody(), 0); near(a[0], -0.5, 1e-15); near(a[3], 0.5, 1e-15);
+    near(2 * 0.5 * 0.5 * 0.5 ** 2, 0.125, 1e-15); near(-0.5 * 0.5 / 1, -0.25, 1e-15); near(0.5 / 1 ** 2, 0.5, 0);
     near(energy(twoBody(), 0), -0.125, 1e-15); near(energy(twoBody(), 0, true), -0.375, 1e-15);
     const p1 = lap(1000); expect(p1.x.toFixed(12)).toBe('0.499999998291'); expect(p1.y.toFixed(12)).toBe('-0.000041341080');
     near(Math.hypot(p1.x - 0.5, p1.y), 4.13e-5, 0.005e-5);
@@ -188,7 +194,9 @@ describe('step 3: Plummer sphere and energy drift', () => {
     expect(REF.plummer.E0).toBeGreaterThan(-0.148); expect(REF.plummer.E0).toBeLessThan(-0.137);
     expect(REF.plummer.rk4MaxDrift / REF.plummer.lfMaxDrift).toBeGreaterThan(10); near(REF.plummer.eps0025MaxDrift / REF.plummer.lfMaxDrift, 4, 0.5);
     expect(1e-3 / REF.plummer.eps0025MaxDrift).toBeGreaterThan(50);
-    for (const s of ['**7e-7**', '−0.14450', '−0.14361188', '0.508', '**4e-6**', '**−5.4e-5**', '**7.5e-5**', '−2e-7', '**−0.14433**', '**2e-5**', '**−4.5e-6**', '**+2.4e-6**', '**56000**', '**560000**', '−3π ÷ 64 gives −0.1473']) has(2, s);
+    // The 10,000-particle run moved to Go further: profile (guide step 5).
+    has(4, '**7e-7**'); has(4, '−0.14450'); has(4, 'plummer_10000.bin leapfrog 0.01 10 0.05');
+    for (const s of ['−0.14361188', '0.508', '**4e-6**', '**−5.4e-5**', '**7.5e-5**', '−2e-7', '**−0.14433**', '**2e-5**', '**−4.5e-6**', '**+2.4e-6**', '**56000**', '**560000**', '−3π ÷ 64 gives −0.1473']) has(2, s);
   });
   it('leapfrog energy stays bounded on a small sphere drawn with another random stream', () => {
     // 60 particles, ε = 0.1, 20 time units: leapfrog dt 0.02 against RK4 dt 0.08 (same number of pulls)
@@ -217,6 +225,8 @@ describe('step 4: the octree', () => {
     REF.tree.pulls.filter((_, i) => i !== 1).forEach(v => has(3, `**${v}**`));
     for (const s of ['**0.0028%**', '**0.053%**', '**0.21%**', '**0.52%**', '**1.5%**', '0.0530%', '0.5226%', '**0.041%**', '**0.23%**', '**1%**', '0.60 s', '0.32 s', '0.22 s', '3.1 s against 36 s']) has(3, s);
     near(REF.tree.mean[2] * 100, 0.053, 0.0005); near(REF.tree.median3 * 100, 0.041, 0.0005); near(REF.tree.p99_3 * 100, 0.23, 0.005);
+    expect(REF.tree.mean[5] / REF.tree.mean[0]).toBeGreaterThan(500);   // 'more than 500 times'
+    expect(REF.tree.t3).toBeGreaterThan(REF.tree.tDirect); expect(REF.tree.t5).toBeLessThan(REF.tree.tDirect);   // crosses between 0.3 and 0.5
     near(REF.tree.mean[0] * 100, 0.0028, 0.00005); near(REF.tree.mean[3] * 100, 0.21, 0.005); near(REF.tree.mean[5] * 100, 1.5, 0.05);
   });
 });
@@ -250,7 +260,12 @@ describe('step 7: galaxies and the merger', () => {
     for (const s of ['**26%**', '**80%**', '**4.36**', '**45.0**', '**1.224**', '**254 km/s**', '**139 km/s**', '**336000**', '**90.0**', '**61.85**', '**207 km/s**', '**2000**', '**20**', '471 million']) has(6, s);
   });
   it('pinned runs are quoted', () => {
-    expect(REF.merger.drift).toBeLessThan(1e-3); near(REF.merger.drift * 100, 0.0065, 0.00005); expect(REF.merger.sepMin).toBeLessThan(15);
+    expect(REF.merger.drift).toBeLessThan(1e-3); near(REF.merger.drift * 100, 0.0065, 0.00005);
+    near(REF.merger.sep35, 4, 0.5); expect(REF.merger.sep40).toBeGreaterThan(REF.merger.sep35); expect(REF.merger.sep70).toBeLessThan(2);
+    near(REF.merger.far20[0] * 100, 0.5, 0.05); near(REF.merger.far20[1] * 100, 10, 0.5);
+    near(REF.merger.seconds / 60, 5, 0.2); near((6000 * 5999 * 2000 * 3.2e-9) / 60, 4, 0.2);   // 36 million pulls a step at about 3.2 ns
+    near(50 * 4.7135, 236, 0.5); near(5 * 4.7135, 24, 0.5); near((3000 * 2999) / 1e6, 9, 0.01); near((6000 * 5999) / 1e6, 36, 0.01);
+    for (const s of ['between **t = 35 and 40**', 'about **4 kpc**', '**5 minutes**', '4 min 53 s', '236 million', '24 million', '9 million', '36 million']) has(6, s);
     for (const s of ['**6.5e-5**', '**0.0065%**', '**2.4e-5**', '**4.38**', '**3.6**', '**0.20**', '**0.8**', '**10%**', '**0.5%**', '8 times']) has(6, s);
   });
 });
@@ -265,5 +280,105 @@ describe('step 8: rotation curves', () => {
 });
 
 describe('step 9: viewer', () => {
-  it('memory for a million points', () => { expect(1_000_000 * 3 * 4).toBe(12_000_000); has(8, '**12 MB**'); has(8, '**20**'); has(8, '**(6000, 7)**'); });
+  it('memory for a million points, and the film speed', () => {
+    expect(1_000_000 * 3 * 4).toBe(12_000_000); has(8, '**12 MB**'); has(8, '**20**'); has(8, '**(6000, 7)**');
+    near(20 / 60, 1 / 3, 1e-12); has(8, 'a third of a second');
+  });
+});
+
+/* ------------------------------------------------------------------ the one-week main path */
+// The page numbers main-path steps by position: guide 1, 2, 3, 4, 7, 9 show as pages 1 to 6. Extras are called by name.
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 7: 5, 9: 6 };
+const MAIN = Object.keys(PAGE).map(Number);
+const EXTRA_NAME: Record<number, string> = { 5: 'profile', 6: 'speedups', 8: 'rotation curves' };
+const G = GUIDES_V3.n5p1;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' || k === 'lessons' ? undefined : v));
+
+describe('n5p1: the one-week main path (guide steps 1, 2, 3, 4, 7, 9)', () => {
+  it('extras are exactly guide steps 5, 6 and 8, each with a one-line description', () => {
+    expect(Object.keys(EXTRAS).map(Number).sort()).toEqual([5, 6, 8]);
+    G.steps.forEach((st, i) => expect(Boolean(st.extra), `guide step ${i + 1}`).toBe(!PAGE[i + 1]));
+    for (const v of Object.values(EXTRAS)) { expect(v.length).toBeGreaterThan(20); expect(v).not.toMatch(/\n/); }
+  });
+  it('main-path card limits: 2 to 9 cards a step, about ten hours in all (50 cards), last card Git', () => {
+    const counts = MAIN.map(n => TASKS[n - 1].length);
+    counts.forEach((c, i) => { expect(c, `guide step ${MAIN[i]}`).toBeGreaterThanOrEqual(2); expect(c, `guide step ${MAIN[i]}`).toBeLessThanOrEqual(9); });
+    expect(counts).toEqual([8, 8, 9, 9, 9, 7]);
+    const total = counts.reduce((a, b) => a + b, 0);
+    expect(total).toBe(50); expect(total).toBeGreaterThanOrEqual(45); expect(total).toBeLessThanOrEqual(75);
+  });
+  it('commit messages use page numbers on the main path, and names on the extras', () => {
+    TASKS.forEach((t, i) => {
+      const n = i + 1, pat = t[t.length - 1].pattern ?? '';
+      if (PAGE[n]) expect(pat, `guide step ${n}`).toContain(`git commit -m "Step ${PAGE[n]}: `);
+      else expect(pat, `guide step ${n}`).toContain(`git commit -m "Go further, ${EXTRA_NAME[n]}: `);
+    });
+  });
+  it('every learner-visible step number is a page number (1 to 6), in cards, guide text and lessons', () => {
+    for (const [i, st] of G.steps.entries()) {
+      for (const m of strip(st).matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(6);
+      // Lessons: references to this project's steps only (another project's "Project 8, step 6" is that project's own number).
+      const lessonText = JSON.stringify(st.lessons ?? []).replace(/Project \d+, step \d+/g, '');
+      for (const m of lessonText.matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `lessons of guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(6);
+    }
+    expect(strip(G)).not.toMatch(/step [7-9]\b/i);
+    // Extras are never called by number: no "Go further 5" or "step 8" for rotation curves.
+    expect(JSON.stringify(TASKS)).not.toMatch(/Go further:? \d/);
+  });
+  it('the main path never leans on an extra: no extra-only names on main steps', () => {
+    const EXTRA_ONLY = /accel_simd|accel_soa|accel_omp|leapfrog_soa|Bodies|to_soa|to_aos|profile_tree|gprof|make bench|make profile|gpu\.cu|parallel\.cpp|\$\(FAST\)|ring_speeds|circular_speed|SPARC|rotation\.py|rotation_curves|speedup table|energy_10k|" fast /;
+    for (const n of MAIN) {
+      const text = JSON.stringify(TASKS[n - 1]) + JSON.stringify(G.steps[n - 1]);
+      expect(text, `guide step ${n}`).not.toMatch(EXTRA_ONLY);
+    }
+    // ... and what the main path does use is made on the main path.
+    const mainText = MAIN.map(n => JSON.stringify(TASKS[n - 1])).join(' ');
+    for (const made of ['{{every}}', 'write_particles', 'ic/plummer_10000.bin', 'plummer(', 'read_particles', 'total_energy', 'leapfrog_step', 'accel_tree']) expect(mainText).toContain(made);
+    // The merger and galaxy A run on plain direct summation: method leapfrog.
+    has(6, 'ic/merger.bin leapfrog 0.05 100 0.2 out/energy_merger.csv 100 out/merger');
+    has(6, 'ic/galaxy_a.bin leapfrog 0.05 50 0.2 out/energy_galaxy_a.csv 100 out/galaxy_a');
+  });
+  it('main-path cards are in the new style: a goal and numbered how on every card but Git', () => {
+    for (const n of MAIN) for (const c of TASKS[n - 1].slice(0, -1)) {
+      expect(c.goal, `guide step ${n}: ${c.task}`).toBeTruthy();
+      expect(c.how?.length ?? 0, `guide step ${n}: ${c.task}`).toBeGreaterThanOrEqual(2);
+      expect(c.how!.length, `guide step ${n}: ${c.task}`).toBeLessThanOrEqual(5);
+      if (c.pattern && !/Pure setup|copy it|Copy/i.test(c.patternNote ?? '') && /\b(ball|wheel|box|Seg|Speaker|folders|handshakes|scale|log\.csv|f\(mid\)|wait|slow_job|points|g, centre|x, y|d\['x'\])/.test(c.pattern)) {
+        expect(c.names?.length ?? 0, `guide step ${n}: ${c.task} should say what the pattern's names are`).toBeGreaterThan(0);
+      }
+    }
+  });
+  it('extras that repeat main-path work start by saying what you already have', () => {
+    for (const n of [5, 6, 8]) expect(TASKS[n - 1][0].goal, `guide step ${n}`).toMatch(/^You already have .* from step [1-6]/);
+  });
+  it('test counts on the main path: 1 to 4 on page 2, 5, 6 and 8 on page 4; nothing extra-only counted', () => {
+    ['**1 passed, 0 failed**', '**2 passed, 0 failed**', '**3 passed, 0 failed**', '**4 passed, 0 failed**'].forEach(s => has(1, s));
+    ['**4 passed, 0 failed**', '**5 passed, 0 failed**', '**6 passed, 0 failed**', '**8 passed, 0 failed**'].forEach(s => has(3, s));
+    for (const n of [7, 9]) expect(JSON.stringify(TASKS[n - 1])).not.toMatch(/\d passed/);
+  });
+  it('the finish: the last main step plays the merger and ends with a short write-up card, then Git', () => {
+    const last = TASKS[8];
+    expect(last.at(-3)!.task).toMatch(/Save a picture/);
+    expect(last.at(-2)!.task).toMatch(/README/);
+    expect(G.steps[8].see).toContain('0.0065%'); near(REF.merger.drift * 100, 0.0065, 0.00005);
+    expect(G.steps[8].run).toBe('python py/view.py out/merger');
+    expect(G.done!.join(' ')).toContain('Go further (optional)');
+    expect(G.done!.join(' ')).toContain('0.0065%');
+    for (const d of G.done!.filter(x => !x.startsWith('Go further'))) expect(d).not.toMatch(/optimisation stage|[Rr]otation curve|speedup|GPU/);
+    for (const [s] of G.stuck!) expect(s).not.toMatch(/GPU/);
+  });
+  it('the spec promises one week, and marks extra-only items', () => {
+    const P = PROJECTS_V3.find(p => p.id === 'n5p1')!;
+    expect(P.time).toBe('1 week, about 10 h'); expect(P.time).toContain('week');
+    const extraOnly = /[Pp]rofil|SIMD|GPU|speedup|[Rr]otation curve|SPARC|optimisation stage/;
+    for (const item of [...P.concepts.math, ...P.concepts.physics, ...P.concepts.programming, ...P.milestones, ...P.validation]) {
+      if (extraOnly.test(item)) expect(item, item).toMatch(/^Go further/);
+    }
+    for (const s of [P.problem, P.explain, P.deliverableWhy]) {
+      const i = s.search(extraOnly); if (i >= 0) expect(s.slice(0, i), s).toContain('Go further');
+    }
+    expect(P.deliverableType).not.toMatch(extraOnly);
+    expect(P.extensions[0]).toMatch(/^Go further/);
+    expect(P.deliverableWhy).toContain('0.0065%'); expect(P.validation.join(' ')).toContain('0.0065%');
+  });
 });

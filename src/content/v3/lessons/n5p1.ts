@@ -40,7 +40,7 @@ export const LESSONS: Lesson[][] = [
       word('The word', '**Angular speed**, written **ω** (omega), is how many radians the disc turns each second. One lap is 2π radians, so a disc that takes T seconds per lap has **ω = 2π ÷ T**. Every point shares the same ω.'),
       play('Watch the two speeds', 'Change the lap time and read the two speeds.', 'n5p1_spin'),
       board('Moving one point', ['each step the angle grows:  φ = φ + ω × dt', 'the new position:  x = r cos φ,  y = r sin φ', 'speed = distance per lap ÷ time per lap', '= 2πr ÷ T = ω × r']),
-      word('Rigid, for now', 'Turning the whole disc at one ω is called **rigid rotation**. Real galaxies do not turn like that: inner stars finish their laps sooner. For step 1 it only has to show your drawing moves. Gravity sets the real speeds in step 7.'),
+      word('Rigid, for now', 'Turning the whole disc at one ω is called **rigid rotation**. Real galaxies do not turn like that: inner stars finish their laps sooner. For step 1 it only has to show your drawing moves. Gravity sets the real speeds in step 5.'),
       turnN('A disc takes **10 s** per lap. How fast does a point at **r = 5** move, in units per second?', 3.14, 0.01, 'ω = 2π ÷ 10 = 0.628 radians per second, so the speed is 0.628 × 5 = **3.14** units per second.'),
     ] },
     { title: 'Two galaxies on a collision course', subject: 'Programming', screens: [
@@ -60,7 +60,7 @@ export const LESSONS: Lesson[][] = [
       board('The sum for star i', ['a_i = G × Σ m_j × (r_j − r_i) ÷ d_ij³', 'Σ means: add up over every other star j', 'd_ij is the distance from star i to star j', 'j pulls on i exactly as hard as i pulls on j', 'so each pair can be worked out once and used twice']),
       recall('From Project 3, step 7', 'Checking every pair costs **N(N − 1) ÷ 2** pairs. Double N and the work goes up four times: **O(N²)**.'),
       play('Count the pairs', 'Each line is one pull to work out, every single step.', 'n1p1_pairs', { n: 12 }),
-      turnN('Step 3 uses **10,000** particles. How many pairs does direct summation work out each step?', 49995000, 0, '10,000 × 9,999 ÷ 2 = **49,995,000**: fifty million, every step.'),
+      turnN('Step 4 tests the tree on **10,000** particles. How many pairs does direct summation work out each step?', 49995000, 0, '10,000 × 9,999 ÷ 2 = **49,995,000**: fifty million, every step.'),
     ] },
     { title: 'Softening: no infinite pulls', subject: 'Physics', screens: [
       ev('Magnets snapping together', 'Two magnets barely tug when far apart, then snap together hard at the last moment. Gravity grows the same way, as 1 ÷ d². As d shrinks towards zero, the pull heads towards infinity.'),
@@ -257,11 +257,11 @@ export const LESSONS: Lesson[][] = [
       turnN('One million particles, 3 coordinates each, as float32 (4 bytes). How many MB is one snapshot of positions?', 12, 0, '1,000,000 × 3 × 4 = 12,000,000 bytes = **12 MB**.'),
     ] },
     { title: 'Writing it up, with its limits', subject: 'Science', screens: [
-      recall('From Project 1, step 19', 'A report has a question, the model and its assumptions, verification, validation, results with uncertainty, and limits.'),
-      word('Your verification is a chain', 'The two-body orbit against your Project 8 solver. Tree forces against direct summation. Every optimised stage against the reference. Each link makes the next believable. The speedup table is your headline because every row in it was checked.'),
-      word('Your limits', '**Collisionless**: particles only pull, they never hit. **No gas**, so no new stars form. A **static halo**, if you used a fixed pull. **Idealised starts**: perfect discs on a chosen path. Each is a choice to state, not a flaw to hide.'),
-      word('Name the machine', 'A speedup means little without the hardware. Write the processor, the number of cores, the GPU, the compiler and its flags. Someone else needs all of that to get your numbers again.'),
-      turnR('A reader on a 4-core laptop with no GPU gets a total speedup of 12, not your 80. Is your result wrong?', 'Not necessarily. Different hardware gives different speedups, which is exactly why you record the machine. What must match on every machine is the answer: positions that agree with the reference within your stated tolerance.'),
+      recall('From Project 1, step 10', 'A report has a question, the model and its assumptions, verification, validation, results with uncertainty, and limits.'),
+      word('Your verification is a chain', 'The two-body orbit against your Project 8 solver. Leapfrog\'s energy against RK4\'s. Tree forces against direct summation. Each link makes the next believable. The merger is your headline because the code behind it was checked, link by link.'),
+      word('Your limits', '**Collisionless**: particles only pull, they never hit. **No gas**, so no new stars form. A **halo of heavy particles**, which slowly thickens the disc. **Idealised starts**: perfect discs on a chosen path. Each is a choice to state, not a flaw to hide.'),
+      word('Name the machine', 'A run time means little without the hardware. Write the processor, the number of cores, the compiler and its flags next to how long the merger took. Someone else needs all of that to compare their run with yours.'),
+      turnR('A reader on an older laptop needs 15 minutes for your merger, not your 5. Is your result wrong?', 'Not necessarily. Different hardware takes different times, which is exactly why you record the machine. What must match on every machine is the physics: the same tests passing, an energy drift of the same size, and tails forming at the same times.'),
     ] },
   ],
 ];

@@ -21,13 +21,14 @@ export const GALAXY_GUIDE: Guide = {
   files: [
     ['src/direct.cpp', 'direct summation N-body with leapfrog'],
     ['src/octree.cpp', 'the Barnes-Hut tree'],
-    ['src/parallel.cpp', 'OpenMP and SIMD versions'],
-    ['src/gpu.cu', 'the GPU force kernel'],
+    ['src/run.cpp', 'runs a particle file: energy drift and snapshots'],
+    ['src/parallel.cpp', 'Go further: OpenMP and SIMD versions'],
+    ['src/gpu.cu', 'Go further: the GPU force kernel'],
     ['py/initial.py', 'Plummer sphere and exponential disc initial conditions'],
-    ['py/rotation.py', 'rotation curves against published observations'],
+    ['py/rotation.py', 'Go further: rotation curves against published observations'],
     ['py/view.py', 'interactive 3D particle rendering'],
     ['tests/', 'the checks'],
-    ['figures/', 'force error, speedup and energy drift plots'],
+    ['figures/', 'energy drift, force error and merger plots'],
   ],
   words: [
     ['Leapfrog', 'a symplectic integrator: less accurate per step than RK4 but it does not lose energy over time'],
@@ -65,7 +66,7 @@ export const GALAXY_GUIDE: Guide = {
       'Measure energy conservation',
       'The test that decides whether a long run means anything.',
       [
-        'Run a Plummer sphere of 1,000 particles for 100 dynamical times, then confirm with 10,000 for 10 (10,000 for 100 would take hours on one core).',
+        'Run a Plummer sphere of 1,000 particles for 100 dynamical times (the 10,000-particle run is in Go further: profile, because it takes far longer on one core).',
         'Record total energy every step and report the drift as a fraction of the initial value.',
         'Compare leapfrog with RK4 at the same cost (RK4 then takes a four times bigger step, because each of its steps costs four force calculations).',
       ],
@@ -140,27 +141,28 @@ export const GALAXY_GUIDE: Guide = {
       'Build the interactive 3D viewer and write it up',
       'A cloud of stars you can orbit is the deliverable people remember. The viewer can draw a million points; the simulation behind it will be thousands on a laptop, and the README says so.',
       [
-        'Open **py/view.py**. Render the particles with VisPy, which can handle a million points interactively.',
+        'Open **py/view.py**. Load the merger snapshots and play them with VisPy, which can handle a million points interactively.',
         'Colour by galaxy of origin so the tidal tails are legible.',
-        'README: the two-body verification, the force error curve, the profile, the four-stage speedup table with verification, the energy drift, and the rotation curve comparison.',
+        'README: the merger as the headline (picture, N, dt, ε, run length and energy drift), then the checks behind it: the two-body verification, leapfrog against RK4, and the force error curve.',
         '**Limits**: collisionless only, no gas or star formation, a halo made of particles (heavy ones, which thicken the disc over time), and idealised initial conditions.',
       ],
-      'python py/view.py',
-      'An interactive 3D merger and a README whose headline is the verified speedup table.',
-      'Record your hardware with the speedups. A number without the machine it was measured on is not reproducible.',
+      'python py/view.py out/merger',
+      'Two galaxies approaching, passing, throwing out tidal tails and merging in 3D as you orbit them, and a README whose headline is that merger with its energy drift of about 0.0065%.',
+      'Record the machine next to how long the merger took. A time without the machine it was measured on is not reproducible. If you did any Go further steps, add their results under their own headings.',
     ),
   ],
   done: [
     'The two-body orbit matches the Stage 3 solver to 1e-6.',
+    'Leapfrog\'s energy wobbles without a trend over 100 time units, while RK4 at the same cost drifts steadily one way.',
     'Barnes-Hut forces agree with direct summation to 0.1% on average at an opening angle of 0.3.',
-    'Every optimisation stage gives identical positions after 100 steps.',
-    'Energy drift is under 0.1% over the merger run.',
-    'Rotation curves with and without a halo are compared with a published observation.',
+    'Two galaxies merge with visible tidal tails, and the energy drift is under 0.1% over the merger run (about 0.0065%).',
+    'The merger plays in an interactive 3D viewer, coloured by galaxy of origin.',
+    'Go further (optional): a profile of the tree code, four optimisation stages each giving identical positions after 100 steps, and rotation curves with and without a halo compared with a published observation.',
   ],
   stuck: [
     ['Particles fly off at enormous speed', 'Softening is too small, or two particles started at the same position.'],
     ['The tree gives wrong forces', 'Centre of mass is being computed before all children are inserted. Build bottom-up or recompute after insertion.'],
-    ['The GPU result differs from the CPU', 'Floating-point summation order differs. Compare with a tolerance, not exactly, and state the tolerance.'],
+    ['A galaxy falls apart before the collision', 'Its disc speeds are wrong. Each star needs the circular speed for the disc and halo mass inside its radius: 1.224 units at 10 kpc. Run one galaxy alone first.'],
   ],
 };
 
@@ -370,15 +372,15 @@ def test_analytic_gradient_matches_finite_differences():
 
 export const WALK_GUIDE: Guide = {
   slug: 'teach-a-creature-to-walk',
-  pip: ['numpy', 'torch', 'pyvista', 'matplotlib', 'pytest'],
+  pip: ['numpy', 'pyvista', 'matplotlib', 'pytest'],
   files: [
     ['src/rigid.py', 'bodies, joints, and the integrator'],
     ['src/contact.py', 'the ground, the normal force and friction'],
-    ['src/policy.py', 'the controller, its gradients, and the training loop'],
-    ['src/evolve.py', 'the evolution strategy, for comparison'],
+    ['src/policy.py', 'the controller and its gradients (Go further: the policy-gradient training loop)'],
+    ['src/evolve.py', 'the evolution strategy that teaches it to walk'],
     ['py/view.py', 'the 3D creature, the ground, and the camera that follows it'],
     ['tests/', 'the physics checks and the gradient check'],
-    ['figures/', 'learning curves, energy drift, and the generalisation table'],
+    ['figures/', 'the gradient check, the learning curves over five seeds (Go further: the generalisation table)'],
   ],
   words: [
     ['Rigid body', 'a shape with a mass and an orientation that does not deform'],
@@ -465,7 +467,7 @@ export const WALK_GUIDE: Guide = {
     ),
     S(
       'Teach it with gradients, and compare fairly',
-      'Two methods on the same problem, measured the same way, is the scientific content of this project.',
+      'You already have the network, its gradient check, and five evolution seeds with their curves from steps 5 and 7. This adds a second way to train, a policy gradient, checked against PyTorch: two methods on the same problem, measured the same way.',
       [
         'Train the same controller with backpropagation through a differentiable version of your step, or with a policy gradient if your contacts are not differentiable.',
         'Verify your implementation against PyTorch on the same weights and inputs, requiring agreement to 1e-6.',
@@ -477,7 +479,7 @@ export const WALK_GUIDE: Guide = {
     ),
     S(
       'Change the world and see what it really learned',
-      'A controller that only works on the ground it trained on has memorised, not learned.',
+      'You already have five trained evolution controllers from step 7. A controller that only works on the ground it trained on has memorised, not learned.',
       [
         'Test the trained creature on slopes it never saw, on a floor with steps, and with friction reduced by a third.',
         'Record distance travelled and falls for each condition, in a table, against the flat-ground result.',
@@ -488,16 +490,16 @@ export const WALK_GUIDE: Guide = {
       'The drop on unseen terrain is the interesting number. A large drop is a real finding about overfitting in control, not a failure of the project.',
     ),
     S(
-      'Write it up with its limits',
-      'What this does and does not say about real legs.',
+      'Teach five creatures, watch the best walk, and write it up',
+      'One run of a chaotic walker is luck. Five seeds with a median is a result, and the best of them walking on screen is the finish.',
       [
-        'README: the pendulum check, the energy drift, the friction angle, the gradient check, the PyTorch agreement, both learning curves with spread, and the generalisation table.',
-        '**Limits**: rigid bodies, no muscles or tendons, point feet, no sensing delay, and a reward you chose rather than one biology faces.',
-        'Record the one behaviour that surprised you, and whether it was a discovery or an exploit of your simulator.',
+        'Train the evolution strategy with seeds 0 to 4, save every controller and curve, and report the median distance and the spread against your hand-tuned baseline.',
+        'Check the gaits survive a halved time step, then watch the best one walk for 10 s in 3D, twice as long as it trained for.',
+        'A short README: the physics and gradient checks, the five-seed curve, and the **Limits**: rigid bodies, no muscles or tendons, point feet, no sensing delay, and a reward you chose rather than one biology faces.',
       ],
-      'python -m pytest -q',
-      'A README whose headline is the two learning curves and the unseen-terrain table.',
-      'Simulated walking does not transfer to hardware without work, and saying so is part of the result. The gap has a name in the literature: the reality gap.',
+      'python src/evolve.py --seeds 5',
+      'Five learning curves with their median, and your best creature striding 34.78 m in 10 s without falling, against a hand-tuned best of under a metre. The tests: **5 passed**.',
+      'VERIFIED (reference run): seeds 0 to 4 end at 4.87 (fell), 11.50, 14.34, 16.25 and 11.48 m, a median of 11.50 m against the hand-tuned 0.887 m. Simulated walking does not transfer to hardware without work, and saying so is part of the result: the reality gap.',
     ),
   ],
   done: [
@@ -505,14 +507,15 @@ export const WALK_GUIDE: Guide = {
     'Energy drift under 0.1% over 10,000 steps.',
     'Sliding angle within one degree of arctan mu.',
     'Analytic gradients matching central finite differences to 1e-6.',
-    'Forward and backward passes matching PyTorch to 1e-6.',
-    'Both training methods compared over several seeds, with spread reported.',
-    'Performance on unseen slopes, steps and low friction reported in a table.',
+    'Evolution trained with five seeds, the median and spread reported against your hand-tuned baseline.',
+    'Go further: forward and backward passes matching PyTorch to 1e-6.',
+    'Go further: both training methods compared over several seeds, with spread reported.',
+    'Go further: performance on unseen slopes, steps and low friction reported in a table.',
   ],
   stuck: [
     ['The creature sinks into the ground', 'Your normal force is too soft or your step too large. Stiffen the contact and reduce the step together.'],
     ['It learns to vibrate instead of walk', 'The reward is paying for motion rather than progress. Reward displacement of the torso, not joint activity.'],
-    ['Training goes nowhere', 'Run the gradient check again. Nearly every stalled run in this project is a gradient bug, not a learning-rate problem.'],
+    ['Evolution goes nowhere', 'Check the sort: argsort puts the smallest first, so reverse it to keep the best. In Go further: policy gradient, run the gradient check again: nearly every stalled run there is a gradient bug, not a learning-rate problem.'],
     ['Energy grows with no motors on', 'Your integrator is adding energy. Switch to a symplectic step and re-run the pendulum test.'],
   ],
 };

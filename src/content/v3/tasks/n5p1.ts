@@ -3,6 +3,11 @@
  * Written to the rules in docs/TASKS.md. Numbers are checked in tests/tasks_n5p1.test.ts.
  * Every check number comes from a reference build of exactly the code the hints give (C++ with g++ 13, NumPy 2.5),
  * run while writing these cards. Timings and speedups depend on the machine, so the cards give them as ranges or not at all.
+ *
+ * One week, about ten hours: the main path is guide steps 1, 2, 3, 4, 7 and 9, which the page shows as steps 1 to 6.
+ * Guide steps 5 (profile), 6 (speedups) and 8 (rotation curves) are optional "Go further" extras (src/content/v3/extras/n5p1.ts),
+ * called by name, never by number. Main-path cards are in the "What we want" style of docs/TASKS.md; the extras keep the older style.
+ * The merger on the main path runs on plain direct summation (method leapfrog), so it needs nothing from the extras.
  */
 import type { BuildTask } from '../../legacy/curriculum.js';
 
@@ -17,24 +22,37 @@ const GIT = (msg: string): BuildTask => ({
 });
 
 export const TASKS: BuildTask[][] = [
-  // Step 1: put the two galaxies on the screen
+  // Step 1 (page 1): put the two galaxies on the screen
   [
     {
-      task: 'Make the project folders and files, a Python environment with the packages, and a {{.gitignore}}.',
+      task: 'Make the project folders, a Python environment with the packages, and a {{.gitignore}}.',
+      goal: 'One folder for the whole project. C++ goes in **src**, Python in **py**, checks in **tests**, pictures in **figures**. Three more folders hold things you can always make again, so Git ignores them: **ic** (starting particles), **out** (runs) and **bin** (compiled programs).',
+      how: [
+        'A Python environment, **.venv**, keeps this project\'s packages apart from every other project\'s.',
+        '**vispy** draws the points, **pyqt6** gives it a window to draw in, and **matplotlib** makes the figures.',
+        'The {{printf}} line writes **.gitignore**: one folder or file name per line, and Git skips everything it lists.',
+      ],
       where: 'Git Bash, in your new project folder.',
       pattern: L(
         'mkdir -p src py tests figures ic out bin',
-        'touch py/view.py py/initial.py py/rotation.py',
+        'touch py/view.py py/initial.py',
         'python -m venv .venv',
         'source .venv/Scripts/activate',
         'pip install numpy vispy pytest matplotlib pyqt6',
         'printf ".venv/\\nbin/\\nic/\\nout/\\ngmon.out\\n" > .gitignore',
       ),
-      patternNote: 'Pure setup, copy it. **ic** will hold starting particles, **out** the runs, **bin** the compiled programs: all can be made again, so none go into Git. VisPy needs a window toolkit: **pyqt6** is one. **matplotlib** is for the figures.',
-      check: '{{ls py}} lists **initial.py  rotation.py  view.py**, and {{python -c "import vispy; print(vispy.__version__)"}} prints a version number (0.14 or newer is fine).',
+      patternNote: 'Pure setup, copy it.',
+      check: '{{ls py}} lists **initial.py  view.py**, and {{python -c "import vispy; print(vispy.__version__)"}} prints a version number (0.14 or newer is fine).',
     },
     {
-      task: 'Write {{make_disc(n, R, thickness, rng)}}: n points spread evenly over a flat disc of radius R, each with a small random height. Return an (n, 3) array.',
+      task: 'Write {{make_disc(n, R, thickness, rng)}}: n points spread evenly over a flat disc of radius R, each with a small random height.',
+      goal: 'A galaxy\'s disc, made of dots: 3,000 points spread **evenly over the area** of a circle of radius 10, with a small thickness of 0.3 so it is a pancake, not a sheet. Evenly means a quarter of the area, inside R/2, holds a quarter of the points: **0.25**.',
+      how: [
+        'Each point gets a radius r and an angle φ, then x = r cos φ and y = r sin φ.',
+        '**The catch:** a radius drawn uniformly from 0 to R crowds the middle, because the inner rings are small. The lesson\'s fix is the square root: r = R × √u, with u uniform from 0 to 1.',
+        'The angle is uniform from 0 to 2π. The height z is {{rng.normal(0, thickness, n)}}: a spread of 0.3 up and down.',
+        '{{np.column_stack}} puts x, y and z side by side as columns, giving the (n, 3) shape VisPy wants.',
+      ],
       where: '**py/view.py**, under {{import numpy as np}}.',
       pattern: L(
         'def make_box(n, w, h, rng):',
@@ -43,8 +61,13 @@ export const TASKS: BuildTask[][] = [
         '    z = rng.normal(0, 0.1, n)            # a little up-and-down jitter',
         '    return np.column_stack([x, y, z])    # shape (n, 3)',
       ),
-      patternNote: 'A box instead of a disc. Yours picks a radius and an angle, then turns them into x and y. Use the radius rule from the lesson (with the square root), and {{rng.normal(0, thickness, n)}} for the heights.',
-      check: 'With {{rng = np.random.default_rng(1)}} and {{d = make_disc(3000, 10.0, 0.3, rng)}}: {{d.shape}} is **(3000, 3)**, and the share of points with {{np.hypot(d[:, 0], d[:, 1]) < 5}} is about **0.25** (between 0.23 and 0.27: a quarter of the area, a quarter of the points). {{d[:, 2].std()}} is about **0.3**.',
+      patternNote: 'A box instead of a disc: the shape of the function is the same, only the way x and y are drawn changes.',
+      names: [
+        ['make_box(n, w, h, rng)', 'your {{make_disc(n, R, thickness, rng)}}'],
+        ['x, y', '{{r * np.cos(phi)}} and {{r * np.sin(phi)}}, from your radius and angle'],
+        ['z', '{{rng.normal(0, thickness, n)}}'],
+      ],
+      check: 'With {{rng = np.random.default_rng(1)}} and {{d = make_disc(3000, 10.0, 0.3, rng)}}: {{d.shape}} is **(3000, 3)**, and the share of points with {{np.hypot(d[:, 0], d[:, 1]) < 5}} is about **0.25** (between 0.23 and 0.27). {{d[:, 2].std()}} is about **0.3**.',
       hints: [
         'Radius: R × √u with u uniform from 0 to 1. Angle: uniform from 0 to 2π. Then x = r cos φ, y = r sin φ.',
         '{{r = R * np.sqrt(rng.uniform(0, 1, n))}}, {{phi = rng.uniform(0, 2 * np.pi, n)}}, {{z = rng.normal(0, thickness, n)}}, then {{return np.column_stack([r * np.cos(phi), r * np.sin(phi), z])}}',
@@ -55,8 +78,40 @@ export const TASKS: BuildTask[][] = [
       ],
     },
     {
-      task: 'Draw two discs of 3,000 points each in a VisPy window you can orbit: one centred at (−20, −3, 0), the other at (20, 3, 0) and tilted by 30°.',
-      where: '**py/view.py**: the constants near the top; the drawing at the bottom inside {{if __name__ == "__main__":}}, so other files can import {{make_disc}} without opening a window.',
+      task: 'Make the two galaxies\' points: 3,000 each, A centred at (−20, −3, 0), B at (20, 3, 0) and tilted by 30°.',
+      goal: 'The positions of both galaxies, ready to draw: A on the left, B on the right, **40** apart in x. B is tilted by 30° so that, when they meet later, they do not slide through each other in one flat plane.',
+      how: [
+        'Make each disc flat and centred on 0 with {{make_disc}}, and keep those points in {{local_a}} and {{local_b}}. The next tasks spin these and rebuild the world points from them.',
+        'The tilt is a rotation matrix about the x axis, as in Project 4. It leaves x alone and turns y and z together.',
+        '**The catch:** turn first, then move. Turning after adding the centre would swing B round the origin as well.',
+        'A is not tilted: its world points are just {{local_a + centre_a}}. Put the constants ({{N = 3000}}, {{R = 10.0}}, {{THICK = 0.3}}, {{TILT = np.radians(30)}}) at the top of the file.',
+      ],
+      where: '**py/view.py**: the constants near the top; the points at the bottom, inside {{if __name__ == "__main__":}}, so other files can import {{make_disc}} without a window opening.',
+      pattern: L(
+        't = np.radians(45)                        # the tilt angle',
+        'Rx = np.array([[1, 0, 0], [0, np.cos(t), -np.sin(t)], [0, np.sin(t), np.cos(t)]])',
+        'world = local @ Rx.T + centre             # turn first, then move',
+      ),
+      patternNote: 'A 45° tilt here. Three things change for galaxy B: the angle, the points and the centre.',
+      names: [
+        ['t', 'your {{TILT}}, 30° in radians'],
+        ['local', 'your {{local_b}}'],
+        ['centre', 'your {{centre_b = np.array([20.0, 3.0, 0.0])}}'],
+        ['world', 'your {{world_b}}'],
+      ],
+      check: '{{world_a.mean(0)}} is close to **(−20, −3, 0)** and {{world_b.mean(0)}} close to **(20, 3, 0)** (within about 0.2: the points are random). {{world_b[:, 2].std()}} is about **2.5**, against **0.3** for A: the tilt lifts half of B out of the flat plane.',
+      hints: ["{{TILT_X = np.array([[1, 0, 0], [0, np.cos(TILT), -np.sin(TILT)], [0, np.sin(TILT), np.cos(TILT)]])}}, then {{world_b = local_b @ TILT_X.T + centre_b}} and {{world_a = local_a + centre_a}}."],
+      mistakes: [['**B\'s mean is near (20, 2.6, 1.5), not (20, 3, 0)**', 'You turned after adding the centre, so the centre was turned too. Turn {{local_b}} first, then add {{centre_b}}.']],
+    },
+    {
+      task: 'Draw both discs in a VisPy window you can orbit: A blue, B orange.',
+      goal: 'Both galaxies on screen before any physics, in a window you can turn with the mouse: A blue on the left, B orange and tilted on the right.',
+      how: [
+        'VisPy draws one array of points in one call. So stack both discs with {{np.vstack}} into one (6000, 3) array.',
+        '{{colours}} is a (6000, 4) array, one row per point: red, green, blue and opacity, each from 0 to 1. Blue is (0.35, 0.65, 1.0, 1.0) for rows 0 to 2999, orange (1.0, 0.55, 0.25, 1.0) for rows 3000 to 5999.',
+        'The window lines go after the points, still inside {{if __name__ == "__main__":}}. {{app.run()}} is always the last line: it keeps the window open.',
+      ],
+      where: '**py/view.py**, at the bottom, under the points from the last task.',
       pattern: L(
         'from vispy import app, scene',
         '',
@@ -67,19 +122,27 @@ export const TASKS: BuildTask[][] = [
         'dots.set_data(points, face_color=colours, size=3, edge_width=0)',
         'app.run()',
       ),
-      patternNote: 'Pure setup for VisPy. {{points}} is one (6000, 3) array, both discs stacked with {{np.vstack}}; {{colours}} is a (6000, 4) array of red, green, blue, opacity: blue rows for the first disc, orange for the second, as in the step 9 lesson. Keep each disc\'s own flat points (centred on 0) in {{local_a}} and {{local_b}}: the next tasks move and spin those.',
-      check: 'Run {{python py/view.py}}. A black window with a blue disc on the left and an orange one on the right. Drag to orbit: the orange one is tilted.',
-      hints: [
-        'Put {{N = 3000}}, {{R = 10.0}}, {{THICK = 0.3}}, {{TILT = np.radians(30)}} at the top. Tilting about the x axis is a rotation matrix, the same as in Project 4.',
-        "{{TILT_X = np.array([[1, 0, 0], [0, np.cos(TILT), -np.sin(TILT)], [0, np.sin(TILT), np.cos(TILT)]])}}, then {{world_b = local_b @ TILT_X.T + centre_b}} and {{world_a = local_a + centre_a}}.",
+      patternNote: 'Pure setup for VisPy: these lines are the same in every viewer. Only {{points}} and {{colours}} are yours.',
+      names: [
+        ['points', 'both discs stacked: {{np.vstack([world_a, world_b])}}'],
+        ['colours', 'your (6000, 4) colour array'],
       ],
+      check: 'Run {{python py/view.py}}. A black window with a blue disc on the left and an orange one on the right. Drag to orbit: the orange one is tilted.',
+      hints: ['{{colours = np.zeros((6000, 4))}}, then {{colours[:3000] = (0.35, 0.65, 1.0, 1.0)}} and {{colours[3000:] = (1.0, 0.55, 0.25, 1.0)}}'],
       mistakes: [
         ['**An error about no backend, or no window opens**', 'VisPy has no window toolkit. {{pip install pyqt6}} inside the activated **.venv**.'],
         ['**Only one disc shows**', 'Both centres are at 0, or you called {{set_data}} twice: the second call replaces the first. Stack them into one array and call it once.'],
       ],
     },
     {
-      task: 'Make time run: about 60 times a second, move each disc\'s centre by its velocity × dt and redraw. Galaxy A moves at +0.5 in x, galaxy B at −0.5. No gravity.',
+      task: 'Make time run: about 60 times a second, move each disc\'s centre by its velocity × DT and redraw. No gravity yet.',
+      goal: 'The galaxies drift towards each other: A at +0.5 in x, B at −0.5, so the 40 between them closes at 1.0 per time unit. They are level at t = **40**: **400** ticks of DT = 0.1, about 7 seconds at 60 ticks a second. With no gravity they pass straight through.',
+      how: [
+        'A **timer** calls your function {{tick}} about 60 times a second. Everything that changes over time happens inside it.',
+        'Each tick moves a centre by velocity × DT: the same "position plus velocity times dt" as every simulation so far.',
+        '**The catch:** {{tick}} changes names made outside it. Python then treats them as new local names, unless the first line of {{tick}} says {{global}}.',
+        'After moving the centres, rebuild the world points (local points, the tilt for B, plus the centre) and call {{set_data}} once with both stacked.',
+      ],
       where: '**py/view.py**: a function {{tick(event)}} above {{app.run()}}, and a timer that calls it.',
       pattern: L(
         'DT = 0.1',
@@ -90,8 +153,13 @@ export const TASKS: BuildTask[][] = [
         '',
         'timer = app.Timer(interval=1 / 60, connect=tick, start=True)',
       ),
-      patternNote: 'One ball here; you move two centres and stack both discs before {{set_data}}. {{global}} lets {{tick}} change a name made outside it. Store each velocity as an array: {{vel_a = np.array([0.5, 0.0, 0.0])}}.',
-      check: 'The discs drift towards each other and pass straight through. Their centres are level at t = **40** (the lesson\'s answer): **400** ticks of DT = 0.1, about 7 seconds at 60 ticks a second.',
+      patternNote: 'One ball here. You move two centres, and stack both discs before {{set_data}}.',
+      names: [
+        ['ball_centre', 'your {{centre_a}} and {{centre_b}}, both in the {{global}} line'],
+        ['ball_velocity', 'your {{vel_a = np.array([0.5, 0.0, 0.0])}} and {{vel_b = np.array([-0.5, 0.0, 0.0])}}'],
+        ['local_ball + ball_centre', 'your stacked world points: {{local_a + centre_a}} and {{local_b @ TILT_X.T + centre_b}}'],
+      ],
+      check: 'The discs drift towards each other and pass straight through. Their centres are level at t = **40**: **400** ticks of DT = 0.1, about 7 seconds at 60 ticks a second.',
       hints: ['Count the ticks in a global {{t}} and {{print(t)}} when the centres\' x values first cross, to check the 40.'],
       mistakes: [
         ['**Nothing moves**', 'The timer was made after {{app.run()}}, or without {{start=True}}. {{app.run()}} must be the last line.'],
@@ -99,8 +167,15 @@ export const TASKS: BuildTask[][] = [
       ],
     },
     {
-      task: 'Spin each disc as a rigid body: every tick, turn its flat local points by ω × dt about their own centre, with ω = 2π ÷ 60 (one lap every 60 time units).',
-      where: 'Inside {{tick}}, before the centres move. Turn {{local_a}} and {{local_b}}; the tilt and the centre are added afterwards, as in task 3.',
+      task: 'Spin each disc as a rigid body: every tick, turn its flat local points by ω × DT about their own centre.',
+      goal: 'Each disc turns once every 60 time units, like a wheel: ω = 2π ÷ 60 = 0.1047 per time unit, so the edge, at R = 10, moves at ω × R = **1.047** (the lesson\'s formula). Gravity sets the real speeds in step 5; for now it only has to look alive.',
+      how: [
+        'Each tick turns the points by the angle ω × DT, with {{OMEGA = 2 * np.pi / 60}}.',
+        'Turning a point (x, y) by an angle a: new x = cos a × x − sin a × y, new y = sin a × x + cos a × y.',
+        '**The catch:** the second line must use the **old** x. Copy both columns before you change either.',
+        'Spin the local points, never the world points. Turning the world points would swing the whole disc round the origin. The tilt and the centre are added afterwards, as in task 3.',
+      ],
+      where: 'Inside {{tick}}, before the centres move.',
       pattern: L(
         'a = 0.05                              # radians this tick',
         'c, s = np.cos(a), np.sin(a)',
@@ -108,8 +183,12 @@ export const TASKS: BuildTask[][] = [
         'wheel[:, 0] = c * x - s * y',
         'wheel[:, 1] = s * x + c * y',
       ),
-      patternNote: 'A wheel turned by 0.05 rad. Your angle per tick is {{OMEGA * DT}} with {{OMEGA = 2 * np.pi / 60}}. Spin the local points, never the world points: turning the world points would swing the whole disc round the origin.',
-      check: 'The discs turn slowly while they drift. The edge moves at ω × R = 0.1047 × 10 = **1.047** units per time unit (the lesson\'s formula). After **600** ticks (one lap) every local point is back where it began, to about **1e-13**, and no radius has changed.',
+      patternNote: 'A wheel turned by 0.05 rad. Do it twice: once for each disc.',
+      names: [
+        ['a', 'your angle per tick, {{OMEGA * DT}}'],
+        ['wheel', 'your {{local_a}}, then your {{local_b}}'],
+      ],
+      check: 'The discs turn slowly while they drift. After **600** ticks (one lap: 60 ÷ 0.1) every local point is back where it began, to about **1e-13**, and no radius has changed.',
       mistakes: [
         ['**The disc slowly squashes into a line or a smear**', 'You left out {{.copy()}}: {{x}} is a view of column 0, so after the first line changes column 0, the second line reads the new x. Copy both columns first.'],
         ['**The discs swing round each other in a big circle**', 'You turned the world positions (with the centre added), so they rotate about the origin. Turn the local points only.'],
@@ -117,17 +196,28 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Orbit the camera all the way round both discs and look at them edge-on, before and after they pass through each other.',
+      goal: 'A check by eye that each disc really is a disc: **0.3** thick against **20** wide. A disc that is secretly a ball would hide every later bug, because a ball has no tails to show.',
+      how: [
+        'Hold the left button and drag up or down to tip the camera until you look along the disc. Scroll to zoom.',
+        'Seen from above, both should be round, with no crowd of dots in the middle. A crowd there means the square root is missing from {{make_disc}}.',
+      ],
       check: 'From the side, each disc is a thin line about **0.3** thick against a width of **20**: a pancake, not a ball. Seen from above, both are round with no crowded centre.',
-      hints: ['Hold the left button and drag up or down to tip the camera until you look along the disc. Scroll to zoom.'],
       mistakes: [['**Edge-on, the disc looks like a fat ellipse**', 'THICK is too big (a few percent of R, so 0.3 for R = 10), or you used {{rng.uniform}} for the heights with a large range.']],
     },
     GIT('Step 1: two spinning discs drifting through each other'),
   ],
-  // Step 2: write direct summation and verify against Stage 3
+  // Step 2 (page 2): write direct summation and verify against Stage 3
   [
     {
-      task: 'Make the C++ skeleton: a header **src/nbody.h** with the {{Particle}} type and the first function\'s declaration, an empty **src/direct.cpp**, and a **Makefile**.',
-      where: '**src/nbody.h** and **Makefile** (new, in the project folder). Then {{touch src/direct.cpp}}.',
+      task: 'Write the header **src/nbody.h** with the {{Particle}} type and the first function\'s declaration, and make an empty **src/direct.cpp**.',
+      goal: 'One place that describes a particle, so every C++ file you write agrees on it, and that lists the functions the other files may call.',
+      how: [
+        'A {{struct}} is like a small Python class with only data: {{p[i].x}} is particle i\'s x.',
+        'The pulls on all particles live in one long array {{acc}} of 3N numbers, as in the lesson: particle i\'s pull is at 3i, 3i + 1 and 3i + 2.',
+        'A declaration is the function\'s first line with a {{;}} instead of a body. The body goes in **direct.cpp** in task 4.',
+        'G = 1 everywhere in this project, so it never appears in the code.',
+      ],
+      where: '**src/nbody.h** (new). Then {{touch src/direct.cpp}}.',
       pattern: L(
         '// nbody.h: what every C++ file in this project shares. Units: G = 1.',
         '#pragma once',
@@ -142,8 +232,21 @@ export const TASKS: BuildTask[][] = [
         '',
         '// src/direct.cpp',
         'void accel_direct(const std::vector<Particle>& p, double eps, std::vector<double>& acc);',
-        '',
-        '# ---- Makefile (the indented lines start with a TAB, not spaces) ----',
+      ),
+      patternNote: 'Pure setup, copy it. Each later function adds one declaration under its file\'s comment.',
+      check: 'Nothing to compile yet: the Makefile comes next. {{ls src}} lists **direct.cpp  nbody.h**.',
+    },
+    {
+      task: 'Write the **Makefile**, so that {{make test}} compiles the tests with your code and runs them.',
+      goal: 'One command, {{make test}}, that builds and runs every check. You will type it dozens of times in this project.',
+      how: [
+        'A target line says what to make and what it needs: {{test: tests/test_nbody.cpp $(SRC) src/nbody.h}}.',
+        'The lines under it are the commands. Each must start with a real TAB, not spaces.',
+        '{{-Isrc}} tells the compiler to look in **src** for {{nbody.h}}; {{-O2}} makes it fast; {{-Wall}} shows every warning.',
+        '{{SRC}} lists the C++ files every program needs. Later files are added to it.',
+      ],
+      where: '**Makefile** (new, in the project folder).',
+      pattern: L(
         'CXX = g++',
         'CXXFLAGS = -O2 -Wall -std=c++17 -Isrc',
         'SRC = src/direct.cpp',
@@ -153,12 +256,18 @@ export const TASKS: BuildTask[][] = [
         '\t$(CXX) $(CXXFLAGS) tests/test_nbody.cpp $(SRC) -o bin/test_nbody',
         '\t./bin/test_nbody',
       ),
-      patternNote: 'Pure setup, copy it. A {{struct}} is like a small Python class with only data: {{p[i].x}} is particle i\'s x. {{acc}} is one long array of 3N numbers, as in the lesson: particle i\'s pull is at 3i, 3i + 1, 3i + 2. Use the g++ and make you installed for Project 14.',
+      patternNote: 'Pure setup, copy it (the three command lines start with a TAB). Use the g++ and make you installed for Project 14.',
       check: 'Nothing to run until the test file exists (next task).',
       mistakes: [['**Makefile:6: *** missing separator.  Stop.**', 'The command lines start with spaces. Make needs a real TAB at the start of each of the three lines under {{test:}}.']],
     },
     {
-      task: 'Write the test file with a tiny {{check}} helper and the first test: two masses of 0.5, a distance 1 apart, pull each other with 0.5 towards the middle. Run it before the function exists.',
+      task: 'Write the test file with a tiny {{check}} helper and the first test: two masses of 0.5, one unit apart, pull each other with 0.5 towards the middle.',
+      goal: 'A test before the code. Two masses of 0.5, one unit apart: each pulls the other with m ÷ d² = 0.5 ÷ 1 = **0.5**, towards the middle. So body 0, at x = +0.5, must get a pull of −0.5 in x, and body 1 a pull of +0.5.',
+      how: [
+        '{{check}} counts the passes and prints the name of any test that fails. Every later test is one more function, called from {{main}}.',
+        'Softening is 0 here, so the answer is exact: the lesson explains why the exact test needs it off.',
+        'Run it before {{accel_direct}} exists. It fails at the link stage, which proves the test really calls your function.',
+      ],
       where: '**tests/test_nbody.cpp** (new). Run {{make test}} from the project folder.',
       pattern: L(
         '// tests/test_nbody.cpp: run with  make test',
@@ -194,12 +303,19 @@ export const TASKS: BuildTask[][] = [
         '    return failed > 0 ? 1 : 0;',
         '}',
       ),
-      patternNote: 'Setup plus the first test: copy it. Every later test is one more function, called from {{main}}. Softening is 0 here: the lesson explains why the exact test needs it off.',
+      patternNote: 'Setup plus the first test: copy it.',
       check: 'It does not link: **undefined reference to** {{accel_direct(...)}}, then **ld returned 1 exit status**. That is the right start: the test calls a function that does not exist yet.',
       mistakes: [['**fatal error: nbody.h: No such file or directory**', 'The {{-Isrc}} in CXXFLAGS tells the compiler to look in **src**. Check it is there, and that you ran {{make test}} from the project folder.']],
     },
     {
-      task: 'Write {{accel_direct(p, eps, acc)}}: for every particle i, add up the softened pull of every other particle j, and store it in acc[3i], acc[3i + 1], acc[3i + 2].',
+      task: 'Write {{accel_direct(p, eps, acc)}}: for every particle i, add up the softened pull of every other particle j.',
+      goal: 'Every particle feels every other one, and the pulls add up: that is direct summation. For the test pair it gives 0.5 each, towards the middle, and {{make test}} passes.',
+      how: [
+        'Two loops: i over every particle, j over every other one. Skip {{j == i}}: a particle does not pull itself.',
+        'The softened distance from the lesson: d² + ε², with d² = dx² + dy² + dz² and dx = x_j − x_i (from i towards the one pulling).',
+        'Pull of j on i: m_j × (r_j − r_i) ÷ (d² + ε²)^1.5. Keep three totals, ax, ay and az.',
+        'After the j loop, store them at acc[3i], acc[3i + 1] and acc[3i + 2]. {{acc.assign(3 * n, 0.0)}} first makes the array the right size.',
+      ],
       where: '**src/direct.cpp**: {{#include "nbody.h"}} and {{#include <cmath>}} at the top, then the function.',
       pattern: L(
         '// every speaker heard at every microphone, louder when closer',
@@ -216,7 +332,13 @@ export const TASKS: BuildTask[][] = [
         '    }',
         '}',
       ),
-      patternNote: 'The same double loop. Yours keeps three totals (x, y, z), uses the softened distance from the lesson, d² + ε², and multiplies by m_j × (r_j − r_i) ÷ (d² + ε²)^1.5. {{acc.assign(3 * n, 0.0)}} makes the array the right size.',
+      patternNote: 'The same double loop. Yours has three totals and a softened distance in 3D.',
+      names: [
+        ['Speaker, s', 'your {{Particle}} and {{p}}'],
+        ['power', 'the mass of the one pulling, {{p[j].m}}'],
+        ['total', 'your three totals {{ax}}, {{ay}}, {{az}}'],
+        ['heard', 'your {{acc}}, 3 numbers per particle'],
+      ],
       check: '{{make test}} prints **1 passed, 0 failed**.',
       hints: [
         'Work out {{d2 = dx * dx + dy * dy + dz * dz + eps * eps}} once, then {{inv = 1.0 / (d2 * std::sqrt(d2))}}: that is 1 ÷ (d² + ε²)^1.5 without the slow {{std::pow}}.',
@@ -229,21 +351,35 @@ export const TASKS: BuildTask[][] = [
       ],
     },
     {
-      task: 'Write {{total_energy(p, eps)}} and a test that the two-body pair has E = −0.125.',
-      where: '**src/direct.cpp** under {{accel_direct}}; declare it in **src/nbody.h**; the test in **tests/test_nbody.cpp**, called from {{main}}.',
+      task: 'Write {{total_energy(p, eps)}}, checked by a test that the pair has E = −0.125.',
+      goal: 'One number that must stay constant while the particles move: the total energy. For the test pair, kinetic is 2 × ½ × 0.5 × 0.5² = 0.125 and potential is −0.5 × 0.5 ÷ 1 = −0.25, so E = 0.125 − 0.25 = **−0.125**.',
+      how: [
+        'Kinetic energy: one loop over particles, adding ½ m v².',
+        'Potential energy: one loop over **pairs**, each pair once, adding −m_i m_j ÷ √(d² + ε²). Start j at i + 1, like counting handshakes.',
+        'Declare it in **nbody.h** under {{accel_direct}}, so the test file can call it, and call the new test from {{main}}.',
+      ],
+      where: '**src/direct.cpp** under {{accel_direct}}; the declaration in **src/nbody.h**; the test in **tests/test_nbody.cpp**.',
       pattern: L(
         'int handshakes = 0;',
         'for (size_t i = 0; i < n; i++)',
         '    for (size_t j = i + 1; j < n; j++)   // each pair once',
         '        handshakes += 1;',
       ),
-      patternNote: 'Kinetic energy is one loop over particles (½ m v²). Potential energy is one loop over **pairs**, each once, like the handshakes: −m_i m_j ÷ √(d² + ε²). The lesson worked this pair out: 0.125 − 0.25.',
+      patternNote: 'The pair loop. Your line inside it subtracts the pair\'s potential energy.',
+      names: [['handshakes += 1', 'your {{W -= p[i].m * p[j].m / std::sqrt(...)}}']],
       check: 'Test: {{check(std::fabs(total_energy(two_body(), 0.0) + 0.125) < 1e-12, "two-body energy is -0.125");}}. {{make test}} prints **2 passed, 0 failed**.',
       hints: ['{{W -= p[i].m * p[j].m / std::sqrt(dx * dx + dy * dy + dz * dz + eps * eps);}} inside the pair loop, then {{return K + W;}}'],
       mistakes: [['**It gives −0.375**', 'The pair loop counted every pair twice (j from 0, not i + 1): −0.5 + 0.125. Start j at {{i + 1}}.']],
     },
     {
-      task: 'Write {{leapfrog_step(p, acc, dt, eps)}}: half kick, drift, new pull, half kick. Test that one lap of 10,000 steps brings body 0 back to (0.5, 0) within 1e-6.',
+      task: 'Write {{leapfrog_step(p, acc, dt, eps)}}: half kick, drift, new pull, half kick.',
+      goal: 'Move the particles forward in time with leapfrog, the method that does not lose energy over many orbits. The test pair circles once in 2π time units. After one lap of 10,000 steps body 0 must be back at (0.5, 0) within 1e-6: it misses by **4.13e-7**.',
+      how: [
+        'Leapfrog is four moves: a half kick (v += ½ dt a), a drift (x += dt v), a new pull, and another half kick.',
+        'The {{&}} in the pattern means the function changes the caller\'s own variables, not copies.',
+        '{{acc}} keeps the last pull, so the next step starts with it. Before the first step, call {{accel_direct}} once yourself.',
+        'In the test, dt = 2π ÷ 10,000, so 10,000 steps is exactly one lap.',
+      ],
       where: '**src/direct.cpp**; declaration in **nbody.h**; the test {{test_one_lap_is_a_circle}} in the test file.',
       pattern: L(
         '// one ball on a spring, a = -x',
@@ -254,7 +390,12 @@ export const TASKS: BuildTask[][] = [
         '    v += 0.5 * dt * a;',
         '}',
       ),
-      patternNote: 'The {{&}} means the function changes the caller\'s own x, v and a. Yours does each line for every particle, and the middle line is {{accel_direct(p, eps, acc);}}. {{acc}} keeps the last pull, so the next step starts with it. Before the first step, call {{accel_direct}} once yourself.',
+      patternNote: 'One ball here. Yours does each line for every particle, in three loops over i.',
+      names: [
+        ['x, v', 'every particle\'s position and velocity: {{p[i].x}}, {{p[i].vx}} and so on'],
+        ['a', 'its three entries in {{acc}}: {{acc[3 * i]}}, {{acc[3 * i + 1]}}, {{acc[3 * i + 2]}}'],
+        ['a = -x', '{{accel_direct(p, eps, acc);}}'],
+      ],
       check: 'In the test: {{int steps = 10000; double dt = 2 * PI / steps;}}, run the steps, then {{check(std::hypot(p[0].x - 0.5, p[0].y) < 1e-6, ...)}}. It misses by **4.13e-7**. {{make test}}: **3 passed, 0 failed**.',
       hints: ['Three loops over i: half kick plus drift; then {{accel_direct(p, eps, acc);}}; then the second half kick. The kick is {{p[i].vx += 0.5 * dt * acc[3 * i];}}.'],
       mistakes: [
@@ -264,7 +405,13 @@ export const TASKS: BuildTask[][] = [
       ],
     },
     {
-      task: 'Run the same orbit in your Project 8 Python solver (the guide\'s "Stage 3"): the same two bodies, dt = 2π ÷ 1000, 1,000 steps. Paste its final position of body 0 into a test that requires agreement to 1e-6.',
+      task: 'Run the same orbit in your Project 8 Python solver (the guide\'s "Stage 3"), and paste its answer into a C++ test.',
+      goal: 'Two codes you wrote separately must agree. Same two bodies, same method, dt = 2π ÷ 1000, 1,000 steps: the C++ position of body 0 must match the Python one within 1e-6.',
+      how: [
+        'Like for like: leapfrog in both, the same masses (0.5 each), distance 1 and speeds 0.5, G = 1.',
+        'Print 12 decimals in Python, so there is something to compare to 1e-6.',
+        'Paste the two numbers into a new test {{test_matches_python}} and call it from {{main}}.',
+      ],
       where: 'Your Project 8 solver, then a new {{test_matches_python}} in **tests/test_nbody.cpp**.',
       pattern: L(
         '# Python: print enough digits to compare',
@@ -274,7 +421,8 @@ export const TASKS: BuildTask[][] = [
         'double x_py = 0.499999998291, y_py = -0.000041341080;   // printed by the Project 8 solver',
         'check(std::fabs(p[0].x - x_py) < 1e-6 && std::fabs(p[0].y - y_py) < 1e-6, "same lap as the Python solver within 1e-6");',
       ),
-      patternNote: 'The numbers shown are what a leapfrog solver prints for this orbit. Paste **your** solver\'s numbers: the point is that two codes you wrote separately agree.',
+      patternNote: 'The numbers shown are what a leapfrog solver prints for this orbit.',
+      names: [['x_py, y_py', 'the two numbers **your** Python solver printed']],
       check: 'Python prints **0.499999998291 -0.000041341080**. C++ agrees to about 1e-15, far inside 1e-6. {{make test}}: **4 passed, 0 failed**.',
       mistakes: [
         ['**Python\'s numbers differ from these in the 4th decimal or so**', 'Your Project 8 solver uses another method (RK4 or scipy) or another dt. Leapfrog with dt = 2π ÷ 1000 is the like-for-like test; with another method, compare both against the exact circle instead and say so in your README.'],
@@ -283,17 +431,29 @@ export const TASKS: BuildTask[][] = [
     },
     GIT('Step 2: direct summation and leapfrog, verified (4 tests)'),
   ],
-  // Step 3: measure energy conservation
+  // Step 3 (page 3): measure energy conservation
   [
     {
-      task: 'Write {{plummer(n, a=1.0, seed=1)}}: n particles of mass 1/n in a Plummer sphere, radii from the lesson\'s formula, speeds from the Aarseth, Hénon and Wielen (1974) recipe. Return an (n, 7) array: x, y, z, vx, vy, vz, m.',
+      task: 'Write {{plummer(n, a=1.0, seed=1)}}: n particles of mass 1/n in a Plummer sphere. Return an (n, 7) array: x, y, z, vx, vy, vz, m.',
+      goal: 'A star cluster to test energy on: a **Plummer sphere** of total mass 1, half of it inside r = 1.305. You will run 1,000 of these particles for 100 time units and watch the energy.',
+      how: [
+        'Radius: run the mass curve backwards, r = a ÷ √(u^(−2/3) − 1) with u uniform (inverse-transform sampling, from the lesson).',
+        '**The catch:** u close to 1 gives an enormous r. Draw u from 0 to 0.999, not 1.',
+        'Directions: cos θ uniform from −1 to 1 and φ from 0 to 2π. Uniform θ would bunch the points at the poles.',
+        'Speeds come from a published recipe (Aarseth, Hénon and Wielen, 1974): a short rejection loop, in the last hint. Cite it in your README.',
+        'Last, take away the mass-weighted mean position and velocity, so the cluster sits at the origin and does not drift.',
+      ],
       where: '**py/initial.py**, under {{import numpy as np}}.',
       pattern: L(
         '# inverse-transform sampling, a generic example: waiting times',
         'u = rng.uniform(0, 1, n)',
         'wait = -tau * np.log(1 - u)          # run the cumulative curve backwards',
       ),
-      patternNote: 'Your radius is the lesson\'s r = a ÷ √(u^(−2/3) − 1). Draw u up to 0.999, not 1, or a few stars land absurdly far away. The speed recipe is a short rejection loop: copy it from the hint and cite the 1974 paper in your README.',
+      patternNote: 'The same idea with another curve: yours runs the Plummer mass curve backwards.',
+      names: [
+        ['u = rng.uniform(0, 1, n)', '{{u = rng.uniform(0, 0.999, n)}}'],
+        ['wait = -tau * np.log(1 - u)', 'your radii: {{r = a / np.sqrt(u ** (-2 / 3) - 1)}}'],
+      ],
       check: 'For {{plummer(1000)}}: the shape is **(1000, 7)**, the masses add up to **1.0**, and about **half** the particles lie within r = 1.305 (0.508 with the hint\'s code and seed 1).',
       hints: [
         'Random directions: cos θ uniform in −1 to 1, φ uniform in 0 to 2π, then (sin θ cos φ, sin θ sin φ, cos θ). Speeds: keep drawing (x1, x2) until 0.1 × x2 < x1² (1 − x1²)^3.5; the speed is x1 × √2 × (1 + r²/a²)^(−1/4) ÷ √a.',
@@ -327,7 +487,13 @@ export const TASKS: BuildTask[][] = [
       mistakes: [['**A few particles at r of several hundred**', 'u reached almost 1. Draw u from 0 to 0.999.']],
     },
     {
-      task: 'Save a 1,000 and a 10,000 particle sphere as raw binary files C++ can read, and add {{read_particles(file)}} to **direct.cpp**.',
+      task: 'Save a 1,000 and a 10,000 particle sphere as raw binary files, and add {{read_particles(file)}} to **direct.cpp** so C++ can read them.',
+      goal: 'Python makes the particles and C++ moves them, so they need a file both understand: 7 numbers per particle, nothing else. 1,000 × 7 × 8 bytes = **56000** bytes. The 10,000 file is for step 4, which tests the tree on it.',
+      how: [
+        '{{tofile}} writes the raw numbers in order: x, y, z, vx, vy, vz, m for each particle.',
+        'Those are the fields of {{Particle}}, in the same order, so C++ reads each particle straight into one with {{fread}}.',
+        'A float64 number is 8 bytes. NumPy uses float64 by default: do not change the dtype.',
+      ],
       where: 'A block {{if __name__ == "__main__":}} at the bottom of **py/initial.py**; {{read_particles}} in **src/direct.cpp**, declared in **nbody.h**.',
       pattern: L(
         '# Python: 7 doubles per particle, nothing else in the file',
@@ -344,13 +510,20 @@ export const TASKS: BuildTask[][] = [
         '    return p;',
         '}',
       ),
-      patternNote: 'Pure setup, copy it. The file is just the numbers, in the same order as the fields of {{Particle}}, so C++ can read each particle straight into one. Make the 10,000 file the same way: step 4 needs it.',
+      patternNote: 'Pure setup, copy it. Make the 10,000 file the same way, as **ic/plummer_10000.bin**.',
       check: '{{python py/initial.py}}, then {{ls -l ic}}: **plummer_1000.bin** is **56000** bytes (1,000 × 7 × 8) and **plummer_10000.bin** is **560000**. The 10,000 one takes a few seconds (the speed loop).',
       mistakes: [['**The file is 28000 bytes**', 'NumPy saved float32. {{plummer}} must return float64, NumPy\'s default: do not add {{dtype=np.float32}} here.']],
     },
     {
-      task: 'Write the run program: read a file, record the energy, take leapfrog steps, and write step, t, E and drift to a CSV every step. Add a {{run}} target to the Makefile.',
-      where: '**src/run.cpp** (new) with its own {{main}}. In the **Makefile**, a {{run}} target like {{test}}, building **bin/nbody** from {{src/run.cpp $(SRC)}} and running {{./bin/nbody $(ARGS)}}.',
+      task: 'Write the run program **src/run.cpp**: read a file, take leapfrog steps, and write step, t, E and drift to a CSV every step.',
+      goal: 'A program that runs any particle file and records the energy at every step, so you can plot it. The drift is (E − E₀) ÷ |E₀|: 0 means the energy is exactly kept.',
+      how: [
+        'Arguments, in this order: ic file, method, dt, t_end, ε, CSV file. {{argv[1]}} is the first; {{std::atof}} turns text into a number.',
+        'Steps = t_end ÷ dt, rounded with {{std::lround}}: 100 ÷ 0.01 = 10,000.',
+        'Before the loop: one {{accel_direct}}, and E₀. In the loop: {{leapfrog_step}}, then E, the drift and one CSV line.',
+        'Print N, E₀ and the number of steps at the start, and the largest |drift| at the end: that is the number you report.',
+      ],
+      where: '**src/run.cpp** (new), with its own {{main}}.',
       pattern: L(
         '#include <cstdio>',
         '#include <cstdlib>',
@@ -365,21 +538,52 @@ export const TASKS: BuildTask[][] = [
         '    return 0;',
         '}',
       ),
-      patternNote: 'Your arguments, in this order: ic file, method, dt, t_end, eps, csv file. Put {{ARGS = ic/plummer_1000.bin leapfrog 0.01 100 0.05 out/energy_leapfrog.csv}} near the top of the Makefile; {{make run ARGS="..."}} overrides it. The drift is (E − E₀) ÷ |E₀|.',
-      check: '{{make run}} prints **N = 1000, E0 = −0.14361188, 10000 steps** (with the hint\'s Plummer code and seed 1; any value from −0.137 to −0.148 is a healthy sphere: the formula −3π ÷ 64 gives −0.1473). It takes one to a few minutes, then prints the largest |drift|: about **4e-6**.',
+      patternNote: 'A small program with the same parts: arguments in, a CSV out.',
+      names: [
+        ['file, factor', 'your six arguments: {{file}}, {{method}}, {{dt}}, {{t_end}}, {{eps}}, {{csv}}'],
+        ['"step,t,value"', 'your header, {{"step,t,E,drift\\n"}}, and one line per step'],
+      ],
+      check: 'Nothing to run until the Makefile target exists (next task). {{g++ -O2 -std=c++17 -Isrc -c src/run.cpp -o bin/run.o}} compiles it on its own with no errors.',
       hints: [
         'Steps: {{int steps = (int)std::lround(t_end / dt);}}. Before the loop: {{accel_direct(p, eps, acc);}} and {{double E0 = total_energy(p, eps);}}.',
         'In the loop: {{leapfrog_step(p, acc, dt, eps);}}, then {{double E = total_energy(p, eps);}}, {{double drift = (E - E0) / std::fabs(E0);}} and one {{std::fprintf}} line.',
       ],
+      mistakes: [['**The drift is exactly 0 every step**', 'E0 and E come from the same particles: you computed E before the step, or never moved them.']],
+    },
+    {
+      task: 'Add a {{run}} target to the Makefile and run 1,000 particles for 100 time units with leapfrog.',
+      goal: 'The first real run: 1,000 particles, dt = 0.01, **10000 steps**, ε = 0.05. Leapfrog\'s energy should wobble but not grow: a largest |drift| of about **4e-6**.',
+      how: [
+        '{{run}} is built like {{test}}: compile **src/run.cpp** with {{$(SRC)}} into **bin/nbody**, then run {{./bin/nbody $(ARGS)}}.',
+        '{{ARGS = ...}} near the top of the Makefile gives the default arguments; {{make run ARGS="..."}} replaces them for one run.',
+        'A Plummer sphere of mass 1 and a = 1 should have E₀ near −3π ÷ 64 = −0.1473. Random particles land a little off.',
+      ],
+      where: 'The **Makefile**: the {{ARGS}} line near the top, the {{run}} target under {{test}}.',
+      pattern: L(
+        'ARGS = ic/plummer_1000.bin leapfrog 0.01 100 0.05 out/energy_leapfrog.csv',
+        '',
+        'run: src/run.cpp $(SRC) src/nbody.h',
+        '\tmkdir -p bin out',
+        '\t$(CXX) $(CXXFLAGS) src/run.cpp $(SRC) -o bin/nbody',
+        '\t./bin/nbody $(ARGS)',
+      ),
+      patternNote: 'Pure setup, copy it (TABs again).',
+      check: '{{make run}} prints **N = 1000, E0 = −0.14361188, 10000 steps** (with the hint\'s Plummer code and seed 1; any value from −0.137 to −0.148 is a healthy sphere: the formula −3π ÷ 64 gives −0.1473). It takes one to a few minutes, then prints the largest |drift|: about **4e-6**.',
       mistakes: [
         ['**cannot open ic/plummer_1000.bin**', 'Run {{make run}} from the project folder, and make the file first ({{python py/initial.py}}).'],
         ['**Segmentation fault straight away**', 'No arguments reached the program, so {{argv[1]}} does not exist. Keep the {{argc}} check and the {{ARGS}} line.'],
-        ['**The drift is exactly 0 every step**', 'E0 and E come from the same particles: you computed E before the step, or never moved them.'],
       ],
     },
     {
-      task: 'Write {{rk4_step(p, dt, eps)}} and run it at the **same cost**: dt = 0.04 (four pulls per step), 2,500 steps.',
-      where: '**src/direct.cpp**; declared in **nbody.h**; in **run.cpp**, pick the method from the second argument ({{if (method == "rk4") ...}}).',
+      task: 'Write {{rk4_step(p, dt, eps)}} and run it at the **same cost** as leapfrog: dt = 0.04, 2,500 steps.',
+      goal: 'The race the guide asks for: RK4 against leapfrog for the same work. RK4 works out the pull 4 times per step, so it gets a 4 times bigger step: dt = 0.04 and 2,500 steps make the same 10,000 pulls as leapfrog\'s run.',
+      how: [
+        'RK4 takes four looks (stages) at the rates of change and averages them with weights 1, 2, 2, 1.',
+        'For particles, each stage is a whole moved copy of {{p}}: its velocities are the position rates, and {{accel_direct}} on it gives the velocity rates.',
+        'A helper {{shifted(p, kv, ka, h)}} returns p moved by h × those rates. It keeps the four stages short.',
+        'In **run.cpp**, pick the method from the second argument: {{if (method == "rk4") ...}}, otherwise leapfrog.',
+      ],
+      where: '**src/direct.cpp**; declared in **nbody.h**; the method choice in **run.cpp**.',
       pattern: L(
         '// RK4 for one ball on a spring, a(x) = -x',
         'double k1x = v,                k1v = -x;',
@@ -389,7 +593,11 @@ export const TASKS: BuildTask[][] = [
         'x += dt / 6 * (k1x + 2*k2x + 2*k3x + k4x);',
         'v += dt / 6 * (k1v + 2*k2v + 2*k3v + k4v);',
       ),
-      patternNote: 'For particles, each stage is a whole moved copy of {{p}}: its velocities are the position rates, and {{accel_direct}} on it gives the velocity rates. A small helper {{shifted(p, kv, ka, h)}} that returns p moved by h × those rates keeps it short.',
+      patternNote: 'One ball. For particles each k is a whole set of rates, so the hint builds stage copies instead.',
+      names: [
+        ['k1x … k4x', 'the velocities of {{p}}, {{q2}}, {{q3}} and {{q4}}'],
+        ['k1v … k4v', 'the pulls {{a1}} … {{a4}}, from {{accel_direct}} on each'],
+      ],
       check: '{{make run ARGS="ic/plummer_1000.bin rk4 0.04 100 0.05 out/energy_rk4.csv"}} takes about as long as leapfrog. Its drift slides **downwards**, with small wiggles, to about **−5.4e-5** at t = 100 (largest |drift| about **7.5e-5**): more than 10 times leapfrog\'s wobble.',
       hints: [
         'Stage 2 is p moved by ½dt × (p\'s velocities, a1); stage 3 is p moved by ½dt × (stage 2\'s velocities, a2); stage 4 is p moved by dt × (stage 3\'s velocities, a3).',
@@ -429,6 +637,11 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Plot both drifts against time on one figure.',
+      goal: 'The picture for the README: drift against time for both methods, from your own runs. It should look like the lesson\'s: one line wobbling round zero, one sliding away.',
+      how: [
+        '{{np.genfromtxt(..., names=True)}} reads the header line, so you can pick columns by name.',
+        'One {{plt.plot}} per CSV file, each with a {{label}}, then one {{plt.legend()}}.',
+      ],
       where: '**py/plot_energy.py** (new). Save to **figures/energy_drift.png**.',
       pattern: L(
         'import numpy as np',
@@ -438,36 +651,49 @@ export const TASKS: BuildTask[][] = [
         "plt.xlabel('time'); plt.ylabel('value'); plt.legend()",
         "plt.savefig('figures/log.png', dpi=150)",
       ),
-      patternNote: '{{names=True}} reads the header line, so you can pick columns by name. Plot {{d[\'drift\']}} from both CSV files.',
+      patternNote: 'One file here; you read two.',
+      names: [
+        ['out/log.csv', '**out/energy_leapfrog.csv**, then **out/energy_rk4.csv**'],
+        ["d['value']", "{{d['drift']}}"],
+      ],
       check: 'The leapfrog line wobbles about zero, staying between about **−4.5e-6** and **+2.4e-6**. The RK4 line slides down and keeps going: the guide\'s picture.',
       mistakes: [['**The leapfrog line looks flat at zero**', 'RK4\'s slide is 10 times bigger and sets the scale. Plot leapfrog alone too, or use two panels.']],
     },
     {
       task: 'Check the softening: run leapfrog again with ε halved to 0.025, and compare the drift.',
+      goal: 'Show that your result does not hang on your choice of ε = 0.05. Halve it and run again: the drift may grow, but the conclusion (far under 0.1%) must not change.',
+      how: [
+        'Softening weakens close pulls, so E₀ changes a little too.',
+        'Close passes get sharper with a smaller ε, so the same dt follows them less well, and the drift grows.',
+      ],
       where: '{{make run ARGS="ic/plummer_1000.bin leapfrog 0.01 100 0.025 out/energy_eps0025.csv"}}.',
       check: 'E0 changes a little, to about **−0.14433** (softening weakens close pulls, so it changes the energy). The largest |drift| rises to about **2e-5**: four times larger, but still 50 times under 0.1%. Report both values in your README: ε = 0.05 is the value you chose, and halving it does not change the conclusion.',
       mistakes: [['**The drift jumps to 1e-3 or more**', 'Close passes are now too sharp for dt = 0.01. Halve dt as well and say so.']],
     },
     {
-      task: 'Run the guide\'s 10,000 particles, but for **10** time units, not 100: leapfrog, dt = 0.01, energy every 10 steps.',
-      where: 'Add an optional 7th argument {{every}} to **run.cpp** ({{int every = argc > 7 ? std::atoi(argv[7]) : 1;}}) and only work out the energy when {{k % every == 0}}.',
-      check: '{{make run ARGS="ic/plummer_10000.bin leapfrog 0.01 10 0.05 out/energy_10k.csv 10"}}. Each step is 100 times the work of the 1,000 run: plan on 5 to 15 minutes. E0 is about −0.14450 and the largest |drift| about **7e-7** (6.5e-7 in the reference run, 5 minutes on one core): smaller than with 1,000, because more particles make smoother pulls.',
-      patternNote: 'Why shorter: 10,000 particles for 100 time units is 10,000 steps of 100 million pulls each, one to two hours per method on one core. The 1,000 run already shows the leapfrog against RK4 difference; this run shows it holds at the guide\'s size. After step 6 you can run the full length in a fraction of the time.',
-      pattern: L('if (k % every == 0) {', '    // energy, drift and the CSV line go in here', '}'),
-      mistakes: [['**It seems to hang**', 'It is working. Print the step number every 100 steps ({{if (k % 100 == 0) std::printf(...)}}) to see it move.']],
-    },
-    {
       task: 'Write the paragraph for your README: leapfrog against RK4 at the same cost, with your numbers, and why.',
-      where: '**README.md**, a section "Energy conservation".',
-      check: 'It names N, dt, ε and the run length, quotes both largest drifts, says which way RK4 drifts, and explains in one sentence why leapfrog does not (time-reversible, so its errors cannot pile up one way: the lesson).',
+      goal: 'One paragraph a reader can check: what you ran, what each method did, and why. It is the reason galaxy codes use leapfrog.',
+      how: [
+        'Name N, dt, ε and the run length, so someone else can repeat it.',
+        'Quote both largest drifts and say which way RK4 drifts.',
+        'One sentence on why: leapfrog is time-reversible, so its errors cannot pile up one way (the lesson).',
+      ],
+      where: '**README.md**, a section "Energy conservation", with **figures/energy_drift.png**.',
+      check: 'It names N, dt, ε and the run length, quotes both largest drifts, says which way RK4 drifts, explains in one sentence why leapfrog does not, and gives the ε = 0.025 check.',
     },
     GIT('Step 3: Plummer sphere, energy drift, leapfrog against RK4'),
   ],
-  // Step 4: build the Barnes-Hut octree
+  // Step 4 (page 4): build the Barnes-Hut octree
   [
     {
-      task: 'Add the {{Node}} type to **nbody.h**: a cube\'s centre and width, its total mass and centre of mass, its 8 children, and the one particle it holds if it is a leaf.',
-      where: '**src/nbody.h**, under the direct.cpp declarations, with a comment {{// src/octree.cpp}}. Add {{src/octree.cpp}} to {{SRC}} in the Makefile and {{touch}} the file.',
+      task: 'Add the {{Node}} type to **nbody.h**: one box of the tree.',
+      goal: 'The building block of the tree: a cube with its centre and full width, the total mass inside it and its centre of mass, its 8 children, and, if it is a leaf, the one particle it holds.',
+      how: [
+        'Children are **indices** into one {{std::vector<Node>}}, not pointers: simpler, and safe when the vector grows.',
+        '−1 means "no child here", or "no particle here".',
+        'Add {{src/octree.cpp}} to {{SRC}} in the Makefile and {{touch}} it, so every program builds it from now on.',
+      ],
+      where: '**src/nbody.h**, under the direct.cpp declarations, with a comment {{// src/octree.cpp}}.',
       pattern: L(
         '// a 1D tree of line segments: each splits into 2 halves',
         'struct Seg {',
@@ -477,12 +703,26 @@ export const TASKS: BuildTask[][] = [
         '    bool leaf = true;          // false once it has been split',
         '};',
       ),
-      patternNote: 'Children are **indices** into one {{std::vector<Node>}}, not pointers: simpler, and safe when the vector grows. Yours has x, y and z for the centre, a {{size}} (full width), {{mass}}, {{comx}}, {{comy}}, {{comz}}, and 8 children.',
+      patternNote: 'A 1D tree. Yours is 3D, and also stores the mass and the centre of mass.',
+      names: [
+        ['Seg', 'your {{Node}}'],
+        ['centre, width', 'your {{cx, cy, cz}} and {{size}} (the full width), plus {{mass}}, {{comx}}, {{comy}}, {{comz}}'],
+        ['child[2]', '{{child[8]}}: a cube splits into 8'],
+        ['item', 'your {{body}}'],
+      ],
       check: '{{make test}} still prints **4 passed, 0 failed**: nothing uses Node yet.',
       hints: ['{{struct Node { double cx, cy, cz, size; double mass = 0; double comx = 0, comy = 0, comz = 0; int child[8] = {-1, -1, -1, -1, -1, -1, -1, -1}; int body = -1; bool leaf = true; };}} (one field per line in your file).'],
     },
     {
-      task: 'Write {{build_tree(p)}}: a root cube around every particle, then insert the particles one at a time, splitting any leaf that already holds one.',
+      task: 'Write {{build_tree(p)}}: a root cube around every particle, then insert the particles one at a time.',
+      goal: 'Sort the particles into boxes: one big cube round all of them, split into 8 wherever a box would hold two. 8 particles at the corners (±1, ±1, ±1) give **9** nodes, the root and 8 leaves; **plummer_1000.bin** gives **1513** nodes with the hint\'s code.',
+      how: [
+        'Empty leaf: keep the particle. Full leaf: split it, push its old particle down, then go on down with the new one.',
+        'Child number = (x > cx ? 1 : 0) + (y > cy ? 2 : 0) + (z > cz ? 4 : 0): one bit per axis, so 0 to 7.',
+        'A child\'s centre is a quarter of the parent\'s width away in each direction, and its width is half.',
+        'Root: a cube from the smallest to the largest of all x, y and z, made a touch bigger (× 1.0001) so no particle sits exactly on its edge.',
+        '**The catch:** {{push_back}} can move the whole vector. Never keep a reference like {{Node& n = t[k];}} across it; write {{t[k]}} again.',
+      ],
       where: '**src/octree.cpp**: a recursive {{insert}} (marked {{static}}, used only in this file), then {{build_tree}}; declare {{build_tree}} in **nbody.h**.',
       pattern: L(
         'void put(std::vector<Seg>& t, int k, int b, const std::vector<double>& x) {',
@@ -503,8 +743,13 @@ export const TASKS: BuildTask[][] = [
         '    put(t, t[k].child[side], b, x);',
         '}',
       ),
-      patternNote: 'The same recursion in 3D: the child number is (x > cx ? 1 : 0) + (y > cy ? 2 : 0) + (z > cz ? 4 : 0), and a child\'s centre is a quarter of the parent\'s width away in each direction. The root is a cube from the smallest to the largest of all x, y and z, made a touch bigger (× 1.0001) so no particle sits exactly on its edge.',
-      check: 'A quick check in a test or a scratch {{main}}: 8 particles at the corners (±1, ±1, ±1) give **9** nodes (the root plus 8 leaves); {{plummer_1000.bin}} gives **1513** nodes with the hint\'s code.',
+      patternNote: 'The same recursion in 1D. Yours compares three coordinates to pick one of 8 children.',
+      names: [
+        ['put, Seg', 'your {{insert}} and {{Node}}'],
+        ['x[b] > t[k].centre ? 1 : 0', 'the three comparisons that give the child number'],
+        ['side', 'your child number {{c}}, 0 to 7'],
+      ],
+      check: 'A quick check in a scratch {{main}}: 8 particles at the corners (±1, ±1, ±1) give **9** nodes (the root plus 8 leaves); {{plummer_1000.bin}} gives **1513** nodes with the hint\'s code.',
       hints: [
         'Stop runaway splitting: if two particles sit at exactly the same place, the recursion never ends. Pass a {{depth}} and stop with a message past 50.',
         'Child centre: {{double q = t[k].size / 4; n.cx = t[k].cx + ((c & 1) ? q : -q);}} and the same with {{c & 2}} for y and {{c & 4}} for z; {{n.size = t[k].size / 2;}}',
@@ -515,8 +760,15 @@ export const TASKS: BuildTask[][] = [
       ],
     },
     {
-      task: 'Write {{summarise}}: after **all** particles are in, fill in every node\'s mass and centre of mass from the leaves upwards. Test it on the lesson\'s seesaw.',
-      where: '**src/octree.cpp**, called once at the end of {{build_tree}}. The test {{test_tree_root}} in the test file.',
+      task: 'Write {{summarise}}: after **all** particles are in, fill in every node\'s mass and centre of mass from the leaves upwards.',
+      goal: 'Each box needs its total mass and centre of mass, so a far box can pull as one dot. The lesson\'s seesaw is the test: 1 kg at x = 0 and 3 kg at x = 4 give the root mass **4** with its centre of mass at x = **3**.',
+      how: [
+        'A leaf copies its particle\'s mass and position.',
+        'Any other node first summarises each existing child, then adds up mass and mass × position, and divides by the total mass.',
+        'Call it once, at the end of {{build_tree}}. Centres of mass worked out during insertion go stale as more particles arrive: the guide\'s "tree gives wrong forces".',
+        'The test {{test_tree_root}} builds the tree for the two seesaw particles and checks {{t[0].mass}} and {{t[0].comx}}.',
+      ],
+      where: '**src/octree.cpp**, called at the end of {{build_tree}}. The test {{test_tree_root}} in the test file.',
       pattern: L(
         'double total_size(int k) {             // a folder tree, from the lesson',
         '    double size = folders[k].own_files;',
@@ -525,16 +777,28 @@ export const TASKS: BuildTask[][] = [
         '    return size;',
         '}',
       ),
-      patternNote: 'A leaf copies its particle\'s mass and position. Any other node first summarises each existing child, then adds up mass and mass × position, and divides by the total mass.',
-      check: L('Test: 1 kg at x = 0 and 3 kg at x = 4. The root holds mass **4** with its centre of mass at x = **3** (the lesson\'s seesaw). {{make test}}: **5 passed, 0 failed**.'),
+      patternNote: 'Children first, then the parent: the same order for masses.',
+      names: [
+        ['total_size, folders', 'your {{summarise(t, k, p)}} and {{t}}'],
+        ['own_files', 'a leaf\'s particle mass, {{p[t[k].body].m}}'],
+        ['subfolders', 'the 8 {{child}} indices, skipping −1'],
+      ],
+      check: 'Test: 1 kg at x = 0 and 3 kg at x = 4. The root holds mass **4** with its centre of mass at x = **3** (the lesson\'s seesaw). {{make test}}: **5 passed, 0 failed**.',
       hints: [
         'The test: two particles {{p[0] = {0, 0, 0, 0, 0, 0, 1};}} and {{p[1] = {4, 0, 0, 0, 0, 0, 3};}}, {{std::vector<Node> t = build_tree(p);}}, then check {{t[0].mass}} and {{t[0].comx}}.',
         'Inside the child loop: {{summarise(t, ch, p); m += t[ch].mass; mx += t[ch].mass * t[ch].comx;}} (and my, mz). After it: {{t[k].comx = mx / m;}}',
       ],
-      mistakes: [['**The guide\'s "tree gives wrong forces"**', 'Centres of mass worked out during insertion go stale as more particles arrive. Summarise once, after the last insert.']],
+      mistakes: [['**The root mass is right but the centre of mass is off**', 'You worked out centres of mass during insertion. Summarise once, after the last insert.']],
     },
     {
-      task: 'Write {{accel_tree(p, eps, theta, acc)}}: build the tree, then for each particle walk it from the root, using a node whole when size ÷ distance < θ and opening it otherwise. Test that θ = 0 gives exactly the direct-summation forces.',
+      task: 'Write {{accel_tree(p, eps, theta, acc)}}: build the tree, then walk it from the root for each particle. Test that θ = 0 gives exactly the direct-summation forces.',
+      goal: 'Forces from the tree: a box that is small and far away pulls as one mass at its centre of mass. The rule: use the box whole when size ÷ distance < θ, otherwise open it. With θ = 0 nothing is far enough, so the tree must match direct summation: a mean relative error of about **1e-15**, rounding only.',
+      how: [
+        'For each particle i, walk from the root. Skip empty nodes, and the leaf holding i itself.',
+        'If the node is a leaf, or {{n.size < theta * d}} (d = the distance to its centre of mass), add one softened pull and stop. Otherwise walk each child.',
+        'The pull is the same lines as in {{accel_direct}}, with the node\'s mass and centre of mass in place of particle j.',
+        'The test compares with {{accel_direct}} using the lesson\'s error, |a_tree − a_direct| ÷ |a_direct|, averaged over all particles.',
+      ],
       where: '**src/octree.cpp**: a recursive {{walk}}, then {{accel_tree}}; declare {{accel_tree}} in **nbody.h**. The test {{test_tree_theta0}} in the test file.',
       pattern: L(
         '// generic: count the files that are bigger than limit, skipping folders that are too small to hold one',
@@ -544,8 +808,13 @@ export const TASKS: BuildTask[][] = [
         '    for (int c : folders[k].subfolders) count_big(c, limit, found);',
         '}',
       ),
-      patternNote: 'Your walk: skip empty nodes and the leaf holding particle i itself. If the node is a leaf, or {{n.size < theta * d}} (d = distance to its centre of mass), add one softened pull from its mass at its centre of mass. Otherwise walk each child. Reuse the error formula from the lesson: |a_tree − a_direct| ÷ |a_direct|.',
-      check: 'With θ = 0 nothing is far enough, so every leaf is visited: the mean relative error on **plummer_1000.bin** is about **1e-15**, rounding only. Test it below 1e-12. {{make test}}: **6 passed, 0 failed**.',
+      patternNote: 'A walk that decides at each node whether to stop or go deeper: yours decides with θ.',
+      names: [
+        ['count_big', 'your {{walk(t, k, i, p, eps, theta, ax, ay, az)}}'],
+        ['folders[k].largest < limit', 'your test {{n.leaf || n.size < theta * d}}'],
+        ['found', 'your three totals {{ax}}, {{ay}}, {{az}}'],
+      ],
+      check: 'With θ = 0, the mean relative error on **plummer_1000.bin** is about **1e-15**, rounding only. Test it below 1e-12. {{make test}}: **6 passed, 0 failed**.',
       hints: [
         'The pull is the same lines as in {{accel_direct}}, with {{n.mass}} for {{p[j].m}} and the node\'s centre of mass for {{p[j]}}.',
         L(
@@ -563,8 +832,14 @@ export const TASKS: BuildTask[][] = [
       ],
     },
     {
-      task: 'Add the accuracy tests on 10,000 particles: at θ = 0.3 the **mean** relative force error is under 0.1%, and at θ = 0.7 it is bigger than at 0.3.',
-      where: '**tests/test_nbody.cpp**: a helper {{mean_error(p, theta)}} and a test {{test_tree_theta03}} with two checks, reading **ic/plummer_10000.bin**. ε = 0.05 for both force methods.',
+      task: 'Add the accuracy test on 10,000 particles: at θ = 0.3 the **mean** relative force error is under 0.1%, and at θ = 0.7 it is bigger.',
+      goal: 'The guide\'s promise as a test: at θ = 0.3 the typical force is off by less than 0.1%, and a wider angle costs accuracy. Your file gives **0.0530%** at 0.3 and **0.5226%** at 0.7.',
+      how: [
+        'A helper {{mean_error(p, theta)}} works out both sets of forces and averages the relative error.',
+        'One test, {{test_tree_theta03}}, with two checks: under 1e-3 at 0.3, and bigger at 0.7 than at 0.3.',
+        'It reads **ic/plummer_10000.bin** from step 3. Use ε = 0.05 for both force methods.',
+      ],
+      where: '**tests/test_nbody.cpp**: the helper, then the test, called from {{main}}.',
       pattern: L(
         'double mean_error(const std::vector<Particle>& p, double theta) {',
         '    std::vector<double> ad, at;',
@@ -575,7 +850,7 @@ export const TASKS: BuildTask[][] = [
         '    return sum / p.size();',
         '}',
       ),
-      patternNote: 'Print both means as well as checking them: {{std::printf("mean error: %.4f%% at theta 0.3, %.4f%% at theta 0.7\\n", 100 * e3, 100 * e7);}}',
+      patternNote: 'Fill in the loop. Print both means as well as checking them: {{std::printf("mean error: %.4f%% at theta 0.3, %.4f%% at theta 0.7\\n", 100 * e3, 100 * e7);}}',
       check: '{{make test}} prints **mean error: 0.0530% at theta 0.3, 0.5226% at theta 0.7** (with the hint\'s Plummer file), then **8 passed, 0 failed**. It takes a few seconds: two direct summations of 10,000.',
       mistakes: [
         ['**The θ = 0.3 test fails with a mean near 0.1% or more**', 'Your opening rule differs: half-width instead of full width, or distance to the cube\'s centre instead of its centre of mass. Use the full width and the centre of mass, as in the lesson.'],
@@ -584,8 +859,14 @@ export const TASKS: BuildTask[][] = [
       ],
     },
     {
-      task: 'Measure the whole trade-off: error and time against θ, and plot it.',
-      where: '**src/force_error.cpp** (new, with its own {{main}}) prints one CSV line per θ; a Makefile target {{force-error}} runs it on **ic/plummer_10000.bin** into **out/force_error.csv**; **py/plot_force_error.py** draws **figures/force_error.png**.',
+      task: 'Measure the trade-off: pulls, error and time for six values of θ, written to a CSV.',
+      goal: 'The real result of this step is a curve, not one number: a bigger θ means fewer pulls and more error. Direct summation is 9,999 pulls per particle; at θ = 0.5 the tree does **1025**, with a mean error of **0.21%**.',
+      how: [
+        'A new program with its own {{main}}, **src/force_error.cpp**, and a Makefile target {{force-error}} that runs it on **ic/plummer_10000.bin** into **out/force_error.csv**.',
+        'For each θ: time {{accel_tree}} with {{std::chrono}}, then sort the errors to read off the median, mean, 99th percentile and largest.',
+        'Count pulls with a global {{long tree_pulls}} that {{walk}} adds 1 to; divide by N for pulls per particle.',
+      ],
+      where: '**src/force_error.cpp** (new), and a {{force-error}} target in the **Makefile**.',
       pattern: L(
         '#include <chrono>',
         'auto t0 = std::chrono::steady_clock::now();',
@@ -594,19 +875,56 @@ export const TASKS: BuildTask[][] = [
         '',
         'for (double theta : {0.1, 0.2, 0.3, 0.5, 0.7, 1.0}) { /* one line of the table */ }',
       ),
-      patternNote: 'For each θ: run {{accel_tree}}, time it, and work out the median, mean, 99th percentile and largest error ({{std::sort}} the errors, then pick by position). Count pulls with a global {{long tree_pulls}} that {{walk}} adds 1 to. Plot mean error and time against θ, error on a log scale.',
+      patternNote: 'A stopwatch round one job, and a loop over the six angles.',
+      names: [['slow_job()', '{{accel_tree(p, 0.05, theta, at);}}']],
       check: 'Pulls per particle and mean error: θ = 0.1: **7089**, **0.0028%**; θ = 0.3: **2447**, **0.053%**; θ = 0.5: **1025**, **0.21%**; θ = 0.7: **555**, **0.52%**; θ = 1.0: **284**, **1.5%**. Direct summation is 9,999 pulls per particle.',
       mistakes: [['**At θ = 0.3 the tree is slower than direct summation**', 'Real, not a bug: on the reference machine 0.60 s against 0.32 s. Each tree pull costs several times a direct one (jumping round memory, deciding whether to open). At θ = 0.5 it was already faster (0.22 s), and the gap grows with N: at 100,000 particles θ = 0.5 took 3.1 s against 36 s direct. Report it: it is part of the curve.']],
     },
     {
+      task: 'Plot mean error and time against θ.',
+      goal: 'The figure for the README: the trade-off at a glance. Put the error on a log scale, because it spans 0.0028% to 1.5%, more than 500 times.',
+      how: [
+        'Read **out/force_error.csv** with {{np.genfromtxt(..., names=True)}}, as in step 3.',
+        'Two panels side by side: mean error against θ (log scale), and time against θ with direct summation\'s time as a flat line.',
+      ],
+      where: '**py/plot_force_error.py** (new). Save **figures/force_error.png**.',
+      pattern: L(
+        'fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4))',
+        "left.semilogy(d['x'], d['y'], 'o-')       # log scale up the side",
+        "right.plot(d['x'], d['seconds'], 'o-')",
+        "right.axhline(baseline, ls='--', label='direct')",
+      ),
+      patternNote: 'Two panels, one with a log scale. Use the column names you wrote in your CSV.',
+      names: [
+        ["d['x']", "your θ column, {{d['theta']}}"],
+        ["d['y']", 'your mean error column'],
+        ['baseline', 'the direct-summation time on the same file'],
+      ],
+      check: 'The error line climbs steadily from left to right; the time line falls and crosses the direct-summation line between θ = 0.3 and 0.5 on the reference machine.',
+    },
+    {
       task: 'Write up the trade-off in your README, with the figure and the numbers for the θ you will use from now on.',
-      where: '**README.md**, a section "Tree accuracy".',
+      goal: 'A reader should know which error you mean and what it costs. Mean and largest errors tell different stories, so give both.',
+      how: [
+        'Say which error you report (the mean, as tested) and quote the 0.1% at θ = 0.3 result.',
+        'Give the largest error too, and where the tree starts to beat direct summation on your machine.',
+      ],
+      where: '**README.md**, a section "Tree accuracy", with **figures/force_error.png**.',
       check: 'It says which error you report (mean, as tested), quotes the 0.1% at θ = 0.3 result, the largest error too, and where the tree starts to beat direct summation on your machine.',
     },
     GIT('Step 4: Barnes-Hut octree, verified against direct summation (8 tests)'),
   ],
-  // Step 5: profile before optimising
+  // Step 5: Go further, profile (an extra: called by name, not by number)
   [
+    {
+      task: 'Run the guide\'s 10,000 particles for **10** time units, not 100: leapfrog, dt = 0.01, energy every 10 steps, and time it.',
+      goal: 'You already have the run program, with its {{every}} argument, from step 5, and **ic/plummer_10000.bin** from step 3. This run shows two things: leapfrog keeps the energy at the guide\'s size too, and direct summation at 10,000 is slow, which is why the rest of this Go further exists.',
+      where: 'Git Bash, in the project folder.',
+      pattern: 'time make run ARGS="ic/plummer_10000.bin leapfrog 0.01 10 0.05 out/energy_10k.csv 10"',
+      patternNote: '{{time}} in front of a command prints how long it took. Why shorter: 10,000 particles for 100 time units is 10,000 steps of 100 million pulls each, one to two hours per method on one core. The 1,000 run in step 3 already shows the leapfrog against RK4 difference; this run shows it holds at the guide\'s size. After Go further: speedups you can run the full length in a fraction of the time.',
+      check: 'Each step is 100 times the work of the 1,000 run: plan on 5 to 15 minutes. E0 is about −0.14450 and the largest |drift| about **7e-7** (6.5e-7 in the reference run, 5 minutes on one core): smaller than with 1,000, because more particles make smoother pulls.',
+      mistakes: [['**It seems to hang**', 'It is working. Print the step number every 100 steps ({{if (k % 100 == 0) std::printf(...)}}) to see it move.']],
+    },
     {
       task: 'Time the two parts of the tree code by hand: building the tree, and walking it for every particle.',
       where: '**src/profile_tree.cpp** (new, own {{main}}): read **ic/plummer_10000.bin**, then 5 times: time {{build_tree}} alone, and time {{accel_tree}}; the walk is the second minus the first.',
@@ -656,16 +974,17 @@ export const TASKS: BuildTask[][] = [
     {
       task: 'Write the breakdown in your README **before** changing any code, and decide the order of the optimisations from it.',
       where: '**README.md**, a section "Profile".',
-      check: 'A small table (build, walk: traversal, walk: pull arithmetic) with times and percentages, and the machine it ran on. Then the lesson\'s Amdahl sum: a tree build of about 1.5% caps any speedup from a faster build at 100 ÷ 98.5 = **1.015**, so you leave it alone. The work to speed up is the loop over particles, which is what step 6 does.',
+      check: 'A small table (build, walk: traversal, walk: pull arithmetic) with times and percentages, and the machine it ran on. Then the lesson\'s Amdahl sum: a tree build of about 1.5% caps any speedup from a faster build at 100 ÷ 98.5 = **1.015**, so you leave it alone. The work to speed up is the loop over particles, which is what Go further: speedups does.',
     },
-    GIT('Step 5: profile of the tree code'),
+    GIT('Go further, profile: profile of the tree code'),
   ],
-  // Step 6: optimise in stages, verifying each one
+  // Step 6: Go further, speedups (an extra: called by name, not by number)
   [
     {
       task: 'Decide what the four stages speed up, and write it at the top of the README section: the force loop over particles.',
+      goal: 'You already have direct summation ({{accel_direct}}) from step 2, the tree from step 4, and the merger from step 5, which ran on direct summation. Here you make the force loop fast, in four measured stages, each checked against the code you already trust.',
       where: '**README.md**, a section "Optimisation".',
-      check: 'One paragraph: the profile says the time is spent computing pulls, particle by particle. OpenMP speeds up that outer loop in both the direct and the tree code. SIMD and the GPU need long, regular inner loops with no tree to walk, so the four-stage table is measured on direct summation (which you will use for the merger in step 7), with the OpenMP tree as an extra row.',
+      check: 'One paragraph: the profile says the time is spent computing pulls, particle by particle. OpenMP speeds up that outer loop in both the direct and the tree code. SIMD and the GPU need long, regular inner loops with no tree to walk, so the four-stage table is measured on direct summation (which you used for the merger in step 5), with the OpenMP tree as an extra row.',
       hints: ['This is a decision, not code. Writing it down stops you comparing rows that measure different things.'],
     },
     {
@@ -774,13 +1093,20 @@ export const TASKS: BuildTask[][] = [
       check: 'Rows: reference, structure of arrays, OpenMP (n threads), SIMD, GPU (or "not measured"), OpenMP tree at θ = 0.5. Each with seconds, speedup on the row above, total speedup, and the PASS difference. Under it: processor, cores, GPU, compiler and flags.',
       mistakes: [['**The tree results change slightly with threads**', 'They should not: each particle\'s walk is the same whichever thread does it. If they change, two threads are writing to something shared, such as the pull counter.']],
     },
-    GIT('Step 6: four optimisation stages, each verified'),
+    GIT('Go further, speedups: four optimisation stages, each verified'),
   ],
-  // Step 7: run the galaxy merger
+  // Step 7 (page 5): run the galaxy merger
   [
     {
       task: 'Write {{exp_disc_radii(n, Rd, rng)}}: n radii for an exponential disc, by running the lesson\'s mass curve backwards with bisection.',
-      where: '**py/initial.py**, under {{plummer}}. Units from here on: 1 length unit = 1 kpc, 1 mass unit = 10¹⁰ suns, G = 1.',
+      goal: 'Real galaxy discs are bright in the middle and fade outwards: an **exponential disc**. With a scale length R_d = 2.6 kpc, about **26%** of the stars lie inside 2.6 kpc, about **80%** inside 7.8 kpc, and the median radius is **4.36** kpc.',
+      how: [
+        'The lesson\'s fraction of stars inside R = x R_d is 1 − (1 + x) e^(−x). Pick u uniform from 0 to 1, then find the x where that fraction equals u.',
+        'No formula runs it backwards, so use bisection (Project 3), done for all n values at once with {{np.where}}.',
+        '60 halvings of the range 0 to 30 leave a gap of 30 ÷ 2⁶⁰: far finer than you need.',
+        'Multiply the x you find by R_d. Units from here on: 1 length unit = 1 kpc, 1 mass unit = 10¹⁰ suns, G = 1.',
+      ],
+      where: '**py/initial.py**, under {{plummer}}.',
       pattern: L(
         '# bisection on a whole array at once: find x with f(x) = target, for every target',
         'lo, hi = np.zeros(n), np.full(n, 30.0)',
@@ -791,12 +1117,23 @@ export const TASKS: BuildTask[][] = [
         '    hi = np.where(too_small, hi, mid)',
         'x = 0.5 * (lo + hi)',
       ),
-      patternNote: 'Project 3\'s bisection, done for all n values at once. Your f is the lesson\'s fraction inside R = x R_d: {{1 - (1 + x) * np.exp(-x)}}; the target is u uniform from 0 to 1. Multiply the x you find by R_d.',
+      patternNote: 'Generic bisection. Two names change for your disc.',
+      names: [
+        ['f', 'the fraction inside: {{lambda x: 1 - (1 + x) * np.exp(-x)}}'],
+        ['target', 'your u values: {{rng.uniform(0, 1, n)}}'],
+      ],
       check: 'With R_d = 2.6 and 1,500 radii: about **26%** lie inside 2.6 kpc (0.264 from the formula), about **80%** inside 7.8 kpc (0.801), and the median radius is close to **4.36** kpc (1.678 R_d, where the curve reaches one half).',
       mistakes: [['**Every radius is 30 or 0**', 'The {{np.where}} branches are swapped: if f(mid) is below the target, the answer is bigger than mid, so mid becomes the new {{lo}}.']],
     },
     {
       task: 'Write {{galaxy(n_disc, n_halo, Md=5.0, Rd=2.6, Mh=40.0, ah=12.0, z0=0.2, seed=1, with_halo=True)}}: a thin exponential disc with circular speeds, inside a Plummer halo of particles.',
+      goal: 'A galaxy that holds together: a thin disc of 5 mass units inside a dark halo of 40, total **45.0**. Each disc star needs exactly the circular speed for the mass inside its radius: at R = 10 kpc that is **1.224** units, **254 km/s**.',
+      how: [
+        'Disc: radii from {{exp_disc_radii}}, angles uniform from 0 to 2π, heights {{rng.normal(0, z0, n_disc)}}, each star\'s mass Md ÷ n_disc.',
+        'Speed: the lesson\'s v = √(G × (disc inside R + halo inside R) ÷ R), pointing round the disc along (−sin φ, cos φ). Mass inside r for a Plummer halo: M r³ ÷ (r² + a²)^1.5.',
+        'Halo: your {{plummer(n_halo, a=ah, seed=seed + 1000)}}, made heavier: masses × Mh, speeds × √Mh (speeds grow as the square root of the mass).',
+        'Speeds in km/s: with 1 kpc and 10¹⁰ suns as units, G = 4.30 × 10⁻⁶, so 1 speed unit is **207.4 km/s**.',
+      ],
       where: '**py/initial.py**. It returns an (n_disc + n_halo, 7) array, disc rows first.',
       pattern: L(
         '# a ring of n points, each moving round the centre at speed v (anticlockwise)',
@@ -804,8 +1141,13 @@ export const TASKS: BuildTask[][] = [
         'pos = np.column_stack([r * np.cos(phi), r * np.sin(phi), np.zeros(n)])',
         'vel = np.column_stack([-v * np.sin(phi), v * np.cos(phi), np.zeros(n)])',
       ),
-      patternNote: 'Disc: radii from {{exp_disc_radii}}, heights {{rng.normal(0, z0, n_disc)}}, and the lesson\'s speed v = √(G × (disc inside R + halo inside R) ÷ R). The halo is your {{plummer(n_halo, a=ah, seed=seed + 1000)}} made heavier: masses × Mh, speeds × √Mh (speeds grow as the square root of the mass). Mass inside r for a Plummer sphere: M r³ ÷ (r² + a²)^1.5.',
-      check: 'The total mass is **45.0**. At R = 10 kpc the disc holds 4.482 inside, the halo 10.495, so v = √(14.98 ÷ 10) = **1.224** units = **254 km/s** (1 unit = 207.4 km/s, from the step 8 lesson). With {{with_halo=False}} the same star gets √(4.482 ÷ 10) = 0.670 units, **139 km/s**.',
+      patternNote: 'A ring at one radius. Your disc has a radius, a height and a speed for every star.',
+      names: [
+        ['r', 'your disc radii, {{R = exp_disc_radii(n_disc, Rd, rng)}}'],
+        ['np.zeros(n)', 'your heights in {{pos}} (velocities keep 0 in z)'],
+        ['v', 'your circular speeds, one per star'],
+      ],
+      check: 'The total mass is **45.0**. At R = 10 kpc the disc holds 4.482 inside, the halo 10.495, so v = √(14.98 ÷ 10) = **1.224** units = **254 km/s** (1 unit = 207.4 km/s). With {{with_halo=False}} the same star gets √(4.482 ÷ 10) = 0.670 units, **139 km/s**.',
       hints: [
         '{{Min = Md * (1 - (1 + R / Rd) * np.exp(-R / Rd))}}, then {{if with_halo: Min = Min + Mh * R**3 / (R**2 + ah**2) ** 1.5}}, then {{v = np.sqrt(Min / R)}}.',
         '{{h = plummer(n_halo, a=ah, seed=seed + 1000)}}, {{h[:, 3:6] *= np.sqrt(Mh)}}, {{h[:, 6] *= Mh}}, then {{return np.vstack([disc, h])}} (or just {{disc}} without a halo).',
@@ -813,8 +1155,15 @@ export const TASKS: BuildTask[][] = [
       mistakes: [['**The halo flies apart in the first few steps**', 'Speeds not scaled: {{plummer}} gives speeds for a mass of 1. Multiply by √Mh.']],
     },
     {
-      task: 'Teach **run.cpp** the fast way to run: a method {{fast}} that uses {{Bodies}} and {{accel_simd}}, and an optional 8th argument, a folder to write a snapshot into every time it records the energy.',
-      where: '**src/run.cpp**; {{write_particles(p, file)}} in **direct.cpp**, the mirror of {{read_particles}}. In the Makefile, build {{run}} with {{$(CXXFLAGS) $(FAST)}}.',
+      task: 'Teach **run.cpp** to save snapshots: an optional 7th argument {{every}}, and an optional 8th, a folder to write all the particles into every {{every}} steps.',
+      goal: 'The viewer needs the whole film, not just the energy. Every 100 steps the program writes all the particles to a file, so a 2,000-step run makes **20** snapshots. The energy is worked out only then too, which saves time.',
+      how: [
+        'Optional arguments: {{int every = argc > 7 ? std::atoi(argv[7]) : 1;}}, and a folder that stays empty when there is no 8th argument.',
+        'In the loop, {{if (k % every == 0)}} wraps the energy, the CSV line and the snapshot.',
+        '{{write_particles}} is the mirror of {{read_particles}}: the same 7 numbers per particle, so Python reads snapshots and starting files the same way.',
+        'Name each file with the step number in 5 digits, {{snap_00100.bin}}, so name order is time order.',
+      ],
+      where: '**src/run.cpp**; {{write_particles(p, file)}} in **direct.cpp**, declared in **nbody.h**.',
       pattern: L(
         'void write_particles(const std::vector<Particle>& p, const std::string& file) {',
         '    FILE* f = std::fopen(file.c_str(), "wb");',
@@ -825,20 +1174,26 @@ export const TASKS: BuildTask[][] = [
         'char name[300];',
         'std::snprintf(name, sizeof(name), "%s/snap_%05d.bin", folder.c_str(), k);   // snap_00100.bin',
       ),
-      patternNote: 'Pure setup for the file. Snapshots use the same 7 numbers per particle as the starting file, so Python reads both the same way. For {{fast}}: {{Bodies b = to_soa(p); accel_simd(b, eps);}} before the loop, {{leapfrog_soa(b, dt, eps, 3);}} each step, and {{p = to_aos(b);}} just before working out the energy.',
-      check: 'Rerun step 3\'s command with {{fast}} instead of {{leapfrog}}: E0 is the same, **−0.14361188**, and the drift stays near 4e-6. Faster, same physics.',
+      patternNote: 'Pure setup for the file and its name: copy it.',
+      check: 'Rerun step 3\'s {{make run}} unchanged: E0 is still **−0.14361188** and the largest drift still about 4e-6, because {{every}} is 1 when you leave it out.',
       mistakes: [['**No snapshot files appear**', '{{fopen}} cannot make folders. {{mkdir -p out/galaxy_a}} first.']],
     },
     {
-      task: 'Run one galaxy on its own for 50 time units before any collision, and check it stays a disc.',
-      where: 'A block in **py/initial.py** writes {{galaxy(1500, 1500, seed=1)}} to **ic/galaxy_a.bin**. Then {{mkdir -p out/galaxy_a}} and {{make run ARGS="ic/galaxy_a.bin fast 0.05 50 0.2 out/energy_galaxy_a.csv 100 out/galaxy_a"}}.',
+      task: 'Run one galaxy on its own for 50 time units, and check it stays a disc.',
+      goal: 'Check one galaxy holds together before you crash two: 50 time units alone, about 236 million years. At the end it must still be a spinning disc, a bit smaller and puffier, not a blob.',
+      how: [
+        'Softening ε = 0.2 kpc and dt = 0.05 (about 0.24 million years): 1,000 steps, with a snapshot every 100.',
+        'It uses plain direct summation, {{leapfrog}}: 3,000 particles is about 9 million pulls a step, under a minute on one core.',
+        'Measure the disc in Python: its median radius round its own centre, and its thickness, the spread in z.',
+      ],
+      where: 'A block in **py/initial.py** writes {{galaxy(1500, 1500, seed=1)}} to **ic/galaxy_a.bin**. Then {{mkdir -p out/galaxy_a}} and {{make run ARGS="ic/galaxy_a.bin leapfrog 0.05 50 0.2 out/energy_galaxy_a.csv 100 out/galaxy_a"}}.',
       pattern: L(
         'snap = np.fromfile("out/galaxy_a/snap_01000.bin").reshape(-1, 7)',
         'disc = snap[:1500]',
         'R = np.hypot(disc[:, 0] - np.median(disc[:, 0]), disc[:, 1] - np.median(disc[:, 1]))',
         'print(np.median(R), disc[:, 2].std())',
       ),
-      patternNote: 'ε = 0.2 kpc and dt = 0.05 (about 0.24 million years). 10 snapshots, one every 100 steps.',
+      patternNote: 'Copy it: it measures the last snapshot. Point it at **ic/galaxy_a.bin** for the start.',
       check: 'Largest |drift| about **2.4e-5**. The disc\'s median radius goes from **4.38** kpc to about **3.6**, and its thickness (spread in z) from **0.20** to about **0.8** kpc: smaller and puffier, but still a disc, spinning. Heavy halo particles (8 times a disc particle\'s mass) kick the disc stars about: a limit of using few particles, worth one sentence in the README.',
       mistakes: [
         ['**The disc collapses into a blob or a ring within 20 time units**', 'The speeds are too low: the halo\'s mass was left out of v. Check v at 10 kpc is 1.224.'],
@@ -846,8 +1201,15 @@ export const TASKS: BuildTask[][] = [
       ],
     },
     {
-      task: 'Set the two galaxies on a collision course: A at (−30, −7.5, 0) moving at +0.5 in x; B tilted 30° about the x axis, at (30, 7.5, 0), moving at −0.5. Save **ic/merger.bin**.',
-      where: '**py/initial.py**: a helper {{place(g, centre, vel, tilt_deg)}}, and the merger in the {{__main__}} block. B uses {{seed=2}}.',
+      task: 'Set the two galaxies on a collision course and save **ic/merger.bin**.',
+      goal: 'The collision: A at (−30, −7.5, 0) moving at +0.5 in x; B at (30, 7.5, 0) moving at −0.5 and tilted 30°. The centres are **61.85** kpc apart, closing at 1.0 unit = **207 km/s**: slower than escape speed, so they will merge.',
+      how: [
+        '{{place}} turns a galaxy by the tilt, then moves it to its centre and adds its velocity.',
+        '**The catch:** turn the velocities as well as the positions. A tilted disc must spin in its own tilted plane.',
+        'The 7.5 kpc offsets in y mean they pass beside each other rather than hitting dead centre.',
+        'B uses {{seed=2}}, so it is not an exact copy of A. Stack A first, then B.',
+      ],
+      where: '**py/initial.py**: the helper {{place}}, and the merger in the {{__main__}} block.',
       pattern: L(
         'def place(g, centre, vel, tilt_deg):',
         '    t = np.radians(tilt_deg)',
@@ -857,41 +1219,66 @@ export const TASKS: BuildTask[][] = [
         '    g[:, 3:6] = g[:, 3:6] @ Rx.T + vel',
         '    return g',
       ),
-      patternNote: 'The same tilt as in step 1, now for velocities too: a tilted disc must spin in its tilted plane. A is {{place(galaxy(1500, 1500, seed=1), ...)}}, B is {{place(galaxy(1500, 1500, seed=2), ...)}}, stacked A first.',
+      patternNote: 'Copy the helper: it is the tilt from step 1, now for velocities too.',
+      names: [
+        ['g', 'a galaxy: {{galaxy(1500, 1500, seed=1)}} for A, {{seed=2}} for B'],
+        ['centre, vel', '{{np.array([-30, -7.5, 0])}} and {{np.array([0.5, 0, 0])}} for A'],
+      ],
       check: '**6000** particles, file size **336000** bytes, total mass **90.0**. The centres are √(60² + 15²) = **61.85** kpc apart, closing at 1.0 unit = **207 km/s**: slower than escape speed, so they will merge.',
       mistakes: [['**The tilted disc\'s stars fly off on the first step**', 'You tilted the positions but not the velocities, so the stars move out of their own plane.']],
     },
     {
-      task: 'Run the merger for 100 time units (about 470 million years) and record N, dt, steps, ε and the energy drift.',
-      where: '{{mkdir -p out/merger}}, then {{make run ARGS="ic/merger.bin fast 0.05 100 0.2 out/energy_merger.csv 100 out/merger"}}.',
-      check: '**2000** steps and **20** snapshots. On the reference machine (2 threads) it took about 6 minutes; with 4 to 8 cores expect a few minutes. Largest |drift| about **6.5e-5**, that is **0.0065%**: well under the guide\'s 0.1%. Running on to t = 200 adds no larger drift.',
+      task: 'Run the merger for 100 time units and record N, dt, steps, ε and the energy drift.',
+      goal: 'The run itself: 6,000 particles for 100 time units, **471 million** years, in **2000** steps. The energy drift must stay under the guide\'s 0.1%.',
+      how: [
+        'Plain direct summation again: 6,000 × 5,999 is about 36 million pulls a step, so the whole run takes about 5 minutes on one core.',
+        '{{every}} = 100 gives **20** snapshots, one every 5 time units (about 24 million years).',
+        'Write down N, dt, the number of steps and ε as you go: the README needs all four.',
+      ],
+      where: '{{mkdir -p out/merger}}, then {{make run ARGS="ic/merger.bin leapfrog 0.05 100 0.2 out/energy_merger.csv 100 out/merger"}}.',
+      check: '**2000** steps and **20** snapshots, in about **5 minutes** on one core (4 min 53 s on the reference machine). Largest |drift| about **6.5e-5**, that is **0.0065%**: well under the guide\'s 0.1%.',
       mistakes: [['**The drift jumps by 1e-3 at one moment**', 'Two particles passed very close: ε too small for dt. Try ε = 0.3 or dt = 0.025, and report both runs.']],
     },
     {
-      task: 'Look at the merger: plot x against y for the disc stars at t = 0, 30, 45, 60, 80 and 100, galaxy A in blue and B in orange.',
-      where: '**py/merger_plot.py** (new): read each snapshot with {{np.fromfile(...).reshape(-1, 7)}}. Disc stars are rows 0 to 1499 (A) and 3000 to 4499 (B). Save **figures/merger.png**.',
+      task: 'Plot x against y for the disc stars at t = 0, 30, 45, 60, 80 and 100, galaxy A in blue and B in orange.',
+      goal: 'See the tails form, as one figure for the README: six moments of the merger from above. Nobody draws the tails: they come out of the pulls.',
+      how: [
+        'Snapshot k is **out/merger/snap_{k:05d}.bin** with k = t ÷ 0.05, so t = 60 is **snap_01200.bin**. t = 0 is the starting file, **ic/merger.bin**.',
+        'Disc stars are rows 0 to 1499 (A) and 3000 to 4499 (B). Leave the halo out: it would hide the tails.',
+        'Fix the axes at ±80 kpc so the panels compare.',
+        'A galaxy\'s centre is the median position of its disc stars, as in the last run.',
+      ],
+      where: '**py/merger_plot.py** (new): read each snapshot with {{np.fromfile(...).reshape(-1, 7)}}. Save **figures/merger.png**.',
       pattern: L(
         'fig, axes = plt.subplots(2, 3, figsize=(12, 8))',
         'for ax, t in zip(axes.flat, [0, 30, 45, 60, 80, 100]):',
         "    ax.scatter(x, y, s=1)             # one call per group, each with its own colour",
         "    ax.set_title(f't = {t}'); ax.set_aspect('equal')",
       ),
-      patternNote: 'Snapshot k is **out/merger/snap_{k:05d}.bin** with k = t ÷ 0.05, so t = 60 is **snap_01200.bin**. Fix the axes at ±80 kpc so the panels compare.',
-      check: 'The discs pass closest at about **t = 35 to 40** (centres about 14 kpc apart), swing back and merge by about t = 70. Long curved tails come out of both after the first pass: clear by **t = 60 to 80** (about 300 to 380 million years). At t = 80 about **10%** of disc stars are more than 20 kpc from their own galaxy\'s centre, against **0.5%** at the start.',
-      mistakes: [['**No tails, just two discs heating up**', 'The discs may spin against the orbit. Here the orbit goes anticlockwise seen from +z; disc A must too (the step 1 speed rule, v pointing along (−sin φ, cos φ)).']],
+      patternNote: 'Six panels in a 2 by 3 grid. Each panel gets two scatter calls, one per galaxy.',
+      names: [['x, y', 'columns 0 and 1 of one galaxy\'s disc rows in that snapshot']],
+      check: 'The discs pass closest between **t = 35 and 40** (at t = 35 their centres are only about **4 kpc** apart), swing back out and merge by about t = 70. Long curved tails come out of both after the first pass: clear by **t = 60 to 80** (about 280 to 380 million years). At t = 80 about **10%** of disc stars are more than 20 kpc from their own galaxy\'s centre, against **0.5%** at the start.',
+      mistakes: [['**No tails, just two discs heating up**', 'The discs may spin against the orbit. Here the orbit goes anticlockwise seen from +z; disc A must too (the speed rule in task 2, v pointing along (−sin φ, cos φ)).']],
     },
     {
       task: 'Write the run up in your README: particles, steps, dt, ε, run length in years, drift, and the figure.',
-      where: '**README.md**, a section "Merger".',
-      check: 'N = 6,000 (2 × 1,500 disc + 2 × 1,500 halo), dt = 0.05 (0.24 Myr), 2,000 steps, ε = 0.2 kpc, 100 time units = 471 million years, largest drift and the figure. The guide\'s tip: a few thousand first. Scale up only once this works.',
+      goal: 'Everything someone needs to repeat your merger, and its honesty check, in one place.',
+      how: [
+        'N counts every particle: 2 × 1,500 disc plus 2 × 1,500 halo.',
+        'Give the run length in years as well as time units: 1 time unit is 4.71 million years.',
+        'The guide\'s tip: a few thousand particles first. Scale up only once this works.',
+      ],
+      where: '**README.md**, a section "Merger", with **figures/merger.png**.',
+      check: 'N = 6,000 (2 × 1,500 disc + 2 × 1,500 halo), dt = 0.05 (0.24 Myr), 2,000 steps, ε = 0.2 kpc, 100 time units = 471 million years, the largest drift and the figure.',
     },
-    GIT('Step 7: two galaxies merge, tails form, energy drift under 0.1%'),
+    GIT('Step 5: two galaxies merge, tails form, energy drift under 0.1%'),
   ],
-  // Step 8: compare rotation curves with observations
+  // Step 8: Go further, rotation curves (an extra: called by name, not by number)
   [
     {
       task: 'Measure the rotation curve of galaxy A\'s stars: in rings 2 kpc wide, average each star\'s speed **around** the centre, at the start and after 50 time units alone.',
-      where: '**py/rotation.py**: a function {{ring_speeds(p, n_disc, edges)}} that returns ring centres and mean speeds in km/s. Use **ic/galaxy_a.bin** and **out/galaxy_a/snap_01000.bin** from step 7.',
+      goal: 'You already have galaxy A on its own, **ic/galaxy_a.bin**, and its snapshot after 50 time units alone, **out/galaxy_a/snap_01000.bin**, from step 5. Here you measure how fast its stars go round, and compare that with a real galaxy.',
+      where: '**py/rotation.py** (new: {{touch py/rotation.py}}): a function {{ring_speeds(p, n_disc, edges)}} that returns ring centres and mean speeds in km/s. Use **ic/galaxy_a.bin** and **out/galaxy_a/snap_01000.bin** from step 5.',
       pattern: L(
         '# the part of a velocity going round a centre, for points in a plane',
         'x, y = pts[:, 0] - cx, pts[:, 1] - cy',
@@ -914,7 +1301,7 @@ export const TASKS: BuildTask[][] = [
       ),
       patternNote: 'The direct summation of step 2, in NumPy, for 64 points round each ring. The inward pull is minus the part of {{a}} along the radius; average it round the ring first, then take √(R × pull).',
       check: 'At R = 2, 4, 6, 8, 10, 12, 15, 20, 25, 30 kpc, with the halo: **124, 209, 241, 257, 265, 266, 276, 258, 242, 229** km/s. Disc alone: **115, 166, 174, 167, 157, 141, 131, 109, 96, 87**. Flat with the halo, falling to half without: the guide\'s result.',
-      mistakes: [['**The disc-only curve is about 10% above the formula from step 7**', 'Real: a flat disc pulls a little harder than a ball of the same mass. The step 7 speeds used the ball, an approximation worth one line in the README.']],
+      mistakes: [['**The disc-only curve is about 10% above the formula from step 5**', 'Real: a flat disc pulls a little harder than a ball of the same mass. The step 5 speeds used the ball, an approximation worth one line in the README.']],
     },
     {
       task: 'Download a published rotation curve from **SPARC** and read it in.',
@@ -939,69 +1326,110 @@ export const TASKS: BuildTask[][] = [
       where: '**README.md**, a section "Rotation curves", with the figure.',
       check: 'It cites SPARC and the galaxy, gives your units (1 kpc, 10¹⁰ suns, 207.4 km/s), and says: without extra unseen mass the speeds should fall (to about 87 km/s at 30 kpc here); observed ones stay flat; your halo of 40 × 10¹⁰ suns reproduces that. That is the dark matter argument, with the caveat that you chose the halo to do so.',
     },
-    GIT('Step 8: rotation curves with and without a halo against SPARC'),
+    GIT('Go further, rotation curves: with and without a halo, against SPARC'),
   ],
-  // Step 9: build the interactive 3D viewer and write it up
+  // Step 9 (page 6): build the interactive 3D viewer and write it up
   [
     {
-      task: 'Give **view.py** a second mode: load the merger snapshots in order, as one list of (N, 7) arrays.',
-      where: '**py/view.py**: a function {{load_snapshots(folder)}}. Keep step 1\'s discs as they were, behind {{if len(sys.argv) == 1:}}; {{python py/view.py out/merger}} shows the merger.',
+      task: 'Give **view.py** a second mode that loads the merger snapshots in order, as one list of (N, 7) arrays.',
+      goal: 'Watch the merger in 3D: the viewer loads the **20** snapshots of your run in time order and plays them like a film. Running and watching are kept apart, so turning the camera stays smooth.',
+      how: [
+        '{{glob}} finds every file whose name matches a pattern; {{sorted}} puts them in name order, which is time order thanks to the 5-digit step numbers.',
+        '{{np.fromfile(f).reshape(-1, 7)}} turns each file back into an (N, 7) array: −1 means "work out N yourself".',
+        'Keep step 1\'s discs as they were, behind {{if len(sys.argv) == 1:}}. With a folder name, {{python py/view.py out/merger}}, show the merger instead.',
+      ],
+      where: '**py/view.py**: a function {{load_snapshots(folder)}}, and the mode choice at the bottom.',
       pattern: L(
         'import glob',
         'files = sorted(glob.glob(folder + "/snap_*.bin"))',
         'snaps = [np.fromfile(f).reshape(-1, 7) for f in files]',
       ),
-      patternNote: 'The 5-digit step number in each name ({{snap_00100}}) makes alphabetical order the same as time order.',
+      patternNote: 'Copy it into {{load_snapshots}} and return {{snaps}}.',
+      names: [['folder', 'the folder from the command line, {{sys.argv[1]}}']],
       check: '{{len(snaps)}} is **20** for the 100-unit run, each of shape **(6000, 7)**.',
       mistakes: [['**The film jumps back and forth in time**', 'The files were not sorted, or the number was written without leading zeros (snap_100 after snap_1000).']],
     },
     {
-      task: 'Colour every particle by the galaxy it started in, and make the halo faint so the stars\' tails stand out.',
+      task: 'Colour every particle by the galaxy it started in, and make the halo faint.',
+      goal: 'Tell the galaxies apart at a glance: 3,000 blue, 3,000 orange, with the halo particles a faint haze so the disc stars\' tails stand out.',
+      how: [
+        'Rows 0 to 2999 are galaxy A and 3000 to 5999 galaxy B: the order you stacked them in step 5.',
+        'Within each galaxy the disc comes first (1,500 rows), then the halo (1,500 rows).',
+        'The 4th number in a colour row is the opacity. Set it to about 0.1 for the halo rows, 1500 to 2999 and 4500 to 5999.',
+      ],
       where: '**py/view.py**, once, before the first {{set_data}}.',
       pattern: L(
         'colours = np.zeros((n, 4), dtype=np.float32)',
         'colours[:n // 2] = (0.35, 0.65, 1.0, 0.8)   # first group: blue',
         'colours[n // 2:] = (1.0, 0.55, 0.25, 0.8)   # second group: orange',
       ),
-      patternNote: 'The lesson\'s code. Rows 0 to 2999 are galaxy A, 3000 to 5999 galaxy B. Then set the opacity (the 4th number) of the halo rows, 1500 to 2999 and 4500 to 5999, to about 0.1.',
+      patternNote: 'The lesson\'s code. Add two lines after it for the halo rows\' opacity.',
+      names: [['n', '6000, all particles; so {{n // 2}} is 3000, where galaxy B starts']],
       check: '3,000 blue and 3,000 orange points; the discs bright, the halos a faint haze.',
+      hints: ['{{colours[1500:3000, 3] = 0.1}} and {{colours[4500:6000, 3] = 0.1}}'],
     },
     {
-      task: 'Play the snapshots: a timer shows the next one every few frames, and the space bar pauses.',
-      where: '**py/view.py**: reuse step 1\'s {{tick}} and timer.',
+      task: 'Test the guide\'s million points: fill the viewer with 1,000,000 random points and check it still turns smoothly.',
+      goal: 'The guide says VisPy can draw a million points: check it on your machine before you say so in the README. A million positions in float32 take 1,000,000 × 3 × 4 bytes = **12 MB**.',
+      how: [
+        'A temporary third mode, {{python py/view.py test}}: one million random points and nothing else.',
+        'Orbit and zoom. If it stays smooth, the viewer is not what limits you: the simulation is.',
+      ],
+      where: 'A temporary third mode in **py/view.py**, chosen when the argument is {{test}}.',
+      pattern: 'pts = np.random.default_rng(0).normal(0, 20, (1_000_000, 3)).astype(np.float32)',
+      patternNote: 'Then one {{set_data}} with {{pts}}, as in step 1.',
+      check: 'The positions take 1,000,000 × 3 × 4 = **12 MB** (the lesson\'s answer). Orbiting should stay smooth on most laptops. If it stutters, use {{size=1}}.',
+      mistakes: [['**You want to simulate the million too**', 'Not as a laptop afternoon. Your own numbers: one tree force calculation at 100,000 particles took seconds; a million is more than ten times that, every step, for thousands of steps. That is a long run on many cores, or a cluster. Show your real run, and say in the README that the viewer was tested at a million.']],
+    },
+    {
+      task: 'Play the snapshots: a timer shows the next one on every tick, and the space bar pauses.',
+      goal: 'The finished result: two galaxies approach, pass, throw out a blue and an orange tail and merge, while you orbit the camera round them. It is your step 5 figure, in 3D and moving.',
+      how: [
+        'Reuse step 1\'s {{tick}} and timer: each tick moves a frame counter on and shows that snapshot.',
+        'Loop back to the start at the end: {{k = (k + 1) % len(snaps)}}.',
+        'VisPy wants float32 positions: {{snaps[k][:, :3].astype(np.float32)}}.',
+        'A key-press handler starts or stops the timer when the space bar is pressed.',
+      ],
+      where: '**py/view.py**: the {{tick}} for the merger mode, and the key handler under it.',
       pattern: L(
         '@canvas.events.key_press.connect',
         'def on_key(event):',
         "    if event.key == 'Space':",
         '        timer.stop() if timer.running else timer.start()',
       ),
-      patternNote: 'In {{tick}}, move a frame counter on and call {{dots.set_data(snaps[k][:, :3].astype(np.float32), face_color=colours, size=2, edge_width=0)}}. Loop back to 0 at the end.',
+      patternNote: 'Copy the handler. In {{tick}}: {{dots.set_data(snaps[k][:, :3].astype(np.float32), face_color=colours, size=2, edge_width=0)}}.',
       check: 'The two galaxies approach, pass, throw out a blue and an orange tail, and merge. You can orbit the camera while it plays, or pause it and look round one moment.',
+      mistakes: [['**It plays far too fast to follow**', '20 snapshots at 60 ticks a second is a third of a second. Show each snapshot for several ticks, or make the timer\'s interval longer, about 0.2 s.']],
     },
     {
-      task: 'Test the guide\'s million points: fill the viewer with 1,000,000 random points and check it still turns smoothly.',
-      where: 'A temporary third mode, {{python py/view.py test}}.',
-      pattern: 'pts = np.random.default_rng(0).normal(0, 20, (1_000_000, 3)).astype(np.float32)',
-      check: 'The positions take 1,000,000 × 3 × 4 = **12 MB** (the lesson\'s answer). Orbiting should stay smooth on most laptops. If it stutters, use {{size=1}}.',
-      mistakes: [['**You want to simulate the million too**', 'Not as a laptop afternoon. Your own numbers: one tree force calculation at 100,000 particles took seconds; a million is more than ten times that, every step, for thousands of steps. That is a long run with OpenMP, or a cluster. Show your real run, and say in the README that the viewer was tested at a million.']],
+      task: 'Save a picture of the merger from the viewer, for the README.',
+      goal: 'The README\'s headline picture: the merged pair with both tails, at an angle, from your own viewer.',
+      how: [
+        '{{canvas.render()}} gives what the window shows as an image array, and {{io.write_png}} saves it.',
+        'Put it on the S key in your {{on_key}} handler. Pause at about t = 80, turn the camera until both tails show, and press S.',
+      ],
+      where: '**py/view.py**: {{from vispy import io}} at the top, and one more {{if}} in {{on_key}}.',
+      pattern: L(
+        "if event.key == 'S':",
+        '    img = canvas.render()',
+        '    io.write_png("figures/snapshot.png", img)',
+      ),
+      patternNote: 'Only the file name is yours.',
+      names: [['figures/snapshot.png', '**figures/merger_3d.png**']],
+      check: 'A PNG in **figures**, the size of the window, showing both tails.',
     },
     {
-      task: 'Write the README in the guide\'s order: the two-body verification, the force error curve, the profile, the four-stage speedup table with its checks, the energy drift, and the rotation curve comparison.',
-      where: '**README.md**: put the speedup table first, as the headline, then the sections you wrote in steps 3 to 8.',
+      task: 'Write the short README: the merger as the headline, then why to believe it, then its limits.',
+      goal: 'A reader sees the result first and the checks second. Most of the text is already in your sections from steps 3, 4 and 5: this card puts them in order and adds the limits.',
+      how: [
+        '**Headline**: **figures/merger_3d.png** and the merger figure, with N = 6,000, dt = 0.05, 2,000 steps, ε = 0.2 kpc, 471 million years and the largest drift.',
+        '**Verification**, as a chain: the two-body orbit against your Project 8 solver (step 2), leapfrog against RK4 (step 3), the tree against direct summation (step 4).',
+        '**Limits**: collisionless only; no gas and no star formation; idealised starting discs; a few thousand particles; a halo of heavy particles (8 times a disc star\'s mass) that thickens the disc (step 5: 0.2 to 0.8 kpc in 50 time units); the spherical approximation in the starting speeds.',
+        '**Machine**: processor, cores, compiler and flags, next to how long the merger took. If you did any Go further steps, add their results under their own headings.',
+      ],
+      where: '**README.md**: put the headline first, then the sections you wrote in steps 3 to 5, then Limits.',
       check: 'Every number in it comes from your own runs, with N, dt and ε next to it. Every figure in **figures/** is referred to at least once.',
     },
-    {
-      task: 'Write the **Limits** section.',
-      where: '**README.md**, last section.',
-      check: 'Collisionless only; no gas and no star formation; idealised starting discs; and the halo. You used a **live halo of particles**, not the guide\'s static potential: say so, and that its heavy particles thicken the disc (step 7: 0.2 to 0.8 kpc in 50 time units). Add the few thousand particles, and the spherical approximation in the starting speeds.',
-    },
-    {
-      task: 'Record the machine next to the speedups.',
-      where: '**README.md**, under the speedup table.',
-      pattern: L('g++ --version', 'nproc            # number of cores (Git Bash and Linux)', 'nvidia-smi       # the GPU, if you have one'),
-      patternNote: 'On Windows the processor name is in **Settings → System → About**.',
-      check: 'Processor, cores, memory, GPU (or none), operating system, compiler version and the exact flags ({{-O3 -march=native -fopenmp}}).',
-    },
-    GIT('Step 9: merger viewer and write-up'),
+    GIT('Step 6: merger viewer and write-up'),
   ],
 ];
