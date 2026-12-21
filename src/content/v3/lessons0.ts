@@ -263,12 +263,12 @@ export const LAND_LESSONS: Lesson[][] = [
     { title: 'Open loop: flying with your eyes shut', subject: 'Control', screens: [
       ev('Taping the steering wheel', 'Imagine driving with the steering wheel taped in one position. On a perfectly straight road you would be fine. One bend, one gust of wind, and nothing corrects it.'),
       word('The word', 'Controls set once and never changed are called **open loop**. Nothing looks at where the aircraft actually is, so nothing fixes a mistake.'),
-      recall('You have seen this already', 'In step 8 your glide started with a slow wobble, the phugoid: height and speed swapping back and forth. With fixed controls, nothing stops that wobble from carrying the aircraft off the 3° line.'),
+      recall('You have seen this already', 'In step 7 your glide started with a slow wobble, the phugoid: height and speed swapping back and forth. With fixed controls, nothing stops that wobble from carrying the aircraft off the 3° line.'),
       turnR('Why can a fixed C_L and throttle not hold the 3° line all the way down?', 'Because nothing measures how far off the line the aircraft is. Any wobble, gust or small error just stays and grows.'),
     ] },
     { title: 'What survivable means', subject: 'Physics', screens: [
       ev('A chair or a roof', 'Jump off a chair and you are fine. Jump off a roof and you are not. Same you, same ground. What changed is how fast you were going down when you hit.'),
-      recall('From step 9', 'How fast the aircraft goes down is the **sink rate**: speed × sin θ. Under about 3 m/s is a normal landing.'),
+      word('The word', 'How fast the aircraft goes down is the **sink rate**: speed × sin θ, the down side of the velocity triangle. 70 m/s down a 3° slope sinks at 70 × sin 3° = 3.664 m/s. Under about 3 m/s is a normal landing.'),
       board('Why a little more sink hurts a lot', ['The energy the wheels must absorb is ½ × m × sink²', 'sink 3 m/s  →  3² = 9', 'sink 9 m/s  →  9² = 81', '81 ÷ 9 = 9 times the energy, from 3 times the sink']),
       word('Recording a landing', 'Your {{touchdown}} function will store what happened in a dictionary, by name: {{{\'sink\': 2.1, \'speed\': 38.0, \'x\': 420} }}. You already know dictionaries from step 1.'),
       turnN('Landing at **9 m/s** of sink instead of **3 m/s**: how many times more energy does the undercarriage absorb?', 9, 0, '(9 ÷ 3)² = 3² = **9** times.'),
@@ -413,7 +413,7 @@ export const LAND_LESSONS: Lesson[][] = [
       turnR('Your controller scores the same on training and unseen conditions. What should you check first?', 'That the unseen conditions really are different from training. Identical scores usually mean a bug, such as testing on the training set.'),
     ] },
     { title: 'Comparing two results honestly', subject: 'Statistics', screens: [
-      recall('From step 16', 'Every survival rate comes with a standard error: how much it would wobble if you ran it again.'),
+      recall('From Go further: noisy world', 'Every survival rate comes with a standard error: how much it would wobble if you ran it again.'),
       board('Is the drop real?', ['training: 96% ± 0.6 points', 'unseen:   88% ± 1.0 points', 'gap = 8 points', 'the gap is far bigger than either error: the drop is real']),
       word('The rule of thumb', 'If two results differ by less than about two standard errors, you cannot tell them apart. Say so, rather than claiming one is better.'),
       turnN('Training **95%**, unseen **90%**. How big is the gap, in percentage points?', 5, 0, '95 − 90 = **5 points**.'),
@@ -424,13 +424,13 @@ export const LAND_LESSONS: Lesson[][] = [
     { title: 'How a results report is built', subject: 'Science', screens: [
       ev('A court case', 'A good case states the claim, shows the evidence, and is honest about what it cannot prove. A good report does the same.'),
       word('The six parts', '**Question**, **model and assumptions**, **verification** (is the code doing the maths right?), **validation** (is the maths a good enough picture of reality?), **results with uncertainty**, and **limits**. The Report template page has all six.'),
-      word('Verification and validation', 'Your trim-speed test is **verification**: the code matches the formula. Comparing against a real aircraft\'s numbers would be **validation**. They answer different questions.'),
+      word('Verification and validation', 'Your glide-distance test is **verification**: the code matches the formula. Comparing against a real aircraft\'s numbers would be **validation**. They answer different questions.'),
       turnR('Your tests pass. Does that prove the simulation matches a real aircraft?', 'No. Passing tests is verification: the code computes your formulas correctly. Whether the formulas describe a real aircraft is validation, a separate question.'),
     ] },
     { title: 'Why real autopilots are not learned', subject: 'Control', screens: [
       ev('A bridge', 'Nobody opens a bridge because it held up during a few test drives. Engineers calculate that it will hold, with a margin, before anyone crosses it.'),
-      word('Proof, not just results', 'An aircraft autopilot must be certified. A PID has a stability margin you can calculate and prove. A controller found by evolution has numbers that work in tests, but no proof of what it does in a situation nobody tried.'),
-      turnR('Why does a certified autopilot use PID rather than your evolved controller, even if the evolved one scored better?', 'Because a PID\'s stability can be proved mathematically; the evolved controller\'s behaviour can only be tested, never proved, and certification needs proof.'),
+      word('Proof, not just results', 'An aircraft autopilot must be certified. A PID has a stability margin you can calculate and prove. A controller that learns its own numbers (you can build one in Go further: learning) has numbers that work in tests, but no proof of what it does in a situation nobody tried.'),
+      turnR('Why do certified autopilots use a PID like yours, rather than a controller that learned its numbers, even one that scored better in tests?', 'Because a PID\'s stability can be proved mathematically; a learned controller\'s behaviour can only be tested, never proved, and certification needs proof.'),
     ] },
   ],
 ];

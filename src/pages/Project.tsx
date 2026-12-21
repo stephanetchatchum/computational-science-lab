@@ -5,7 +5,7 @@ import { useApp } from '../state/AppState';
 import { GUIDES_2D, isUnlocked, milestonesFor, revisionsFor, type Project as P } from '../content/curriculum';
 import { FINDINGS, DECISIONS } from '../content/audit';
 import type { Lesson, LessonScreen, BuildTask } from '../content/legacy/curriculum.js';
-import { effectiveGuide, specText, validationText, stepParts, type EffGuide, type EffStep } from '../content/guides';
+import { effectiveGuide, specText, validationText, type EffGuide, type EffStep } from '../content/guides';
 import { HERO_VIZ, guideMarkdown, comeBackCommands } from '../content/legacy/guideExtras.js';
 import { REDESIGNED_HERO } from '../content/redesigned';
 import { Md, Html, paragraphs, stripMarkup } from '../components/Markup';
@@ -157,7 +157,7 @@ function TaskList({ tasks, guideKey, stepKey }: { tasks: BuildTask[]; guideKey: 
   );
 }
 
-function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey }: { n: number; total: number; st: EffStep; done: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void; pid: string; guideKey: string }) {
+function StepView({ n, label, isLast, st, done, onToggle, onPrev, onNext, pid, guideKey }: { n: number; label: string; isLast: boolean; st: EffStep; done: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void; pid: string; guideKey: string }) {
   const { state } = useApp(); const a = state.settings.assistance;
   const [showOrig, setShowOrig] = useState(false);
   const L = useLessons(st.lessons, guideKey, st.key);
@@ -175,7 +175,7 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
     <article ref={card} id={`step-${n}`} className={`step-card ${inLesson ? 'is-lesson' : 'is-build'}`} aria-labelledby={`st-${n}`}>
       <div className="tag-row">
         {n > 0 && <span className={`mode-chip ${inLesson ? 'm-lesson' : 'm-build'}`}>{inLesson ? 'Learn' : 'Build'}</span>}
-        <span className="kicker">Step {n} of {total - 1}</span>
+        <span className="kicker">{label}</span>{st.extra && <span className="badge violet">optional</span>}
         {st.origin === 'added' && <span className="badge violet">new step · audit {st.item}</span>}
         {st.revised && <span className="badge violet">revised · audit {st.item}</span>}
         {st.revised && <button className="btn small ghost" onClick={() => setShowOrig(o => !o)}>{showOrig ? 'Show revised' : 'Show original text'}</button>}
@@ -195,7 +195,7 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
       {s.run && <div className="block"><div className="lbl run">Run this</div><CodeBlock code={s.run} kind="cmd" /></div>}
       {s.see && <div className="block"><div className="lbl see">You should see</div><div className="see"><Md text={s.see} /></div></div>}
       {s.hint && <div className="block">{a === 'full' ? <div className="hint"><Md text={s.hint} /></div> : <Reveal label="Show hint" prompt="Stuck on this step?"><div className="hint"><Md text={s.hint} /></div></Reveal>}</div>}
-      {n === total - 1 && <p className="notice" style={{ margin: '10px 0 0' }}>
+      {isLast && <p className="notice" style={{ margin: '10px 0 0' }}>
         This write-up is the artefact that outlives the project. Put it in the repository as <code>REPORT.md</code>,
         in the standard six sections: problem, model and assumptions, verification, validation, results with
         uncertainty, limits. <Link to="/report">The report template</Link> says what goes in each and what is
@@ -207,8 +207,8 @@ function StepView({ n, total, st, done, onToggle, onPrev, onNext, pid, guideKey 
         <button className="btn ghost" onClick={onPrev} disabled={n === 0}>← Back</button>
         <span className="spacer" />
         <Link className="btn small ghost" to={`/journal?new=debugging&ref=${pid}&step=${n}`}>Log a debugging lesson</Link>
-        {<button className={`btn ${done ? '' : 'primary'}`} onClick={() => { onToggle(); if (!done) onNext(); }}>{done ? 'Untick' : n === total - 1 ? 'Done' : 'Done — next step →'}</button>}
-        {done && n < total - 1 && <button className="btn ghost" onClick={onNext}>Next →</button>}
+        {<button className={`btn ${done ? '' : 'primary'}`} onClick={() => { onToggle(); if (!done) onNext(); }}>{done ? 'Untick' : isLast ? 'Done' : st.extra ? 'Done — back to the main path →' : 'Done — next step →'}</button>}
+        {done && !isLast && <button className="btn ghost" onClick={onNext}>Next →</button>}
       </div>}
     </article>
   );
@@ -220,24 +220,27 @@ function BuildTab({ p, eg, guideKey }: { p: P; eg: EffGuide; guideKey: string })
   const prog = state.guideProgress[guideKey] || {};
   const steps = eg.steps;
   const want = params.get('step');
-  const firstOpen = Math.max(0, steps.findIndex(s => !prog[s.key] && !s.optional));
+  // The main path; "Go further" extras sit outside it and are numbered separately.
+  const main = steps.map((_, i) => i).filter(i => !steps[i].extra);
+  const extras = steps.map((_, i) => i).filter(i => steps[i].extra);
+  const firstOpen = Math.max(0, steps.findIndex(s => !prog[s.key] && !s.optional && !s.extra));
   const cur = Math.min(steps.length - 1, want !== null ? Number(want) : firstOpen);
   const [all, setAll] = useState(false);
   const go = (n: number) => { params.set('step', String(Math.max(0, Math.min(steps.length - 1, n)))); setParams(params, { replace: true }); window.scrollTo({ top: 0, behavior: state.settings.reducedMotion ? 'auto' : 'smooth' }); };
   const toggle = (i: number) => toggleStep(guideKey, steps[i].key, `${p.id} step ${i}: ${stripMarkup(steps[i].t)}`);
-  // Long projects come in parts of about ten hours; only the current part's steps are shown.
-  const parts = eg.guide.parts ?? [];
-  const partOf = stepParts(eg);
-  const curPart = Math.max(0, partOf[cur] ?? 0);
-  const inPart = (i: number) => !parts.length || partOf[i] === curPart;
-  const partDone = (pi: number) => steps.every((s, i) => partOf[i] !== pi || s.optional || prog[s.key]);
-  const shown = steps.map((_, i) => i).filter(inPart);
-  const doneN = shown.filter(i => prog[steps[i].key] && !steps[i].optional).length, req = shown.filter(i => !steps[i].optional).length;
+  const req = main.filter(i => !steps[i].optional), doneN = req.filter(i => prog[steps[i].key]).length;
+  // Where Back and Next go: along the main path, or back to it from an extra.
+  const pos = (i: number) => main.indexOf(i);
+  const nextOf = (i: number) => (steps[i].extra ? main.find(m => m > i) ?? main[main.length - 1] : main[pos(i) + 1] ?? i);
+  const prevOf = (i: number) => (steps[i].extra ? [...main].reverse().find(m => m < i) ?? 0 : main[pos(i) - 1] ?? i);
   useEffect(() => { if (all && want !== null) document.getElementById(`step-${want}`)?.scrollIntoView(); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
+  const view = (i: number) => steps[i].extra
+    ? <StepView key={steps[i].key} n={i} label={`Go further ${extras.indexOf(i) + 1} of ${extras.length}`} isLast={false} st={steps[i]} pid={p.id} guideKey={guideKey} done={!!prog[steps[i].key]} onToggle={() => toggle(i)} onPrev={() => go(prevOf(i))} onNext={() => go(nextOf(i))} />
+    : <StepView key={steps[i].key} n={i} label={`Step ${pos(i)} of ${main.length - 1}`} isLast={pos(i) === main.length - 1} st={steps[i]} pid={p.id} guideKey={guideKey} done={!!prog[steps[i].key]} onToggle={() => toggle(i)} onPrev={() => go(prevOf(i))} onNext={() => go(nextOf(i))} />;
   return (
     <div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        <span className="faint" style={{ fontSize: '.85rem' }}>{parts.length ? `Part ${curPart + 1} of ${parts.length} · ` : ''}{doneN} of {req} steps done</span>
+        <span className="faint" style={{ fontSize: '.85rem' }}>{doneN} of {req.length} steps done</span>
         <span className="spacer" />
         <div className="seg" role="group" aria-label="Commands for">{(['win', 'gitbash', 'unix'] as const).map(o => <button key={o} className={state.settings.os === o ? 'on' : ''} onClick={() => setSettings({ os: o })}>{OS_LABEL[o]}</button>)}</div>
         <select aria-label="Help level" value={state.settings.assistance} onChange={e => setSettings({ assistance: e.target.value as 'full' | 'guided' | 'independent' })} style={{ width: 'auto' }}>
@@ -245,24 +248,16 @@ function BuildTab({ p, eg, guideKey }: { p: P; eg: EffGuide; guideKey: string })
         </select>
         <button className="btn small ghost" onClick={() => setAll(a => !a)}>{all ? 'One step at a time' : 'Show all steps'}</button>
       </div>
-      {parts.length > 0 && <nav className="parts" aria-label="Parts">
-        {parts.map((pt, pi) => <button key={pi} className={`${pi === curPart ? 'on' : ''} ${partDone(pi) ? 'done' : ''}`} aria-current={pi === curPart ? 'true' : undefined}
-          onClick={() => { setAll(false); const first = partOf.indexOf(pi); const open = steps.findIndex((s, i) => partOf[i] === pi && !prog[s.key] && !s.optional); go(open >= 0 ? open : first); }}>
-          <span className="part-n">{partDone(pi) ? '✓ ' : ''}Part {pi + 1}</span> {pt.t}</button>)}
-      </nav>}
-      {parts.length > 0 && <p className="part-goal"><b>By the end of Part {curPart + 1}:</b> {parts[curPart].finish}</p>}
-      {parts.length > 0 && partDone(curPart) && <div className="part-done" role="status">
-        <b>Part {curPart + 1} done.</b> {parts[curPart].finish}
-        {curPart < parts.length - 1 && <> <button className="btn small primary" onClick={() => go(partOf.indexOf(curPart + 1))}>Start Part {curPart + 2}: {parts[curPart + 1].t} →</button></>}
-      </div>}
       <nav className="stepper" aria-label="Steps">
-        {steps.map((s, i) => !inPart(i) ? null : <button key={s.key} title={stripMarkup(s.t)} aria-label={`Step ${i}${prog[s.key] ? ' (done)' : ''}`} aria-current={i === cur ? 'step' : undefined}
-          className={`${prog[s.key] ? 'done' : ''} ${i === cur ? 'on' : ''} ${s.origin === 'added' ? 'added' : ''} ${s.optional ? 'opt' : ''}`} onClick={() => { setAll(false); go(i); }}>{prog[s.key] ? '✓' : i}</button>)}
+        {main.map((i, k) => { const s = steps[i]; return <button key={s.key} title={stripMarkup(s.t)} aria-label={`Step ${k}${prog[s.key] ? ' (done)' : ''}`} aria-current={i === cur ? 'step' : undefined}
+          className={`${prog[s.key] ? 'done' : ''} ${i === cur ? 'on' : ''} ${s.origin === 'added' ? 'added' : ''} ${s.optional ? 'opt' : ''}`} onClick={() => { setAll(false); go(i); }}>{prog[s.key] ? '✓' : k}</button>; })}
       </nav>
       {cur === 0 && !all && startEpisode(p.id) && !state.guideProgress[p.id]?.['ep:' + startEpisode(p.id)!.id] && <EpisodeCard ep={startEpisode(p.id)!} />}
-      {(all ? shown : [cur]).map(i => (
-        <StepView key={steps[i].key} n={i} total={steps.length} st={steps[i]} pid={p.id} guideKey={guideKey} done={!!prog[steps[i].key]} onToggle={() => toggle(i)} onPrev={() => go(i - 1)} onNext={() => (parts.length && partOf[i + 1] !== partOf[i] ? window.scrollTo({ top: 0, behavior: state.settings.reducedMotion ? 'auto' : 'smooth' }) : go(i + 1))} />
-      ))}
+      {(all ? main : [cur]).map(view)}
+      {extras.length > 0 && <details className="extras" open={!!steps[cur]?.extra}>
+        <summary>Go further (optional) · {extras.length} extra steps, for after you finish</summary>
+        <ul>{extras.map(i => <li key={steps[i].key}><button className={`linklike ${i === cur ? 'on' : ''}`} onClick={() => { setAll(false); go(i); }}>{prog[steps[i].key] ? '✓ ' : ''}{stripMarkup(steps[i].t)}</button> <span className="faint">{steps[i].extra}</span></li>)}</ul>
+      </details>}
       {SNAPSHOTS[p.id] && <details style={{ marginTop: 16 }}>
         <summary className="muted" style={{ fontSize: '.88rem' }}>API down? Backup data for this project</summary>
         <ul className="list" style={{ marginTop: 8, fontSize: '.88rem' }}>{SNAPSHOTS[p.id].map(s => <li key={s.file}>{s.what}: <a href={snapshotUrl(s.file)} target="_blank" rel="noreferrer"><code>{s.file}</code></a></li>)}</ul>

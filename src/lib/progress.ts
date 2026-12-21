@@ -9,14 +9,14 @@ export function eg(s: AppState, p: Project): EffGuide | undefined {
   if (!m.has(p.id)) m.set(p.id, effectiveGuide(p, s.approvals));
   return m.get(p.id);
 }
-export function stepCount(s: AppState, p: Project) { return eg(s, p)?.steps.filter(x => !x.optional).length ?? 0; }
+export function stepCount(s: AppState, p: Project) { return eg(s, p)?.steps.filter(x => !x.optional && !x.extra).length ?? 0; }
 export function stepsDone(s: AppState, p: Project) {
   const g = eg(s, p); if (!g) return 0; const prog = s.guideProgress[p.id] || {};
-  return g.steps.filter(x => !x.optional && prog[x.key]).length;
+  return g.steps.filter(x => !x.optional && !x.extra && prog[x.key]).length;
 }
 export function firstOpenStep(s: AppState, p: Project): number | null {
   const g = eg(s, p); if (!g) return null; const prog = s.guideProgress[p.id] || {};
-  const i = g.steps.findIndex(x => !x.optional && !prog[x.key]); return i < 0 ? null : i;
+  const i = g.steps.findIndex(x => !x.optional && !x.extra && !prog[x.key]); return i < 0 ? null : i;
 }
 export function checksDone(s: AppState, p: Project) {
   const g = eg(s, p); if (!g) return { done: 0, total: 0 }; const prog = s.guideProgress[p.id] || {};

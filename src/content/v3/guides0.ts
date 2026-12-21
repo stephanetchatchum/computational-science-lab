@@ -32,7 +32,8 @@ def test_stall_is_slower_with_more_lift_coefficient():
     assert trim_speed(2200.0, 16.0, 1.6, 1.225) < trim_speed(2200.0, 16.0, 0.9, 1.225)
 `;
 
-const LAND_TB = `from src.flight import glide_distance
+const LAND_TB = `import numpy as np
+from src.flight import glide_distance
 
 def test_glide_ratio_sets_the_distance_exactly():
     # Engine out: every metre of height buys you L/D metres forward.
@@ -176,11 +177,11 @@ export const LAND_GUIDE: Guide = {
       [
         'On paper: work out the stall speed for 2,200 kg, a 16 m² wing, ρ = 1.225 and C_L = 1.6.',
         'In **src/flight.py** write {{trim_speed(mass, area, cl, rho)}}.',
-        'Open **tests/test_land.py**, paste the two tests below, and run them.',
-        'Then fly the aircraft at exactly that speed with C_L = 1.6, and watch it hold its height.',
+        'You already have **tests/test_land.py** from step 7. Paste the two tests below into it, and run them.',
+        'Then use {{trim_speed}} for {{STALL_SPEED}} in **src/approach.py** (step 8), in place of the formula you typed there.',
       ],
       'python -m pytest -q tests/test_land.py',
-      '**2 passed**, and an aircraft flying level at 37.1 m/s with the lift arrow exactly as long as the weight arrow.',
+      'Two more tests passing: **3 passed** if this is your first Go further step. {{STALL_SPEED}} is still 37.0999 m/s.',
       'VERIFIED: 37.10 m/s. If you got about 1,376 you forgot the square root; if about 11.85, you forgot to multiply by g.',
       LAND_TA,
     ),
@@ -188,14 +189,15 @@ export const LAND_GUIDE: Guide = {
       'Add drag, and glide with the engine off',
       'Now the aircraft has to earn its speed. You will see it settle into a glide on its own, and find out whether it reaches the runway.',
       [
-        'Write {{drag(v, cd, rho, area)}} and {{glide_distance(height, ld)}} in **src/flight.py**, and add the glide test below.',
+        'In **main.py**, set C_L to its maximum, 1.6, and work out in code the speed at which that holds up the weight: about 37.1 m/s.',
+        'Write {{drag(v, cd, rho, area)}} and {{glide_distance(height, ld)}} in **src/flight.py**. Make **tests/test_land.py** with the glide test below, your first test.',
         'In main.py, compute γ from the velocity every frame and split lift and drag into forward and upward parts.',
-        'Start at 600 m and 37.1 m/s, C_L = 1.6 and C_D = 1.6 / 17, engine off. Draw the path behind the aircraft as a line.',
+        'Start at 600 m and 37.1 m/s, C_L = 1.6 and C_D = 1.6 / 17, engine off.',
         'Before you run: will it reach the threshold? You know the distance and the glide ratio.',
       ],
       'python -m pytest -q tests/test_land.py && python -m src.main',
-      '**3 passed**, and an aircraft that wobbles gently, then settles into a straight glide at about 3.4°, and touches down about 1.2 km **short** of the runway.',
-      'VERIFIED: 600 × 17 = 10,200 m of glide against 11,449 m to go. The early wobble is real; it is called the phugoid, a slow swap between height and speed that real aircraft do too.',
+      '**1 passed**, and an aircraft that wobbles gently, then settles into a straight glide at about 3.4°, and touches down about 1.2 km **short** of the runway.',
+      'VERIFIED: C_L 1.6 holds 2,200 kg up at √(2 × 2,200 × 9.81 ÷ (1.225 × 16 × 1.6)) = 37.10 m/s. 600 × 17 = 10,200 m of glide against 11,449 m to go; the glide lands about 1,241 m short after about 276 s. The early wobble is real; it is called the phugoid, a slow swap between height and speed that real aircraft do too.',
       LAND_TB,
     ),
     S(
@@ -203,39 +205,39 @@ export const LAND_GUIDE: Guide = {
       'Numbers you can watch while it flies are how you will catch mistakes from now on.',
       [
         'Write {{sink_rate(speed, slope_deg)}} in **src/flight.py** and add the sink-rate test below.',
-        'Add a readout: height, speed, sink rate, and distance to the threshold.',
-        'Fly the glide again and read the sink rate when it settles.',
+        'You already have a readout from step 8 (height, sink, distance to go). Add the speed to it.',
+        'Check the readout\'s first sink against {{sink_rate(70, 3)}}.',
       ],
       'python -m pytest -q tests/test_land.py && python -m src.main',
-      '**4 passed**, and a live readout. In the steady glide the sink rate settles near 2.2 m/s.',
-      'VERIFIED: 37.1 m/s at about 3.37° gives a sink rate of about 2.18 m/s.',
+      'One more test passing (**2 passed** if this is your first Go further step), and a readout that starts at about 70.0 m/s and 3.66 m/s of sink.',
+      'VERIFIED: 70 m/s on 3° gives a sink rate of 3.664 m/s. (In the step 7 glide, 37.1 m/s at about 3.37° gives about 2.18 m/s.)',
       LAND_TC,
     ),
     S(
       'Prove your time step is small enough',
       'This is the lesson that follows you through every project in this curriculum. Right now your step size is a guess.',
       [
-        'Move the physics into {{step_aircraft(state, cl, cd, throttle, dt)}} in **src/flight.py**. The state is a dictionary with {{z}}, {{y}}, {{vz}} and {{vy}}. Thrust is {{throttle}} × 6,000 N, along the path.',
-        'Add the two tests below. Then fly the same 60 s glide at dt = 0.05, 0.025 and 0.0125 and print the final height for each.',
+        'You already have {{step_aircraft(state, cl, cd, throttle, dt)}} in **src/flight.py** from step 8, and a fixed step of 0.05 s in **src/approach.py**. Now prove that step is small enough.',
+        'Add the two tests below (they use {{trim_speed}} from Go further: stall test, so do that one first). Then fly the same 60 s glide at dt = 0.05, 0.025 and 0.0125 and print the final height for each.',
         'Then try dt = 2.0 and watch what happens.',
       ],
       'python -m pytest -q tests/test_land.py',
-      '**6 passed**. The final heights differ by about 0.30, 0.135 and 0.064 m: each halving roughly halves the change. At dt = 2.0 the flight swings wider and wider, goes through the ground, and Python stops with an **OverflowError**.',
+      'Two more tests passing (**5 passed** after Go further: stall test, **6** if you also did Go further: instruments). The final heights differ by about 0.30, 0.135 and 0.064 m: each halving roughly halves the change. At dt = 2.0 the flight swings wider and wider, goes through the ground, and Python stops with an **OverflowError**.',
       'VERIFIED with a reference solution that changes the speed first, then moves (as you have since step 4): 60 s of glide from 600 m ends at 469.164, 469.464, 469.599, 469.663 m for dt = 0.1, 0.05, 0.025, 0.0125. Moving with the old speed first gives 469.458, 469.604, 469.668, 469.697: also first order, just from the other side.',
       LAND_T2,
     ),
     S(
       'Fly the glideslope and crash',
-      'Now the aircraft can fly, so you can try to land it. You will fail, and the number that tells you how badly is the one the rest of the project optimises.',
+      'Now the aircraft can fly, so you can try to land it. You will fail, and the number that tells you how badly is the one the rest of the project tries to bring down.',
       [
-        'Open **src/approach.py**. Start the aircraft where you placed it, 600 m up on the 3° line, and hold a 3° descent toward the threshold.',
-        'Define the landing: {{touchdown}} records sink rate, speed, and how far along the runway you touched.',
-        'Decide what survivable means and write it down: under about 3 m/s of sink, on the runway, not stalled.',
-        'Fly it with a fixed C_L and throttle and watch what happens.',
+        'Move the physics out of {{update()}} into {{step_aircraft(state, cl, cd, throttle, dt)}} in **src/flight.py**, with a fixed step of 0.05 s, so a whole approach can be flown without a window and comes out the same every run.',
+        'Open **src/approach.py**. Start the aircraft where you placed it, 600 m up on the 3° line, flying down it at 70 m/s.',
+        'Define the landing: {{touchdown}} records sink rate, speed, and how far along the runway you touched. Decide what survivable means and write it down: under 3 m/s of sink, on the runway, not stalled.',
+        'Fly it with a fixed C_L and the engine at idle, then replay the flight in **main.py** with a live sink-rate readout.',
       ],
       'python -m src.main',
       'An aircraft that reaches the runway coming down at about 3.6 m/s of sink, over the 3 m/s limit for a normal landing. The readout tells you it arrived in the right place, too fast downward, and with no way to fix it.',
-      'Do not try to fix it by hand. The point of the next three steps is that you never hand-tune this: something else will.',
+      'VERIFIED: with C_L 0.45 at idle it touches down 264 m past the threshold after 167.8 s, at 3.55 m/s of sink; the readout stays between 3.45 and 3.69 m/s all the way down. Do not try to fix it by hand: in the next step a controller does it for you.',
     ),
     S(
       'Write the controller as numbers',
@@ -254,13 +256,14 @@ export const LAND_GUIDE: Guide = {
       'Write a PID, the way the certified ones are written',
       'Before anything learns, build the controller the real system uses. It is three numbers, and it gives you something to beat.',
       [
-        'Open **src/pid.py**. Hold the glideslope with proportional control alone: C_L = trim C_L + Kp times the height error. Watch what happens: with nothing to damp it, the swings grow until it crashes short.',
+        'Open **src/pid.py**. Copy your {{fly_open}} loop from step 8, start 30 m below the slope, and record the height error every step.',
+        'Hold the glideslope with proportional control alone: C_L = trim C_L + Kp times the height error, with the nose taking half a second to respond. Watch what happens: with nothing to damp it, the swings grow until it crashes short.',
         'Add the derivative term to damp the swings (it now settles, a few metres below the slope), then the integral term to remove that offset.',
         'Plot the height error against time for P, PD and PID on the same axes, and mark the overshoot and the settling time on each.',
       ],
       'python -m src.pid',
       'Three responses on one chart: P swinging wider until it crashes, PD settling a few metres below the slope, PID settling onto it.',
-      'VERIFIED: for a second-order response the overshoot is exp(-pi z / sqrt(1 - z^2)), so damping of 0.5 overshoots by 16.3%, 0.707 by 4.33% and 0.8 by 1.52%. Fit your measured overshoot to that formula and you have measured your own damping ratio.',
+      'VERIFIED: from 30 m low, P (Kp 0.005) crashes 2 km short; PD (Kd 0.015) never overshoots but is still 1.8 m low at 150 s; PID (Ki 0.0005) overshoots by 23.8%, settles within 1.5 m after 28.4 s and touches down at 3.64 m/s. For a second-order response the overshoot is exp(-pi z / sqrt(1 - z^2)), so damping of 0.5 overshoots by 16.3%, 0.707 by 4.33% and 0.8 by 1.52%. Fit your measured overshoot to that formula and you have measured your own damping ratio.',
     ),
     S(
       'Turn the gain up until it breaks',
@@ -324,40 +327,48 @@ export const LAND_GUIDE: Guide = {
       'If the unseen numbers are as good as the training ones, check that your unseen conditions really are different. That result is usually a bug, not a triumph.',
     ),
     S(
-      'Write it up',
-      'The validated flight model and the unseen-conditions result are the deliverable.',
+      'Add a flare, and write it up',
+      'First turn the hard arrival into a landing, then write down what you built. The validated flight model and a PID that lands safely are the deliverable.',
       [
-        'README: the three hand-checks with your numbers, the step-size convergence, the survival rate with its standard error, and the training-against-unseen comparison.',
-        '**Limits**: a point-mass aircraft with no real aerodynamics of the control surfaces, no ground effect, a simple wind model, and a controller with eight numbers in it.',
-        'Add a screenshot of the flare and the fitness-against-generation plot.',
+        'Give {{fly_pid}} a flare: below 10 m, add C_L in proportion to how much faster you are sinking than one third of your height per second.',
+        'README: the question, and the headline: with the flare the PID touches down at about 1.08 m/s, 161 m past the threshold; without it, 3.64 m/s.',
+        'The three hand-checks with your numbers (level C_L, the glide distance, the sink on a 3° slope), then the open-loop, P, PD, PID and PID-with-flare results in a small table.',
+        '**Limits**: a point-mass aircraft with no real aerodynamics of the control surfaces, no ground effect, no wind, and a flare tuned by hand for one calm approach.',
+        'Add a screenshot of the approach and the P, PD, PID chart.',
       ],
-      null,
-      'A README whose headline is the unseen-conditions survival rate, with the limits stated under it.',
-      'Say plainly that the real certified systems are classical control, not learned policies, and why: certification needs provable behaviour. Knowing that distinction is part of the result.',
+      'python -m src.pid',
+      'A flared touchdown at about 1.08 m/s that {{survived}} calls True, and a README whose headline is that landing, with the limits stated under it.',
+      'VERIFIED: with FLARE_HEIGHT 10 m, K_FLARE 0.1 and a target sink of height ÷ 3, the PID (Kp 0.005, Ki 0.0005, Kd 0.015, 30 m low at the start) starts the flare at about 166 s and touches down 161 m past the threshold at 1.08 m/s and 68.4 m/s, not stalled. Say plainly that the real certified systems are classical control like your PID, and why: certification needs provable behaviour. If you did any Go further steps, add their numbers under their own heading.',
     ),
   ],
   done: [
-    'Trim speed matches sqrt(2mg/(ρSC_L)): 37.10 m/s for the test aircraft.',
-    'Glide distance is exactly height times the glide ratio, and sink on a 3-degree slope at 70 m/s is 3.664 m/s.',
-    'Halving the time step changes the answer by under 1%, and a deliberately large step is shown to teleport through the ground.',
-    'Survival rate over 1,000 approaches is reported with its standard error.',
-    'The final number comes from runway, wind and weight the controller never trained on.',
+    'Level flight at 70 m/s needs C_L = 0.4494, and the wing at C_L 1.6 holds the weight at 37.10 m/s.',
+    'Glide distance is exactly height times the glide ratio (your test passes), and the engine-off glide from 600 m lands about 1.2 km short, as 600 × 17 predicts.',
+    'Flown open loop down the 3-degree glideslope, the aircraft touches down at about 3.55 m/s of sink: over the 3 m/s limit.',
+    'P, PD and PID on one chart with overshoot and settling time: the PID settles on the slope in about 28 s, and still lands at about 3.64 m/s because it has no flare.',
+    'With a 10 m flare the PID lands safely: about 1.08 m/s of sink, 161 m past the threshold, not stalled.',
+    'Go further (optional): a step-size convergence check, survival over 1,000 noisy approaches with its standard error, and a runway the controller never trained on.',
   ],
   stuck: [
-    ['The aircraft climbs away forever', 'Lift exceeds weight and nothing limits it. Cap the lift coefficient and check your trim speed test passes.'],
-    ['Every landing is perfect', 'Your time step is too large and the aircraft is skipping through the ground between steps. Halve it until the result stops changing.'],
-    ['Evolution finds a controller that never lands', 'Your fitness rewards staying alive. Add a time or fuel penalty and describe what changed.'],
+    ['The aircraft climbs away forever', 'Lift exceeds weight and nothing limits it. Check C_L: level flight at 70 m/s needs only 0.4494, and C_L 1.6 is only right at 37.1 m/s.'],
+    ['Every landing is perfect', 'Your step is too large or your loop stops in the wrong place. Use DT = 0.05, stop at the first step where y <= 0, and check that C_L 0.45 at idle lands at 3.55 m/s.'],
+    ['The PID swings wider and wider, even with the D term', 'Check that {{last_error}} starts at the first error (30), not 0, and that C_L follows the command through the half-second nose lag. With Kp 0.005, Ki 0.0005 and Kd 0.015 it settles in about 28 s.'],
   ],
 };
 // The lessons taught before each of the first ten build steps.
-// Four parts of about ten hours each, so there is a finish line every week.
-LAND_GUIDE.parts = [
-  { t: 'Make it fly', to: 6, finish: 'Your aircraft flies level on its own lift, with the force arrows on screen.' },
-  { t: 'Watch it crash', to: 11, finish: 'Your aircraft flies the approach and hits the runway at about 9 m/s, and the readout shows it.' },
-  { t: 'Make it land itself', to: 15, finish: 'A controller you wrote, then one that learned, lands the aircraft without you.' },
-  { t: 'Make it honest', to: 19, finish: 'It lands in wind, with one engine out, on a runway it has never seen, and the write-up shows it.' },
-];
-LAND_GUIDE.steps.forEach((st, i) => { if (LAND_LESSONS[i]) st.lessons = LAND_LESSONS[i]; if (LAND_TASKS[i]) st.tasks = LAND_TASKS[i]; });
+// One week, about ten hours: these steps are optional "Go further" extras, outside the main path.
+const LAND_EXTRAS: Record<number, string> = {
+  7: 'Find the stall speed and write your first test.',
+  9: 'Put the full instrument panel on screen.',
+  10: 'Prove your time step is small enough.',
+  12: 'Write the controller as a table of numbers.',
+  14: 'Turn the gain up until the controller breaks.',
+  15: 'Let a controller learn to land by itself.',
+  16: 'Add noisy sensors and gusts.',
+  17: 'Break one engine and add a crosswind.',
+  18: 'Test on a runway it has never seen.',
+};
+LAND_GUIDE.steps.forEach((st, i) => { if (LAND_LESSONS[i]) st.lessons = LAND_LESSONS[i]; if (LAND_TASKS[i]) st.tasks = LAND_TASKS[i]; if (LAND_EXTRAS[i + 1]) st.extra = LAND_EXTRAS[i + 1]; });
 
 /* ====================================================== n0p2 The Edge of Grip */
 const DRIVE_T1 = `import numpy as np

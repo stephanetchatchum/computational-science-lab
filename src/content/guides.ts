@@ -98,7 +98,7 @@ export function specText(p: Project, field: 'deliverableWhy', a: Approvals): { t
 }
 
 /** Steps that should count toward progress (optional steps do not block "next action"). */
-export const requiredSteps = (eg: EffGuide) => eg.steps.filter(s => !s.optional);
+export const requiredSteps = (eg: EffGuide) => eg.steps.filter(s => !s.optional && !s.extra);
 
 /** The project's validation list with approved audit fixes applied. */
 export function validationText(p: Project, a: Approvals): { text: string; item?: string }[] {
@@ -106,16 +106,3 @@ export function validationText(p: Project, a: Approvals): { text: string; item?:
   return p.validation.map((text, i) => (v?.[i] && isApproved(a, v[i].item) ? { text: v[i].text, item: v[i].item } : { text }));
 }
 
-/** Which part each step of the effective guide belongs to (-1 when the guide has no parts).
- *  Setup goes with the first part, the final Git step with the last, added audit steps with the step before them. */
-export function stepParts(eg: EffGuide): number[] {
-  const parts = eg.guide.parts;
-  if (!parts?.length) return eg.steps.map(() => -1);
-  let cur = 0;
-  return eg.steps.map(s => {
-    if (s.origin === 'setup') return 0;
-    if (s.origin === 'git') return parts.length - 1;
-    if (s.origin === 'original') { const k = Number(s.key.slice(1)); const i = parts.findIndex(p => k <= p.to); cur = i < 0 ? parts.length - 1 : i; }
-    return cur;
-  });
-}

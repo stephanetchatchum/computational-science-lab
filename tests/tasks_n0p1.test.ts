@@ -51,19 +51,24 @@ function fitness(r: { sink: number; x: number; landed: boolean }, stalled = fals
   if (!(r.x >= 0 && r.x <= 3000)) f -= 100;
   return f;
 }
-function flyPid(kp: number, ki: number, kd: number) {
+// The flare (step 19, page 10): below 10 m, add 0.1 × (sink − height ÷ 3) to the command, before the clip.
+function flyPid(kp: number, ki: number, kd: number, flare = false) {
   let s = start(); s.y -= 30;
-  let t = 0, cl = 0.45, I = 0, last = gs(s.z) - s.y;
+  let t = 0, cl = 0.45, I = 0, last = gs(s.z) - s.y, stalled = false;
+  let flareAt: { t: number; z: number; sink: number } | null = null;
   const T: number[] = [], E: number[] = [];
   while (s.y > 0 && t < 400) {
     const e = gs(s.z) - s.y;
     I += e * DT; const rate = (e - last) / DT; last = e;
-    const cmd = clip(0.45 + kp * e + ki * I + kd * rate, 0, 1.6);
+    let raw = 0.45 + kp * e + ki * I + kd * rate;
+    if (flare && s.y < 10) { if (!flareAt) flareAt = { t, z: s.z, sink: -s.vy }; raw += 0.1 * (-s.vy - s.y / 3); }
+    const cmd = clip(raw, 0, 1.6);
     cl += ((cmd - cl) * DT) / 0.5;
     s = step(s, cl, cdOf(cl), 0, DT); t += DT;
+    if (Math.hypot(s.vz, s.vy) < STALL) stalled = true;
     T.push(t); E.push(e);
   }
-  return { T, E, r: touch(s, t) };
+  return { T, E, r: touch(s, t), stalled, flareAt };
 }
 const overshoot = (E: number[]) => (Math.max(0, -Math.min(...E)) / E[0]) * 100;
 const settling = (T: number[], E: number[]) => { for (let i = E.length - 1; i >= 0; i--) if (Math.abs(E[i]) > 1.5) return T[i]; return 0; };
@@ -75,6 +80,11 @@ function period(T: number[], E: number[]) {
 }
 const se = (p: number, n: number) => Math.sqrt((p * (1 - p)) / n);
 
+// The page numbers main-path steps by position (guide 8, 11, 13, 19 show as 7, 8, 9, 10); Go further steps by name.
+const PAGE: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 8: 7, 11: 8, 13: 9, 19: 10 };
+const EXTRA_NAME: Record<number, string> = { 7: 'stall test', 9: 'instruments', 10: 'step size', 12: 'controller as numbers', 14: 'breaking gain', 15: 'learning', 16: 'noisy world', 17: 'crosswind', 18: 'unseen runway' };
+const COMMIT: Record<number, string> = Object.fromEntries(Array.from({ length: 19 }, (_, i) => i + 1).map(n => [n, PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `]));
+
 describe('Project 1 build tasks, steps 6 to 19: structure', () => {
   it('one task list per guide step, each ending with Git', () => {
     expect(LAND_TASKS.length).toBe(LAND_GUIDE.steps.length);
@@ -83,7 +93,7 @@ describe('Project 1 build tasks, steps 6 to 19: structure', () => {
       expect(t.length, `step ${i + 6}`).toBeGreaterThanOrEqual(2);
       expect(t.length, `step ${i + 6}`).toBeLessThanOrEqual(9);
       expect(t[t.length - 1].task).toMatch(/^Save your work to Git/);
-      expect(t[t.length - 1].pattern).toContain(`Step ${i + 6}:`);
+      expect(t[t.length - 1].pattern).toContain(COMMIT[i + 6]);
     });
   });
   it('no unfinished placeholders', () => {
@@ -219,6 +229,108 @@ describe('steps 11 and 12: approach and controller', () => {
     expect(-10 * 1 - 1500 / 100).toBe(-25);   // 1 km short only costs 15 points by distance
     const f = fly([0.45, 0, 0, 0, 0, 0]), o = flyOpen(0.45, 0);
     expect(f.sink).toBe(o.sink); expect(f.x).toBe(o.x);
+  });
+});
+
+describe('the one-week main path: steps 8, 11, 13 and 19 without the extras', () => {
+  const MAIN = [8, 11, 13, 19];
+  it('the main-path steps fit: 9 cards or fewer, last card Git, no extra', () => {
+    for (const n of MAIN) {
+      const t = LAND_TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(t[t.length - 1].pattern).toContain(COMMIT[n]);
+      expect(LAND_GUIDE.steps[n - 1].extra, `step ${n}`).toBeFalsy();
+    }
+    for (const n of [7, 9, 10, 12, 14, 15, 16, 17, 18]) expect(LAND_GUIDE.steps[n - 1].extra, `step ${n}`).toBeTruthy();
+  });
+  it('the main path never leans on an extra: no trim_speed, sink_rate, fly( or controls( before it is made', () => {
+    for (const n of MAIN) {
+      const text = JSON.stringify(LAND_TASKS[n - 1]) + JSON.stringify(LAND_GUIDE.steps[n - 1]);
+      expect(text, `step ${n}`).not.toMatch(/trim_speed|sink_rate\(|\{\{fly\(|controls\(|data\/best|fitness\.png/);
+    }
+  });
+  it('commit messages and step references use the numbers the page shows', () => {
+    expect(LAND_TASKS[7].at(-1)!.pattern).toContain('"Step 7: ');
+    expect(LAND_TASKS[10].at(-1)!.pattern).toContain('"Step 8: ');
+    expect(LAND_TASKS[12].at(-1)!.pattern).toContain('"Step 9: ');
+    expect(LAND_TASKS[18].at(-1)!.pattern).toContain('"Step 10: ');
+    expect(LAND_TASKS[6].at(-1)!.pattern).toContain('"Go further, stall test: ');
+    // Every learner-visible "step N" is a page number (1 to 10); Go further steps are called by name.
+    const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+    for (const [i, st] of LAND_GUIDE.steps.entries()) {
+      for (const m of (strip(st.tasks) + strip({ ...st, tasks: undefined })).matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(10);
+    }
+    for (const n of Object.keys(EXTRA_NAME).map(Number)) {
+      const first = LAND_TASKS[n - 1][0];
+      if ([7, 9, 10, 12].includes(n)) expect(first.goal, `step ${n}`).toMatch(/You already have/);
+    }
+  });
+  it('test counts: one test on the main path; the extras say how many more', () => {
+    expect(LAND_GUIDE.steps[7].see).toContain('**1 passed**');
+    expect(LAND_GUIDE.steps[7].code).toContain('import numpy as np');
+    expect(LAND_TASKS[7].map(t => t.check ?? '').join(' ')).toContain('**1 passed**');
+    expect(LAND_GUIDE.steps[6].see).toContain('**3 passed**');     // step 7 after the main path: 1 + 2
+    expect(LAND_GUIDE.steps[8].see).toContain('**2 passed**');     // step 9 first: 1 + 1
+    expect(LAND_TASKS[8].map(t => t.check ?? '').join(' ')).toContain('**4 passed** after Go further: stall test');   // 1 + 2 + 1
+    expect(LAND_GUIDE.steps[9].see).toContain('**5 passed**');     // step 10 after 7: 1 + 2 + 2
+    expect(1 + 2 + 1 + 2).toBe(6);
+    for (const n of [11, 13, 19]) expect(JSON.stringify(LAND_TASKS[n - 1]) + (LAND_GUIDE.steps[n - 1].see ?? '')).not.toMatch(/\d passed/);
+  });
+  it('step 8: C_L 1.6 at 37.1 m/s holds the weight', () => {
+    const v = Math.sqrt((2 * MASS * G) / (RHO * AREA * 1.6));
+    expect(v).toBeCloseTo(37.0999, 4);
+    expect(lift(v, 1.6)).toBeCloseTo(MASS * G, 6);
+    expect(MASS * G).toBeCloseTo(21582, 6);
+    expect(600 * 17 - 11448.68).toBeCloseTo(-1248.68, 2);
+  });
+  it('step 8: the phugoid angles quoted in the last card', () => {
+    let s: St = { z: START_Z, y: 600, vz: STALL, vy: 0 }; const ang: number[] = [];
+    for (let i = 0; i < 400; i++) { s = step(s, 1.6, 1.6 / 17, 0, 0.05); ang.push((Math.atan2(s.vy, s.vz) * 180) / Math.PI); }
+    expect(Math.round(-ang[199] * 10) / 10).toBe(5.7);
+    expect(Math.abs(ang[399] + 2.5)).toBeLessThan(0.1);   // "about 2.5°"
+  });
+  it('step 11: the replay readout, worked out from the log rows', () => {
+    let s = start(), t = 0; const rows: [number, number, number][] = [];
+    while (s.y > 0 && t < 400) { s = step(s, 0.45, cdOf(0.45), 0, DT); t += DT; rows.push([t, s.z, s.y]); }
+    const sink = rows.slice(1).map((r, i) => (rows[i][2] - r[2]) / DT);
+    const speed = rows.slice(1).map((r, i) => Math.hypot(r[1] - rows[i][1], r[2] - rows[i][2]) / DT);
+    expect(rows.length).toBe(3355);
+    expect(rows[0][2]).toBeCloseTo(599.8, 1); expect(Math.round(-rows[0][1])).toBe(11445);
+    expect(sink[0]).toBeCloseTo(3.66, 2); expect(sink[sink.length - 1]).toBeCloseTo(3.553, 3);
+    expect(Math.min(...sink)).toBeCloseTo(3.45, 2); expect(Math.max(...sink)).toBeCloseTo(3.69, 2);
+    expect(Math.min(...sink)).toBeGreaterThan(3.4);
+    expect(speed[0]).toBeCloseTo(70.0, 1); expect(speed[speed.length - 1]).toBeCloseTo(69.9, 1);
+    expect(Math.min(...speed)).toBeCloseTo(69.8, 1); expect(Math.max(...speed)).toBeCloseTo(70.0, 1);
+    expect(t / 60).toBeCloseTo(2.8, 1);      // about 2 minutes 48 s
+    expect(Math.floor(t / 60)).toBe(2); expect(Math.round(t - 120)).toBe(48);
+    expect(70 * Math.sin((3 * Math.PI) / 180)).toBeCloseTo(3.664, 3);
+  });
+  it('step 13: the first card, fly_pid with no control yet', () => {
+    const r = flyPid(0, 0, 0);
+    expect(r.E[0]).toBeCloseTo(30, 9); expect(r.E[r.E.length - 1]).toBeCloseTo(16.96, 2);
+    expect(r.r.x).toBeCloseTo(-322.8, 1); expect(r.r.sink).toBeCloseTo(3.59, 2); expect(r.r.t).toBeCloseTo(159.35, 2);
+    expect(DT / 0.5).toBeCloseTo(0.1, 12);
+  });
+  it('step 19 (page 10): the flare lands it', () => {
+    const f = flyPid(0.005, 0.0005, 0.015, true);
+    expect(f.r.landed).toBe(true); expect(f.stalled).toBe(false);
+    expect(f.r.sink).toBeCloseTo(1.08, 2); expect(f.r.sink).toBeLessThan(3);
+    expect(Math.round(f.r.x)).toBe(161); expect(f.r.x).toBeGreaterThan(0); expect(f.r.x).toBeLessThan(3000);
+    expect(f.r.speed).toBeCloseTo(68.4, 1); expect(f.r.t).toBeCloseTo(171.1, 1);
+    expect(Math.round(f.flareAt!.t)).toBe(166); expect(Math.round(-f.flareAt!.z)).toBe(181); expect(f.flareAt!.sink).toBeCloseTo(3.64, 2);
+    expect(10 / 3).toBeCloseTo(3.3, 1); expect(3 / 3).toBe(1);   // the target sink at 10 m and at 3 m
+    const plain = flyPid(0.005, 0.0005, 0.015);
+    expect(plain.r.sink).toBeCloseTo(3.64, 2); expect(plain.flareAt).toBeNull();
+  });
+  it('step 19: the results table and the headline', () => {
+    const PID = flyPid(0.005, 0.0005, 0.015), a = flyOpen(0.45, 0), b = flyOpen(0.4, 0);
+    expect(PID.r.sink).toBeCloseTo(3.64, 2); expect(PID.r.sink).toBeGreaterThan(3);
+    expect(settling(PID.T, PID.E)).toBeCloseTo(28.4, 1); expect(Math.round(PID.r.x)).toBe(10);
+    expect(Math.round(a.x)).toBe(264); expect(a.sink).toBeCloseTo(3.55, 2);
+    expect(Math.round(b.x)).toBe(-975); expect(b.sink).toBeCloseTo(5.4, 1);
+    for (const x of [a.sink, b.sink, PID.r.sink, flyPid(0.005, 0, 0.015).r.sink, flyPid(0.005, 0, 0).r.sink]) expect(x).toBeGreaterThan(3);
+    expect(70 * Math.sin((3 * Math.PI) / 180)).toBeCloseTo(3.66, 2);
+    expect(MASS * G / (0.5 * RHO * 70 ** 2 * AREA)).toBeCloseTo(0.4494, 4);
   });
 });
 

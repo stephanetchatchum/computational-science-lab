@@ -16,7 +16,7 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     1: { widget: 'glideslope', caption: 'The 3° line from your aircraft down to the threshold. 600 m up on a 3° slope puts you 11,449 m out.' },
     6: { widget: 'glideslope', caption: 'Check your paper answer here: 2,200 kg on a 16 m² wing at C_L 1.6 stalls at 37.10 m/s. Lower C_L and watch the stall speed rise.' },
     8: { widget: 'glideslope', caption: 'The sink rate is the speed times the sine of the slope: 70 m/s on 3° sinks at 3.664 m/s.' },
-    10: { widget: 'landlearn', caption: 'What a bad controller looks like: it reaches the runway and arrives at nine metres a second downward. That number is what everything after this optimises.', lead: true },
+    10: { widget: 'landlearn', caption: 'What a bad controller looks like: it reaches the runway coming down too hard. Sink rate at touchdown is the number everything after this tries to bring down.', lead: true },
     12: { widget: 'pidtune', caption: 'Proportional alone sits below the slope, the derivative term damps it, the integral term finally lands it on the slope. Build the three terms in that order.', lead: true },
     13: { widget: 'pidtune', caption: 'Wind the gain up and watch the aircraft porpoise. Every controller has a gain that destroys what it is controlling, and this is how you find yours.', lead: true },
     14: { widget: 'landlearn', caption: 'The loop you are writing. Keep the best few, copy them with small changes, repeat. Watch the red dots turn green somewhere around generation thirty.', lead: true },

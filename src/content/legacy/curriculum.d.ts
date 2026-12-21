@@ -42,10 +42,9 @@ export interface BuildTask {
   /** [what you see, why it happens and what to do]. */
   mistakes?: [string, string][];
 }
-export interface GuideStep { lessons?: Lesson[]; tasks?: BuildTask[]; t: string; why?: string | null; do: string[]; run: string | null; see: string | null; hint: string | null; code: string | null; top?: string; tree?: string }
-/** A short part of a long project: about ten hours, ending with something visible. `to` is the last guide step (1-based) in the part. */
-export interface GuidePart { t: string; finish: string; to: number }
-export interface Guide { slug: string; pip: string[]; files: [string, string][]; words?: [string, string][]; steps: GuideStep[]; done?: string[]; stuck?: [string, string][]; parts?: GuidePart[] }
+/** `extra`: an optional "Go further" step, outside the main path; the text says what it adds. */
+export interface GuideStep { extra?: string; lessons?: Lesson[]; tasks?: BuildTask[]; t: string; why?: string | null; do: string[]; run: string | null; see: string | null; hint: string | null; code: string | null; top?: string; tree?: string }
+export interface Guide { slug: string; pip: string[]; files: [string, string][]; words?: [string, string][]; steps: GuideStep[]; done?: string[]; stuck?: [string, string][] }
 export interface Capstone {
   primary: { title: string; domain: string; integrates: string[]; description: string; dataSource: string; deliverableType: string; validation: string };
   alternatives: { title: string; domain: string; description: string }[];
