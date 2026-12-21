@@ -121,3 +121,91 @@ describe('steps 6 to 10: pinned 2D reference', () => {
   });
   it('limits paragraph: dispersion speed', () => { near(M.dispersionSpeed(20000, 4000), 163, 0.5); has(9, '163 m/s'); });
 });
+
+// One week, about ten hours. The page numbers main-path steps by position (guide 9 shows as page 8);
+// Go further steps are called by name.
+const MAIN = [1, 2, 3, 4, 5, 6, 7, 9];
+const PAGE: Record<number, number> = Object.fromEntries(MAIN.map((g, i) => [g, i + 1]));
+const EXTRA_NAME: Record<number, string> = { 8: 'shoaling', 10: 'full report' };
+const COMMIT: Record<number, string> = Object.fromEntries(Array.from({ length: 10 }, (_, i) => i + 1).map(n => [n, PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `]));
+const GD = GUIDES_V3.n4p1;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+const mainText = (n: number) => strip(TASKS[n - 1]) + strip({ ...GD.steps[n - 1], tasks: undefined, lessons: undefined });
+
+describe('n4p1: the one-week main path', () => {
+  it('pages: guide 1 to 7 and 9 are pages 1 to 8', () => {
+    expect(PAGE).toEqual({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 9: 8 });
+  });
+  it('guide steps 8 and 10 are extras; the rest are not', () => {
+    GD.steps.forEach((st, i) => expect(!!st.extra, `step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(GD.steps.filter(s => !s.extra).length).toBe(8);
+  });
+  it('main path: 2 to 9 cards a step, 59 cards in all (about ten hours)', () => {
+    const counts = MAIN.map(n => TASKS[n - 1].length);
+    for (const c of counts) { expect(c).toBeGreaterThanOrEqual(2); expect(c).toBeLessThanOrEqual(9); }
+    expect(counts).toEqual([8, 6, 6, 9, 6, 8, 8, 8]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(59);
+    expect(TASKS.flat().length - 59).toBe(6 + 4);
+  });
+  it('main-path cards: "What we want", 1 to 5 "How" ideas, a place, and every pattern explained', () => {
+    const setup = /^(Save your work to Git|Paste |Make the folders|Set up the Python environment)/;
+    for (const n of MAIN) for (const t of TASKS[n - 1]) {
+      expect(t.task.length, t.task).toBeLessThanOrEqual(110);
+      if (setup.test(t.task)) continue;
+      expect(t.goal, t.task).toBeTruthy();
+      expect(t.how?.length ?? 0, t.task).toBeGreaterThanOrEqual(1);
+      expect(t.how!.length, t.task).toBeLessThanOrEqual(5);
+      expect(t.where, t.task).toBeTruthy();
+      expect(t.check ?? t.pattern, t.task).toBeTruthy();
+      if (t.pattern) expect(!!t.names?.length || /^Pure /.test(t.patternNote ?? ''), `${t.task}: names, or a "Pure ..." note`).toBe(true);
+    }
+  });
+  it('commit messages: "Step N" with the page number on the main path, "Go further, <name>" on extras', () => {
+    TASKS.forEach((t, i) => expect(t[t.length - 1].pattern, `guide step ${i + 1}`).toContain(COMMIT[i + 1]));
+  });
+  it('every learner-visible "step N" is a page number (1 to 8); solver time steps and other projects do not count', () => {
+    const SOLVER_STEPS = [83, 100]; // "at step 83" (CFL blow-up), "Step 100 times" and "after step 100" (time steps)
+    for (const [i, st] of GD.steps.entries()) {
+      const lessons = JSON.stringify(st.lessons ?? []).replace(/From Project \d+[^"]*?, step \d+/g, '');
+      const text = strip(TASKS[i]) + strip({ ...st, tasks: undefined, lessons: undefined }) + lessons;
+      for (const m of text.matchAll(/[Ss]teps? (\d+)/g)) {
+        const k = Number(m[1]);
+        if (SOLVER_STEPS.includes(k)) continue;
+        expect(k, `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(8);
+      }
+    }
+    // References that moved: the town names and NPZ are used by page 8 (guide step 9).
+    has(0, 'Steps 7 and 8 use these exact names'); has(1, 'Step 8 needs one package, **NPZ**');
+  });
+  it('the main path never leans on an extra: no shoaling, Green, grid-study or Limits names', () => {
+    for (const n of MAIN) expect(mainText(n), `step ${n}`).not.toMatch(/shoaling_run|Green|grid study|run_arrivals\((100|400)\)|Limits\*\*|figures\/shoaling/);
+  });
+  it('extras that repeat or build on main-path work say so first, and call main steps by page', () => {
+    for (const n of [8, 10]) expect(TASKS[n - 1][0].goal, `step ${n}`).toMatch(/^You already have/);
+    for (const n of [8, 10]) expect(GD.steps[n - 1].why, `step ${n}`).toContain('You already have');
+    has(7, 'from step 6'); has(9, 'short README from step 8');
+    // The headline table and the pictures moved to the main path (page 8); the full report no longer repeats them.
+    expect(JSON.stringify(TASKS[9])).not.toContain('Write the README headline');
+    expect(JSON.stringify(TASKS[9])).not.toContain('Add the pictures');
+  });
+  it('test counts on the main path: 2, then 9 in five sets, then 10 and 11; extras add no tests', () => {
+    has(2, '| 2 2**'); has(3, '**9** passes in all (2 + 1 + 1 + 3 + 2)'); has(5, '**six** test sets, **10** passes'); has(5, '**seven** test sets, **11** passes');
+    expect(2 + 1 + 1 + 3 + 2).toBe(9); expect(9 + 1).toBe(10); expect(10 + 1).toBe(11);
+    expect(GD.steps[3].see).toContain('Five test sets');
+    for (const n of [8, 10]) expect(strip(TASKS[n - 1])).not.toMatch(/test sets|\d+ passes/);
+  });
+  it('the finish (page 8): the film, the arrival map, then a short README with the headline numbers', () => {
+    const last = TASKS[8];
+    expect(last.map(t => t.task).slice(-4, -1)).toEqual([
+      'In {{run_arrivals}}, keep the first arrival time of every sea cell.',
+      'Draw the arrival-time map, with a line every 20 minutes.',
+      'Write a short README: the arrival table first, then the evidence in one line each.',
+    ]);
+    const w = JSON.stringify(last.at(-2));
+    for (const s of ['**100.7 / 115.5 / 115.1 / +0.4**', '**0.02 m**', '**10 km**', '**0.0** after 10,000 steps', '**1.60%**', '**1.90%**', 'figures/ocean.mp4', 'figures/arrival_map.png', 'figures/cfl.png', 'figures/dam_break.png']) expect(w, s).toContain(s);
+    near(REF.arrivals.peakT[1] - REF.estimate[1], 0.4, 0.05); expect(REF.estimate[1].toFixed(1)).toBe('115.1');
+    expect(REF.arrivals.first[1].toFixed(1)).toBe('100.7'); expect(REF.arrivals.peakT[1].toFixed(1)).toBe('115.5');
+    for (const s of ['100.7', '115.5', '115.1']) expect(GD.steps[8].see).toContain(s);
+    has(8, 'figures/ocean.mp4');
+  });
+});

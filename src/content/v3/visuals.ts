@@ -95,7 +95,7 @@ export const V3_STEP_VISUALS: Record<string, Record<number, Visual>> = {
     5: { widget: 'stiffness', caption: 'Push the step just past the limit and the explicit solution does not degrade, it explodes. Verified: for k = 1000 the limit is 0.002.', lead: true },
     4: { widget: 'stiffness', caption: 'The implicit curve stays stable at every step you can set. That is the whole reason to pay for a solve each step.' },
     8: { widget: 'resistance', caption: 'Monotherapy clears the sensitive strain and breeds the resistant one. Switch to cycling and watch the orange curve lose ground.', lead: true },
-    7: { widget: 'resistance', caption: 'Change the fitness cost and the best schedule changes with it. That is why your result is a map, not a single winner.' },
+    7: { widget: 'resistance', caption: 'Change the fitness cost and the best schedule changes with it. Go further: sensitivity map draws where each one wins.' },
   },
 
   /* ---------------------------------------------------------------- stage 4 */

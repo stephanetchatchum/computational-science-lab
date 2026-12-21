@@ -13,7 +13,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     stage: 4,
     domain: 'Geophysics',
     difficulty: 'Advanced',
-    time: '4 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n3p1'],
     concepts: {
       math: [
@@ -23,7 +23,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
       ],
       physics: [
         'Long-wave speed sqrt(g h): why a tsunami crosses an ocean in hours',
-        'Shoaling: why the wave is small at sea and huge at the coast',
+        'Go further: shoaling, why the wave is small at sea and huge at the coast',
         'Conservation of mass and momentum in a fluid',
       ],
       programming: [
@@ -39,7 +39,7 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     firstWin:
       'Early win: your wave crossing a 3D ocean basin with a countdown running against each coast.',
     problem:
-      'Implement the 2D shallow-water equations with a finite volume scheme in Julia. Validate on three cases with known answers: a still lake (nothing should move, to machine precision), a 1D dam break against the analytic solution, and a long wave whose speed must match sqrt(g h). Demonstrate the CFL limit by stepping just above and just below it. Then run on real bathymetry with a seafloor displacement as the initial condition, compute arrival times at several coastal points, and compare with the published arrival times for a historical event. Add shoaling amplification and report maximum run-up. Finish with a 3D animated ocean surface and an arrival-time map.',
+      'Implement the 2D shallow-water equations with a finite volume scheme in Julia. Validate on three cases with known answers: a still lake (nothing should move, to machine precision), a 1D dam break against the analytic solution, and a long wave whose speed must match sqrt(g h). Demonstrate the CFL limit by stepping just above and just below it. Then run on real bathymetry with a seafloor displacement as the initial condition, compute arrival times at several coastal points, and compare with the published arrival times for a historical event. Finish with a 3D animated ocean surface, an arrival-time map and a short README led by the arrival table. Go further: add shoaling amplification and measure it against Green\'s law, and turn the README into a full report with a grid study.',
     deliverableType: '3D animated ocean (PyVista or Makie) plus a Julia shallow-water solver',
     deliverableWhy:
       'Arrival times are the operational product, and they can be checked against published observations, which makes this a validated model rather than a pretty animation.',
@@ -51,7 +51,8 @@ export const PROJECTS_V3_47: LegacyProject[] = [
       'The CFL study: stable just below the limit, divergent just above.',
       '2D solver with land-sea boundaries on real bathymetry.',
       'Arrival times at coastal points, compared with published observations.',
-      '3D animated surface and an arrival-time map.',
+      '3D animated surface, an arrival-time map and a short README.',
+      'Go further: the shoaling exponent against Green\'s law, and a full report with a grid study.',
     ],
     validation: [
       'A flat lake at rest stays at rest to within 1e-13 after 10,000 steps.',
@@ -71,53 +72,56 @@ export const PROJECTS_V3_47: LegacyProject[] = [
     stage: 4,
     domain: 'Seismology',
     difficulty: 'Advanced',
-    time: '4 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n4p1'],
     concepts: {
       math: [
         'The wave equation, and finite differences in space and time',
-        'Numerical dispersion: why a coarse grid makes waves travel at the wrong speed',
+        'Go further: numerical dispersion: why a coarse grid makes waves travel at the wrong speed',
         'Inversion: finding the source from the arrivals (a least-squares problem)',
       ],
       physics: [
         'P and S waves, and why the gap between them gives distance',
         'Absorbing boundaries, and why a reflected wave is a bug not a feature',
-        'Magnitude from amplitude, and the saturation problem',
+        'The blind zone: where the shaking arrives before any warning can',
       ],
       programming: [
         '3D stencil computation, and how memory layout decides speed',
-        'Writing simulation output for 3D visualisation (VTK)',
+        'Writing simulation snapshots from Julia for 3D visualisation in Python',
         'A 3D volume view of waves spreading through the ground',
       ],
     },
     context:
       'Japan and Mexico operate earthquake early warning systems that stop trains, open lift doors and halt surgery in the seconds before the strong shaking arrives. The warning works because the fast P wave arrives before the destructive S wave, which gives a system a few seconds to locate the quake and estimate its size. Those seconds come from exactly this computation.',
     explain:
-      'The fast wave arrives first and does almost nothing. The slow one does the damage. Everything a warning system is, lives in the gap between them: if stations near the epicentre catch the first wave, a city further out can be told before the second one gets there. You simulate the ground, watch both waves spread, and then invert it, because knowing a quake happened is useless until you know where. Then you measure the only number that matters, which is how many seconds each city actually gets.',
+      'The fast wave arrives first and does almost nothing. The slow one does the damage. Everything a warning system is, lives in the gap between them: if stations near the epicentre catch the first wave, a city further out can be told before the second one gets there. You simulate the ground, watch both waves spread, and then invert it, because knowing a quake happened is useless until you know where. Then you measure the only number that matters, which is how many seconds each city actually gets, and watch the alert go out on screen while the city waits. Go further, if you want more: measure how much your grid slows the wave down.',
     firstWin:
       'Early win: a 3D block of ground with the fast wave reaching a station and a clock starting on the city behind it.',
     problem:
-      'Implement the 3D elastic (or acoustic as a first step) wave equation with finite differences in Julia or C++. Validate against an analytic point-source solution in a homogeneous medium, and quantify numerical dispersion against grid resolution. Add absorbing boundaries and show that the reflected energy is reduced below a stated threshold. Simulate a quake with a layered velocity structure, record synthetic seismograms at stations, and pick first arrivals automatically. Invert for source location and origin time by least squares, report the error, and measure how the location error shrinks as stations report. Estimate magnitude from amplitude and compare it with the known input. Finish with a 3D volume animation and a warning timeline.',
+      'Implement the 3D elastic (or acoustic as a first step) wave equation with finite differences in Julia or C++. Validate against an analytic point-source solution in a homogeneous medium: the travel time over 60 km must be within 1%. Add absorbing boundaries and show that the reflected energy is reduced below a stated threshold. Simulate a quake with a layered velocity structure, record synthetic seismograms at stations, and pick first arrivals automatically. Invert for source location and origin time by least squares, report the error, and measure how the location error shrinks as stations report. Build a warning timeline per city with its blind zone, and finish with a 3D volume animation in which the alert goes out before the shaking reaches the city. Go further (optional): quantify numerical dispersion against grid resolution.',
     deliverableType: '3D wave volume animation plus a solver and a source inversion',
     deliverableWhy:
-      'The warning timeline (how many seconds of warning each city gets) is the useful output, and it depends on a solver whose dispersion and boundary errors you have measured.',
+      'The warning timeline (how many seconds of warning each city gets) is the useful output, and it depends on a solver whose travel time and boundary reflections you have measured.',
     dataSource:
       'Synthetic quakes with known source parameters, plus a published layered velocity model. Optionally real waveforms from IRIS if the network allows.',
     milestones: [
       'An acoustic 3D wave solver validated against the analytic point-source solution.',
-      'A dispersion study: wave speed error against points per wavelength.',
       'Absorbing boundaries with measured reflection reduction.',
       'A layered model, synthetic seismograms and automatic arrival picking.',
       'Source inversion by least squares, with error against the number of stations.',
       '3D volume animation and a city-by-city warning timeline.',
+      'Go further: a dispersion study: wave speed error against points per wavelength.',
     ],
     validation: [
       'The simulated travel time in a homogeneous medium matches distance divided by wave speed to within 1%.',
       'Reflected energy from the absorbing boundary is at least 30 dB below the incident wave.',
       'For 50 synthetic quakes, the inverted locations are within a stated error, and that error is reported as a distribution rather than a single lucky case.',
+      'Go further: the wave speed error falls as points per wavelength rise, and the chosen grid is justified by a measured number.',
     ],
     tools: ['Julia or C++', 'Python 3', 'PyVista or ParaView', 'pytest'],
     extensions: [
+      'Go further (optional step in the build guide): a dispersion study that justifies the grid resolution.',
+      'Estimate magnitude from amplitude, and see why it saturates for big quakes.',
       'Add full elastic waves with separate P and S speeds (if you started acoustic).',
       'Train a neural network to invert faster than least squares (this is Stage 5).',
       'Add real station locations for a region and compute real warning times.',

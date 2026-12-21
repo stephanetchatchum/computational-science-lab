@@ -204,7 +204,7 @@ export const LESSONS: Lesson[][] = [
       word('Person or water?', 'A harder question: how much of R0 goes through the water? Hold R0 at 2, pick a split, and refit the other parameters. Do it for every split from 0 to 1 and plot the best fit error each time. This is a **profile**.'),
       play('The profile', 'Move the water share. The bottom line is the fit error for every share.', 'n3p3_split'),
       board('What the profile says', ['error at every share: about 8.5 to 9.3 cases per day', 'the noise in the data alone is about that size', 'a curve that dips clearly would pin the split', 'a flat one means: case counts cannot tell you']),
-      word('Saying so is the result', 'This is a real, well-known problem in cholera modelling. It matters: in the next step the best action depends on exactly this split. Reporting "the data cannot separate these" is stronger science than a confident number that the data never supported.'),
+      word('Saying so is the result', 'This is a real, well-known problem in cholera modelling. It matters: in step 6 the best action depended on exactly this split. Reporting "the data cannot separate these" is stronger science than a confident number that the data never supported.'),
       turnR('Your optimiser says the water share is 0.62. Your profile is flat. What do you report?', 'That the case data do not identify the water share: any share from 0 to 1 fits almost equally well. The 0.62 is just where the optimiser happened to stop.'),
     ] },
     { title: 'Correlation between fitted numbers', subject: 'Statistics', screens: [
@@ -239,7 +239,7 @@ export const LESSONS: Lesson[][] = [
       play('Rank them', 'Slide the water share of R0 from 0 to 1.', 'n3p3_rank'),
       board('From the picture (cases per 10,000)', ['water share 0.3:  chlorinate 6,420,  vaccinate 3,577,  sanitation 7,168', 'water share 0.8:  chlorinate 0,  vaccinate 3,577,  sanitation 4,780', 'they swap at a water share of about 0.57']),
       recall('From Project 2, Blood Over the Ridge, step 10', 'Monte Carlo: run the model many times with inputs drawn at random, then read the spread from percentiles.'),
-      word('Carry the uncertainty through', 'Draw a few hundred parameter sets from your fit (its means and covariance matrix), run every action on each, and report cases averted as a median with its 5th to 95th percentile. Since the water share is not identifiable, show the ranking **as a function of it**.'),
+      word('Carry the uncertainty through', 'Draw a few hundred parameter sets from your fit (its means and covariance matrix), run every action on each, and report cases averted as a median with its 5th to 95th percentile. Since your fit cannot pin down the water share (β_W had a huge standard error), show the ranking **as a function of it**.'),
       turnN('Water share **0.5**: nothing gives **7,968** cases, vaccination **3,577**. How many cases does vaccination avert?', 4391, 1, '7,968 − 3,577 = **4,391** per 10,000.'),
     ] },
   ],

@@ -776,13 +776,14 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 3,
     domain: 'Epidemiology',
     difficulty: 'Advanced',
-    time: '4 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n3p1', 'n2p4'],
     concepts: {
       math: [
-        'Coupled ODE systems, and the basic reproduction number as an eigenvalue',
-        'Parameter fitting to real data, and identifiability (two parameters that trade off)',
-        'Equilibria and stability: when an outbreak grows and when it dies',
+        'Coupled ODE systems, and the basic reproduction number as the sum of two routes',
+        'Parameter fitting to real data, with standard errors and a held-back test period',
+        'Go further: identifiability (two parameters that trade off)',
+        'Go further: the growth threshold found by simulation: when an outbreak grows and when it dies',
       ],
       physics: [
         'Transport of bacteria through a pipe and river network',
@@ -798,28 +799,29 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     context:
       'Cholera outbreaks are fought by deciding where to chlorinate, where to send oral rehydration, and where to vaccinate, often within days. The SIWR model, which tracks bacteria in the water and not only sick people, was built for exactly this, and it was used on the Haiti outbreak after 2010 and on Yemen since 2016. The water compartment is what makes the model different from a standard epidemic model, and it is why interventions on the water work.',
     explain:
-      'Cholera does not pass directly from person to person very much. People shed bacteria into water, water infects other people, and the water has a memory of days. That one extra compartment changes everything about how you fight it, because you can attack the water instead of the people. You build the model on a real network of wells and pipes, fit it to a published outbreak curve, and then test interventions: chlorinate here, or vaccinate there, and see which bends the curve.',
+      'Cholera does not pass directly from person to person very much. People shed bacteria into water, water infects other people, and the water has a memory of days. That one extra compartment changes everything about how you fight it, because you can attack the water instead of the people. You build the model on a real network of wells and pipes, fit it to a published outbreak curve, and then test interventions: chlorinate here, or vaccinate there, and see which bends the curve. You finish with a 3D town where the stain runs down the pipes and the cases follow days later. Go further, if you want more: the growth threshold found by simulation, the identifiability study, chlorine policies on 200 random outbreaks, and a full report.',
     firstWin:
       'Early win: a 3D town where a single contaminated well stains the pipes downstream and cases appear days later, in the right order.',
     problem:
-      'Implement the SIWR model (susceptible, infected, water, recovered) for a single community and derive its basic reproduction number, then verify your derivation numerically by finding the growth threshold. Extend to a network: several communities sharing a water network, with transport along the graph. Fit the model to a published outbreak time series by least squares, holding back the last third of the data to test the fit, and report parameter uncertainty and the identifiability problem between shedding rate and dose response. Compare interventions (chlorination, vaccination, improved sanitation) at equal cost. Finish with a 3D town viewer.',
+      'Implement the SIWR model (susceptible, infected, water, recovered) for a single community, derive its basic reproduction number, and test that the model reduces exactly to SIR when the water is switched off. Extend to a network: several communities sharing a water network, with transport along the graph and a test that the pipes conserve bacteria. Fit the model to a published outbreak time series by least squares, holding back the last third of the data to test the fit, and report parameter uncertainty. Compare interventions (chlorination, vaccination, improved sanitation) at equal cost, for every split of R0 between the person and water routes. Finish with a 3D town viewer and a short README. Go further (optional): verify R0 = 1 numerically by finding the growth threshold, show the identifiability problem between the person and water routes, test three chlorine policies on 200 random outbreaks with identical seeds, and write a full report.',
     deliverableType: '3D town and water network viewer plus a fitted epidemic model',
     deliverableWhy:
       'The fitted model with a held-back test period is the scientific deliverable; the 3D network view shows why the intervention ranking depends on where the water goes.',
     dataSource:
       'A published cholera outbreak time series (Haiti or Yemen, from the literature). Network geometry generated to resemble a small town.',
     milestones: [
-      'SIWR for one community, with R0 derived by hand and confirmed numerically.',
-      'Equilibria and the growth threshold, shown on a phase plot.',
-      'The network version, assembled from a graph, with transport.',
+      'SIWR for one community, with R0 derived by hand and the SIR reduction tested.',
+      'The network version, assembled from a graph, with transport that conserves bacteria.',
       'Fitting to a real outbreak with a held-back test period, and parameter uncertainty.',
-      'Identifiability study: which parameter pairs cannot be separated by the data.',
-      'Intervention comparison at equal cost, plus the 3D viewer.',
+      'Intervention comparison at equal cost, for every water share.',
+      'The 3D town viewer, with a short README.',
+      'Go further: the growth threshold found by simulation, the identifiability study, chlorine policies on 200 random outbreaks, and a full report.',
     ],
     validation: [
-      'The numerically detected growth threshold matches the hand-derived R0 = 1 condition to within 1%.',
       'With the water compartment removed the model reduces exactly to a standard SIR model, which is tested against a known SIR solution.',
+      'With shedding and decay off, the pipes conserve the total bacteria to 1e-10.',
       'Fit quality is reported on the held-back third of the data, not on the data used for fitting.',
+      'Go further: the numerically detected growth threshold matches the hand-derived R0 = 1 condition to within 1%.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina or PyVista', 'pytest', 'pandas'],
     extensions: [
@@ -834,53 +836,59 @@ export const PROJECTS_V3_03: LegacyProject[] = [
     stage: 3,
     domain: 'Evolutionary Medicine',
     difficulty: 'Advanced',
-    time: '3-4 weeks',
+    time: '1 week, about 10 h',
     prereqs: ['n3p3'],
     concepts: {
       math: [
         'Stiff systems: why an explicit solver fails and an implicit one does not',
         'Selection and mutation as coupled growth equations',
-        'Optimisation over a schedule: a sequence of decisions, not one number',
+        'Comparing treatment schedules: a sequence of decisions, not one number',
+        'Go further: phase portraits, and a conserved quantity as a test of a solver',
+        'Go further: sensitivity analysis over mutation rate and fitness cost',
       ],
       physics: [
         'Logistic growth under a carrying capacity',
         'Dose-response curves and the minimum inhibitory concentration',
         'Fitness cost of resistance: why resistant strains lose when the drug is gone',
+        'Go further: predator and prey, and how a carrying capacity turns closed loops into a spiral',
       ],
       programming: [
-        'Implicit time stepping, and testing it against an explicit solution',
-        'Searching over schedules, and the combinatorial explosion',
+        'Implicit time stepping with Newton, and testing it against an explicit solution',
+        'Running every schedule through one function, and reporting two numbers for each',
         'A 3D colony viewer with strains coloured by resistance',
+        'Go further: a 125-run search drawn as a map of winners',
       ],
     },
     context:
       'Antimicrobial resistance is projected to be one of the leading causes of death this century, and drug cycling schedules in hospitals are a real, contested intervention. The models used to argue about them are population-genetics models with pharmacokinetics attached, which is what you build.',
     explain:
-      'You pick a drug. The bacteria pick an answer. Give one drug steadily and you have personally bred the strain that ignores it, and you can watch that happen in front of you: the colony collapses, then a patch of a different colour grows out of nothing. Switch drugs in turns and the resistant strain, which pays a price for its resistance, keeps losing ground while its drug is away. Whether that actually works depends on numbers you do not know precisely, so the answer is a map of where each schedule wins rather than a winner.',
+      'You pick a drug. The bacteria pick an answer. Give one drug steadily and you have personally bred the strain that ignores it, and you can watch that happen in front of you: the colony collapses, then a patch of a different colour grows out of nothing. Switch drugs in turns and the resistant strain, which pays a price for its resistance, keeps losing ground while its drug is away. Give both at half dose and the colony empties from the dish within a day. Go further, if you want more: whether that holds depends on numbers you do not know precisely, so you can map where each schedule wins rather than name one winner.',
     firstWin:
       'Early win: a 3D colony where the sensitive strain collapses under treatment and a resistant patch, in another colour, grows out of nothing.',
     problem:
-      'Model a bacterial population with several strains (sensitive and resistant to each of two drugs), logistic growth with a carrying capacity, mutation between strains, and a fitness cost of resistance. Add pharmacokinetics: drug concentration rising at each dose and decaying exponentially, with a dose-response kill rate. Show that the system is stiff and that an explicit solver needs an impractically small step, then implement an implicit solver and verify it against the explicit one at small steps. Search over treatment schedules (monotherapy, cycling at several periods, combination) and report the population at 30 days plus the resistant fraction, with sensitivity to mutation rate and fitness cost. Finish with a 3D colony viewer.',
-    deliverableType: '3D colony viewer plus a stiff solver and a schedule search',
+      'Model a bacterial population with several strains (sensitive and resistant to each of two drugs), logistic growth with a carrying capacity, mutation between strains, and a fitness cost of resistance. Add pharmacokinetics: drug concentration rising at each dose and decaying exponentially, with a dose-response kill rate. Show that the system is stiff and that an explicit solver needs an impractically small step, then implement an implicit solver and verify it against the explicit one at small steps. Compare treatment schedules (monotherapy, cycling at several periods, combination) and report the population at 30 days plus the resistant fraction. Finish with a 3D colony viewer that shows one drug losing and combination therapy clearing the dish. Go further (optional): a predator and prey side lab, the sensitivity of the winner to mutation rate and fitness cost, and a full report.',
+    deliverableType: '3D colony viewer plus a stiff solver and a schedule comparison',
     deliverableWhy:
-      'The schedule comparison with a sensitivity analysis is a real scientific result, and the stiff-solver work is the numerical lesson that makes it possible.',
+      'The schedule comparison, with the resistant fraction next to every total, is a real scientific result, and the stiff-solver work is the numerical lesson that makes it possible. The viewer is how you see the drug lose, and the combination win.',
     dataSource:
       'Published growth rates, mutation rates and minimum inhibitory concentrations for a model organism (E. coli), cited in the report.',
     milestones: [
       'Multi-strain logistic growth with mutation, tested against an analytic single-strain case.',
-      'Pharmacokinetics and a dose-response kill rate.',
-      'Demonstration of stiffness, with the explicit solver\'s step-size limit measured.',
+      'Pharmacokinetics and a dose-response kill rate: 14.86 h of every day above the sensitive strain\'s MIC, none above the resistant one\'s.',
+      'Demonstration of stiffness, with the explicit solver\'s step-size limit measured: 0.002 h.',
       'An implicit solver, verified against the explicit one at a tiny step.',
-      'Schedule search: monotherapy, cycling, combination, with a sensitivity analysis.',
-      '3D colony viewer with strains and drug concentration shown together.',
+      'Schedule comparison: monotherapy, cycling and combination, each with its 30-day total and resistant fraction.',
+      'A 3D colony viewer and a short write-up, ending on the result: drug A alone leaves 7.76e+08 cells by hour 24, 99.9% resistant, while combination empties the dish from hour 17.',
     ],
     validation: [
-      'With mutation off and no drug, each strain follows the analytic logistic curve to within 1e-8.',
-      'The implicit solver agrees with the explicit solver (at a step small enough to be stable) to within 1e-6, while running at least 100x faster for the same accuracy.',
-      'The reported best schedule is accompanied by the parameter ranges over which it remains best, so the conclusion is bounded rather than absolute.',
+      'With mutation off and no drug, the single strain follows the analytic logistic curve to within 1e-6 (the RK4 run is about 5e-15 off).',
+      'The explicit Euler limit is 2/k: for k = 1,000 it is 0.002 h, and 10% above it the solution grows to 6.86e+15 in 200 steps.',
+      'The implicit solver agrees with the explicit solver (at dt = 1e-6, where both are stable) to 4.7e-7, stays stable at dt = 1.0, 500 times the explicit limit, and the speed ratio at matched accuracy is measured and reported.',
+      'Go further: the reported best schedule is accompanied by the parameter ranges over which it remains best, so the conclusion is bounded rather than absolute.',
     ],
     tools: ['Python 3', 'NumPy', 'SciPy', 'Ursina or PyVista', 'pytest'],
     extensions: [
+      'Go further (optional steps in the build guide): a predator and prey side lab with a conserved quantity, a sensitivity map of the winning schedule over mutation rate and fitness cost, and a full write-up.',
       'Add spatial structure: a biofilm where the drug does not penetrate fully.',
       'Add a third drug and see whether cycling gets better or worse.',
       'Replace the schedule search with reinforcement learning (Stage 5).',

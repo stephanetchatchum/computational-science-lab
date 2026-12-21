@@ -10,6 +10,12 @@
  * for the stiffness steps, a "drip" model whose drug clears at 1,000 per hour.
  * Step 3 adds placeholder functions to src/stiff.py, because tests/test_bug.py imports them from the start.
  *
+ * One week, about ten hours: the main path is guide steps 1, 2, 3, 4, 5, 6, 8, 10, shown on the page as steps 1 to 8.
+ * Guide steps 7, 9 and 11 are optional extras (src/content/v3/extras/n3p4.ts), called by name:
+ * "Go further: predator and prey", "Go further: sensitivity map", "Go further: full write-up".
+ * Every learner-visible "step N" is a page number. The last main step (guide 10) ends on the viewer
+ * showing combination therapy clearing the dish, then a short write-up.
+ *
  * Names used across the steps (keep them the same everywhere):
  *   src/viewer.py      RNG, DISH_RADIUS, CELLS_PER_DOT, add_dish, grow_unbounded, colony_dots, dome_points, colony_viewer
  *   src/growth.py      logistic_exact, rk4_step, strain_rates, simulate_strains, ALPHA..DELTA, lotka_volterra, euler_step, run_lv, conserved
@@ -52,7 +58,7 @@ export const TASKS: BuildTask[][] = [
         '{{pv.Cylinder}} makes a cylinder. {{direction=(0, 0, 1)}} stands it on its end, along z. A short one is a flat disc, like a coin.',
         '**The catch:** a cylinder is centred on its {{center}}: half its height is above, half below. For a disc 0.5 thick with its top at z = 0, the centre goes half of 0.5 down: z = **−0.25**.',
         '{{pl}} is the window (a PyVista **Plotter**). {{pl.add_mesh(shape, ...)}} puts a shape in it. {{opacity=0.4}} makes it 40% solid.',
-        '{{DISH_RADIUS = 10.0}} gets a name because step 10 uses the same size. {{RNG = np.random.default_rng(0)}} is the random number maker for the whole file; seed 0 gives the same cells every run.',
+        '{{DISH_RADIUS = 10.0}} gets a name because step 8 uses the same size. {{RNG = np.random.default_rng(0)}} is the random number maker for the whole file; seed 0 gives the same cells every run.',
       ],
       where: '**src/viewer.py**: imports on lines 1 and 2, then {{RNG = np.random.default_rng(0)}} and {{DISH_RADIUS = 10.0}}, then the function.',
       pattern: "coin = pv.Cylinder(center=(0, 0, 0), direction=(0, 0, 1), radius=1.2, height=0.2)\npl.add_mesh(coin, color='gold')",
@@ -220,7 +226,7 @@ export const TASKS: BuildTask[][] = [
       ],
       where: '**src/growth.py**, inside {{strain_rates}}: add the mutation term to the {{return}} line.',
       pattern: "level = np.array([500.0, 20.0])\nleak = 0.01\nflow = leak * level            # out of each tank\nlevel = level - flow + flow[::-1]   # [::-1] swaps: each gets the other's",
-      patternNote: 'The lesson\'s two leaky tanks. That trick only works for two; the {{n.sum() - len(n) * n}} form works for any number of strains, which step 8 needs.',
+      patternNote: 'The lesson\'s two leaky tanks. That trick only works for two; the {{n.sum() - len(n) * n}} form works for any number of strains, which step 7 needs.',
       names: [['level', '{{n}}'], ['leak', '{{mutation}}'], ['- flow + flow[::-1]', '{{+ mutation * (n.sum() - len(n) * n)}}']],
       check: 'With {{n = np.array([5e8, 0.0])}}, the same r and K, {{mutation=1e-6}} and no drug: **[199999500, 500]**: 500 cells per hour move across. The previous card\'s check still gives **[9.6e7, 2.8e7]** with {{mutation=0.0}}.',
       hints: ['{{return r * n * room - kill * n + mutation * (n.sum() - len(n) * n)}}'],
@@ -233,7 +239,7 @@ export const TASKS: BuildTask[][] = [
         'Turn {{r}} and {{n0}} into float arrays first ({{np.array(r, dtype=float)}}), so the maths works number by number.',
         '{{rk4_step}} wants {{f(t, y)}} with just two inputs. A {{lambda}} wraps {{strain_rates}} and fixes the other four inputs.',
         'The number of steps is {{round(t_end / dt)}}: 10 ÷ 0.01 = 1,000. Store the starting row too, so 1,001 rows.',
-        '**The catch:** use {{i * dt}} for the time, not {{t += dt}}. Adding 0.1 again and again drifts, and in step 8 the doses must land on exact hours.',
+        '**The catch:** use {{i * dt}} for the time, not {{t += dt}}. Adding 0.1 again and again drifts, and in step 7 the doses must land on exact hours.',
         'Return {{np.array(out)}}, so {{out[-1][0]}} works as the test wants.',
       ],
       where: '**src/growth.py**, under {{strain_rates}}.',
@@ -294,7 +300,7 @@ export const TASKS: BuildTask[][] = [
         '{{DOSE}} is how much one dose raises the level. {{EVERY = 8.0}} gives three doses a day.',
         'The resistant strain\'s MIC is 16 times the ordinary one\'s: it takes 16 times as much drug to stop it.',
         '{{KMAX = 1.6}} is 2 × r. At the MIC the kill is kmax ÷ 2 = 0.8, exactly the growth rate, which is what MIC means.',
-        'The dose is deliberately low (the lesson used 8 mg/L), so the ordinary strain only just loses, and the schedules in step 8 have something to decide.',
+        'The dose is deliberately low (the lesson used 8 mg/L), so the ordinary strain only just loses, and the schedules in step 7 have something to decide.',
       ],
       where: '**src/pk.py**, under {{import numpy as np}} and {{import matplotlib.pyplot as plt}}.',
       pattern: 'HALF_LIFE = 4.0          # hours. Source: <the drug label or paper you read>\nK_ELIM = np.log(2) / HALF_LIFE\nDOSE = 2.0               # mg/L added by one dose\nEVERY = 8.0              # hours between doses: three a day\nMIC_SENSITIVE = 1.0      # mg/L\nMIC_RESISTANT = 16.0     # mg/L\nKMAX = 1.6               # per hour: 2 x r, so at the MIC killing cancels growth',
@@ -306,7 +312,7 @@ export const TASKS: BuildTask[][] = [
       goal: 'A list of dose times, from 0 up to (not including) {{t_end}}: **0, 8, 16** for one day, and **90** doses for a 30-day course.',
       how: [
         '{{np.arange(start, stop, step)}} counts from start in equal steps and leaves out stop. So a dose at exactly {{t_end}} is not included: it would belong to the next day.',
-        '{{every=EVERY}} makes 8 hours the default, but step 8 could pass another gap.',
+        '{{every=EVERY}} makes 8 hours the default, but step 7 could pass another gap.',
       ],
       where: '**src/pk.py**, under the constants.',
       pattern: 'np.arange(0, 10, 3)     # [0 3 6 9]: start, stop (left out), step',
@@ -337,7 +343,7 @@ export const TASKS: BuildTask[][] = [
         '{{x = c / mic}} says how many MICs the level is: x = 1 means exactly at the MIC.',
         'The kill is kmax × x ÷ (1 + x). It rises with the level, then flattens out towards kmax.',
         'At the MIC, x = 1 and the kill is 1.6 × 1 ÷ 2 = **0.8**: exactly the growth rate, so growth stops.',
-        'No {{if}}s, so it also works when {{mic}} is an array: one call gives one kill rate per strain. Step 8 relies on that.',
+        'No {{if}}s, so it also works when {{mic}} is an array: one call gives one kill rate per strain. Step 7 relies on that.',
       ],
       where: '**src/pk.py**, under {{concentration}}.',
       pattern: 'def how_full(v, cap):\n    x = v / cap\n    return x / (1 + x)',
@@ -582,7 +588,7 @@ export const TASKS: BuildTask[][] = [
     },
     GIT('Step 6: implicit solver, checked against explicit, and timed'),
   ],
-  // Step 7: side lab, predator and prey
+  // Guide step 7 (Go further: predator and prey): side lab
   [
     {
       task: 'Write the Lotka-Volterra rates as {{lotka_volterra(t, state, K=np.inf)}}.',
@@ -679,9 +685,9 @@ export const TASKS: BuildTask[][] = [
       hints: ['{{spiral = run_lv(rk4_step, [30, 6], 0.01, 100.0, K=100)}}, then {{print(spiral[-1])}} and {{plt.plot(spiral[:, 0], spiral[:, 1], label=\'RK4, K = 100\')}}.'],
       mistakes: [['**The test file is slower now**', 'It should not be: the main block only runs with {{python -m src.growth}}, not on import. Check it is inside {{if __name__ == \'__main__\':}}.']],
     },
-    GIT('Step 7: Lotka-Volterra side lab, drift with Euler and RK4', 'src/ figures/'),
+    GIT('Go further, predator and prey: Lotka-Volterra side lab, drift with Euler and RK4', 'src/ figures/'),
   ],
-  // Step 8: search over schedules
+  // Guide step 8 (page 7): search over schedules
   [
     {
       task: 'Set up **schedule.py**: imports, the three strains, and their MICs for drug A and drug B.',
@@ -728,11 +734,11 @@ export const TASKS: BuildTask[][] = [
     },
     {
       task: 'Name the five plans in a dictionary, {{SCHEDULES}}.',
-      goal: 'One place that lists every plan by name, so one loop can run them all, here and in step 9.',
+      goal: 'One place that lists every plan by name, so one loop can run them all, here and in Go further: sensitivity map, if you do it.',
       how: [
         'Five entries: {{\'monotherapy\'}}, {{\'cycle 1 day\'}} (period 24), {{\'cycle 3 days\'}} (72), {{\'cycle 7 days\'}} (168) and {{\'combination\'}}.',
         'The values are plans, not results: {{monotherapy}} without brackets, {{cycling(24)}} with its period.',
-        'Keep this order. Step 9 numbers the plans 0 to 4 in this order.',
+        'Keep this order: Go further: sensitivity map numbers the plans 0 to 4 in this order.',
       ],
       where: '**src/schedule.py**, under {{combination}}.',
       pattern: "plans = {\n    'daily': lambda day: 1.0,\n    'alternate': lambda day: 2.0 if day % 2 == 0 else 0.0,\n}",
@@ -748,7 +754,7 @@ export const TASKS: BuildTask[][] = [
         'Inside, define {{drug(t)}}: kill from A, {{kill_rate(concentration(t, ta, da), MIC_A)}}, plus the same for B. It remembers the plan\'s times, like {{heat}} remembers {{power}}.',
         'Growth rates are {{[R, R - cost, R - cost]}}: each resistant strain pays the fitness cost, 0.1 per hour by default.',
         'dt = 0.1, and every dose time is a multiple of 8, so each dose lands exactly on a step.',
-        'Return the whole {{out}} array from {{simulate_strains}}; step 10 needs every row.',
+        'Return the whole {{out}} array from {{simulate_strains}}; the viewer in step 8 needs every row.',
       ],
       where: '**src/schedule.py**, under {{SCHEDULES}}.',
       pattern: 'def make_heater(power):\n    def heat(t):\n        return power * np.sin(t)     # heat() remembers power\n    return heat',
@@ -794,9 +800,9 @@ export const TASKS: BuildTask[][] = [
       where: '**README.md**, a new section **Schedules**.',
       check: 'Combination wins: about **one cell** left against **153 million** for the best cycling (1 day) and **877 million** for drug A alone. Every schedule leaves a colony that is **100% resistant**: the cycling schedules lowered the total but bred resistance. Shorter cycles beat longer ones; at 3 and 7 days, cycling is no better than one drug.',
     },
-    GIT('Step 8: monotherapy, cycling and combination compared', 'src/ README.md'),
+    GIT('Step 7: monotherapy, cycling and combination compared', 'src/ README.md'),
   ],
-  // Step 9: run the sensitivity analysis
+  // Guide step 9 (Go further: sensitivity map)
   [
     {
       task: 'Choose the ranges to search, with a comment citing where each comes from.',
@@ -854,9 +860,9 @@ export const TASKS: BuildTask[][] = [
       where: '**README.md**.',
       check: 'Two or three sentences: where combination wins, where cycling wins, the ranges you searched and their sources, and that monotherapy never won anywhere in the range.',
     },
-    GIT('Step 9: sensitivity map over mutation rate and fitness cost', 'src/ README.md figures/'),
+    GIT('Go further, sensitivity map: winners over mutation rate and fitness cost', 'src/ README.md figures/'),
   ],
-  // Step 10: build the 3D colony viewer
+  // Guide step 10 (page 8, the last main step): build the 3D colony viewer, watch the winning schedule, short write-up
   [
     {
       task: 'Write {{colony_dots(total, resistant_fraction, per_dot=CELLS_PER_DOT)}}: how many dots to draw, and how many resistant.',
@@ -943,62 +949,79 @@ export const TASKS: BuildTask[][] = [
       patternNote: 'Pure setup: the new **main.py**.',
       check: '{{python -m src.viewer}} and {{python -m src.main}} both show a blue colony shrinking under the drug, then an orange patch appearing on one side and filling the dish, with the red bar rising and falling three times a day.',
     },
-    GIT('Step 10: 3D colony viewer coloured by strain'),
+    {
+      task: 'Open the viewer with combination therapy, and watch the colony go.',
+      goal: 'The finish: the schedule that won in step 7, on screen. Same colony, same total drug, but both drugs at half dose. The dots thin out within hours, and from hour **17** the dish is empty: fewer than 500,000 cells, under one dot.',
+      how: [
+        '{{colony_viewer}} already takes a plan: you wrote it to run {{run_schedule(plan)}} and use {{monotherapy}} only when no plan is given. So nothing in **viewer.py** changes.',
+        'Pass {{combination}} from **schedule.py**. One short command in the terminal does it; **main.py** stays as it is.',
+        'Why it wins: each strain resists only one drug, so the other drug always kills it. With drug A alone, the strain that resists A has nothing against it.',
+        '**The catch:** an empty dish is not zero cells. The text still shows the total, about **2.03e+04** cells at hour 72, so it is a smooth amount the dots are too coarse to show. By day 30 the run is down to **0.764** cells: the step 7 table.',
+      ],
+      where: 'The terminal, in the project folder.',
+      pattern: 'python -c "from src.viewer import colony_viewer; from src.schedule import combination; colony_viewer(combination)"',
+      patternNote: 'Pure setup, copy it. Compare it with {{python -m src.viewer}} (drug A alone) side by side.',
+      check: 'Hour 0 shows the same **200** blue dots as before, and the drug bar starts at **2.00 mg/L** (1 of each drug). By hour 6 only **16** dots are left, by hour 12 just **1**, and from hour 17 the dish is empty. Drug A alone at hour 24: **7.76e+08** cells, **99.9%** resistant. Both drugs at hour 24: **4.76e+04** cells.',
+      mistakes: [['**The colony fills the dish again, in orange**', 'You passed {{monotherapy}}, or the plan did not reach {{run_schedule}}. Check that {{colony_viewer}} uses {{run_schedule(plan)}} when a plan is given.']],
+    },
+    {
+      task: 'Write a short README summary at the top: what you built, the numbers, and the limits.',
+      goal: 'A reader should get the whole project from one screen of text: the model passes its checks, the drug loses on its own, two drugs together win, and what the model leaves out.',
+      how: [
+        '**Checks**: the logistic test (your RK4 is about **5e-15** from the exact answer; the test asks for 1e-6), the explicit limit **0.002 h** for k = 1,000, the implicit solver stable at dt = **1.0** and agreeing with explicit to **4.7e-7** at a tiny step.',
+        '**Result**: after 30 days, drug A alone leaves **8.77e+08** cells, daily cycling **1.53e+08**, combination about **0.764**, and every schedule\'s survivors are **100%** resistant. Point to the full table in your **Schedules** section from step 7.',
+        '**Limits**: well-mixed (so the viewer\'s patch is made up), no immune system, model-organism parameters, a dose chosen low on purpose.',
+        'One plain sentence: this is a dynamical systems study, **not clinical advice**.',
+      ],
+      where: '**README.md**, at the top, above the sections from steps 4 and 7.',
+      check: 'One screen of text with the three checks, the 30-day result with both numbers, the limits, and the words **not clinical advice**. Anyone reading it knows why the drug is losing and what beats it.',
+    },
+    GIT('Step 8: 3D colony viewer, combination clears the dish, short write-up', 'src/ README.md'),
   ],
-  // Step 11: write it up
+  // Guide step 11 (Go further: full write-up)
   [
     {
       task: 'Write the **Verification** section of the README with your measured numbers.',
-      goal: 'Show the reader why your solvers can be trusted, with numbers: each check, what it compared, and how close it came.',
+      goal: 'You already have a one-screen summary at the top of your README from step 8, with the three checks in a line each. This section gives each check in full: what it compared, and how close it came, so the reader can see why your solvers can be trusted.',
       how: [
         'The logistic match: your run against the exact formula.',
         'The stability limit: on paper, then seen 10% either side of it, then measured on the full model.',
         'The two solvers agreeing at a tiny step, and the race at matched accuracy, with your own times.',
       ],
-      where: '**README.md**.',
+      where: '**README.md**, under the summary.',
       check: 'It gives: the logistic match (yours is about **5e-15** relative, the test asks for 1e-6); the stability limit **0.002 h** for k = 1,000, with **4.15e-20** at 0.9 × and **6.86e+15** at 1.1 × the limit; the full model\'s limit **0.002 h**; implicit against explicit agreeing to **4.7e-7**; and the matched-accuracy race: **12,632** explicit steps at 0.39%, **15,000** implicit steps at 0.36%, **600** at 9.4%, with your own times.',
     },
     {
-      task: 'Write the **Results** section: the schedule table with both numbers, then the sensitivity map as the headline.',
-      goal: 'Lead with the map, not with one winner: the winner depends on numbers nobody knows well, and the map shows where each answer holds.',
+      task: 'Write the **Results** section: the schedule table with both numbers, then the map if you made one.',
+      goal: 'You already have the schedule table in your **Schedules** section from step 7. If you did Go further: sensitivity map, lead with the map, not with one winner: the winner depends on numbers nobody knows well, and the map shows where each answer holds.',
       how: [
-        'The table: each schedule with its total **and** its resistant fraction.',
-        'The headline: how many of the 25 squares each schedule won, and where.',
+        'The table: each schedule with its total **and** its resistant fraction. Move it here from **Schedules**, or point to it.',
+        'With the map: how many of the 25 squares each schedule won, and where. Without it: say the winner was found for one cost (0.1 per hour) and one mutation rate (1e-6 per hour) only.',
       ],
       where: '**README.md**, after Verification.',
-      check: 'The headline is the map, not "combination is best": combination wins in **19** of 25 squares, daily cycling in **6** (cheap, rare resistance), monotherapy in none. Each schedule appears with its total **and** its resistant fraction.',
+      check: 'Each schedule appears with its total **and** its resistant fraction. With the map, the headline is the map, not "combination is best": combination wins in **19** of 25 squares, daily cycling in **6** (cheap, rare resistance), monotherapy in none.',
     },
     {
-      task: 'Write the **Limits** section.',
-      goal: 'Say plainly what the model leaves out, so nobody reads more into it than it can carry.',
+      task: 'Write the full **Limits** section.',
+      goal: 'You already listed the main limits in the summary from step 8. Here add where every number comes from, so nobody reads more into the model than it can carry.',
       how: [
         'What the model ignores: where cells are, the immune system.',
         'Where the numbers come from: a model organism, a dose chosen low on purpose, and a separate fast "drip" drug for the stiffness steps.',
       ],
       where: '**README.md**.',
-      check: 'At least: no spatial structure (well-mixed, so the viewer\'s patch is made up), no immune system, parameters from a model organism, a dose chosen low on purpose, and a fast "drip" drug in the stiffness model that is not the drug of steps 4 and 8.',
+      check: 'At least: no spatial structure (well-mixed, so the viewer\'s patch is made up), no immune system, parameters from a model organism, a dose chosen low on purpose, and a fast "drip" drug in the stiffness model that is not the drug of steps 4 and 7.',
     },
     {
       task: 'Add the figures to the README.',
-      goal: 'Let the reader see the results: the drug\'s sawtooth, the predator and prey loops, and the sensitivity map.',
+      goal: 'Let the reader see the results: the drug\'s sawtooth, and the figures from any Go further steps you did (the predator and prey loops, the sensitivity map).',
       how: [
         '{{![text](path)}} shows an image. The text is what a screen reader says; the path starts from the README\'s folder.',
       ],
       where: '**README.md**: images from **figures/**, each next to the section it belongs to.',
-      pattern: '![Sensitivity map](figures/sensitivity.png)',
-      names: [['Sensitivity map', 'a short description of each figure'], ['figures/sensitivity.png', 'each saved figure in turn']],
-      check: 'The README shows **concentration.png**, **phase.png** and **sensitivity.png** (and a stability plot if you made one).',
+      pattern: '![Drug level over one day](figures/concentration.png)',
+      names: [['Drug level over one day', 'a short description of each figure'], ['figures/concentration.png', 'each saved figure in turn']],
+      check: 'The README shows **concentration.png**, plus **phase.png** if you did Go further: predator and prey and **sensitivity.png** if you did Go further: sensitivity map.',
     },
-    {
-      task: 'Add the line that keeps the work credible: this is not clinical advice.',
-      goal: 'Real-looking numbers can be mistaken for medical guidance. One plain sentence near the top says what this study is, and what it is not.',
-      how: [
-        'Say it is a dynamical systems study with real-looking parameters: it shows which effects matter and where answers flip.',
-        'Say it cannot say how to treat a patient.',
-      ],
-      where: '**README.md**, near the top.',
-      check: 'Near the top, the README says plainly that this is a dynamical systems study, **not clinical advice**.',
-    },
-    GIT('Step 11: write-up with verification, sensitivity map and limits', 'README.md figures/'),
+    GIT('Go further, full write-up: verification, results and limits', 'README.md figures/'),
   ],
 ];

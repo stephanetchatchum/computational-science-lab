@@ -29,7 +29,7 @@ export const LESSONS: Lesson[][] = [
   [
     { title: 'Doubling', subject: 'Science', screens: [
       ev('One becomes two', 'A bacterium grows, then splits into two. Each of those splits into two. In warm broth some bacteria split about every 20 minutes. Nothing about the rule tells them to stop.'),
-      recall(`From ${P4}, step 7`, 'Multiplying by the same number every generation is **exponential growth**: **N = N₀ × R^g**. For bacteria the multiplier is **R = 2**, and a generation is one **doubling time**.'),
+      recall(`From ${P4}, Go further: breeding`, 'Multiplying by the same number every generation is **exponential growth**: **N = N₀ × R^g**. For bacteria the multiplier is **R = 2**, and a generation is one **doubling time**.'),
       board('Spot the pattern', ['start: 1 cell, doubling every 20 minutes', '1 hour = 3 doublings: 2³ = 8 cells', '2 hours = 6 doublings: 2⁶ = 64 cells', '10 hours = 30 doublings: 2³⁰ = 1,073,741,824 cells', 'doublings = minutes ÷ doubling time']),
       play('Slow, slow, then everything', 'For hours almost nothing shows. Then the line leaves the screen.', 'n3p4_doubling'),
       word('Writing huge numbers', 'Counting zeros is error-prone, so scientists write **1e9** for 1 followed by 9 zeros: a billion. **1e6** is a million. Python understands the same: {{K = 1e9}}. A dish of broth holds roughly 1e9 cells.'),
@@ -46,7 +46,7 @@ export const LESSONS: Lesson[][] = [
   // Step 2: write the checks, starting with one strain
   [
     { title: 'The logistic curve, exactly', subject: 'Maths', screens: [
-      recall(`From ${P4}, step 7`, 'Nothing grows forever. Growth that is fast when numbers are small and stops at the **carrying capacity K** is **logistic growth**: an S-shaped curve.'),
+      recall(`From ${P4}, Go further: breeding`, 'Nothing grows forever. Growth that is fast when numbers are small and stops at the **carrying capacity K** is **logistic growth**: an S-shaped curve.'),
       recall(`From ${P8}, step 2`, 'A rule for how something changes is a **differential equation**, dy/dt = f(t, y). Here the population is n and the rule is **dn/dt = r × n × (1 − n/K)**. The bracket is the room left in the dish.'),
       word('The growth rate r', '**r** is the growth rate per hour while the dish is nearly empty. r = 0.8 per hour means 0.8 new cells per cell per hour, so n grows like **e^(rt)**, the e from Project 6.'),
       board('This one has an exact answer', ['n(t) = K × n0 × e^(rt) ÷ (K + n0 × (e^(rt) − 1))', 'check t = 0:  e⁰ = 1, so  K × n0 ÷ (K + 0) = n0  ✓', 'check t huge:  the n0 × e^(rt) parts swamp K', '   so  n → K × n0 e^(rt) ÷ (n0 e^(rt)) = K  ✓', 'both ends behave, so the formula can be trusted']),
@@ -126,7 +126,7 @@ export const LESSONS: Lesson[][] = [
       board('Euler on the test problem y′ = −k y', ['y_new = y + dt × (−k y)', 'y_new = (1 − k dt) × y', 'every step multiplies y by the same number, 1 − k dt']),
       play('Watch the multiplier', 'Slide k dt from 0.5 up past 2.', 'n3p4_multiplier'),
       board('When does it shrink?', ['k dt = 0.5:  × 0.5   shrinks', 'k dt = 1.5:  × −0.5  flips sign, still shrinks', 'k dt = 2.2:  × −1.2  flips and GROWS', 'shrinks only while  −1 < 1 − k dt < 1', 'so  0 < k dt < 2,  that is  dt < 2/k']),
-      recall(`From ${P1}, step 14`, 'This is the same rule as an over-steering controller: each correction multiplied the miss by (1 − k a), stable only while 0 < k a < 2.'),
+      recall(`From ${P1}, Go further: breaking gain`, 'This is the same rule as an over-steering controller: each correction multiplied the miss by (1 − k a), stable only while 0 < k a < 2.'),
       board('Your verified number', ['k = 1,000 per hour', 'limit = 2 ÷ 1,000 = 0.002 hours', 'just above it, dt = 0.0022:  × −1.2 per step', 'after 200 steps:  1.2²⁰⁰ ≈ 6.9e15']),
       play('On a log scale', 'Red is explicit Euler, green is the implicit method of the next step. Move the step a little either side of the limit.', 'stiffness', { k: 1000, ratio: 1.1 }),
       turnN('k = **1,000**, dt = **0.0022**. What number multiplies y at every explicit Euler step?', -1.2, 0.001, '1 − 1,000 × 0.0022 = 1 − 2.2 = **−1.2**. Its size is above 1, so y flips sign and grows every step.'),
@@ -158,11 +158,11 @@ export const LESSONS: Lesson[][] = [
     { title: 'A fair race', subject: 'Programming', screens: [
       ev('Comparing two delivery vans', 'A van that carries twice as much but drives half as fast is not obviously better. Compare them on the same job: how long to deliver the same parcels.'),
       word('Matched accuracy', 'An implicit step costs more than an explicit one, because of the Newton loop. So do not compare cost per step. First check both agree at a small step, to 1e-6. Then time each one at the step that reaches the **same accuracy**, and report that ratio.'),
-      recall(`From ${P3}, step 6`, 'Time code with {{time.perf_counter()}} before and after, and run it a few times, keeping the fastest.'),
+      recall(`From ${P3}, step 5`, 'Time code with {{time.perf_counter()}} before and after, and run it a few times, keeping the fastest.'),
       turnN('Explicit Euler must use dt = **0.002** hours. How many steps is a **30-day** run (720 hours)?', 360000, 0, '720 ÷ 0.002 = **360,000** steps. At dt = 1, the implicit solver needs 720.'),
     ] },
   ],
-  // Step 7: side lab, predator and prey
+  // Guide step 7 (Go further: predator and prey): side lab
   [
     { title: 'Foxes and rabbits', subject: 'Science', screens: [
       ev('Boom and bust', 'Lots of rabbits feed lots of foxes. The foxes eat the rabbits down, then starve. With few foxes, the rabbits recover, and the cycle starts again.'),
@@ -179,7 +179,7 @@ export const LESSONS: Lesson[][] = [
       turnN('With **α = 1** and **β = 0.1**, how many predators are there at the fixed point?', 10, 0, 'y = α/β = 1 ÷ 0.1 = **10** predators.'),
     ] },
     { title: 'A number that should never change', subject: 'Maths', screens: [
-      recall(`From ${P8}, step 7`, 'A true orbit keeps its energy. A solver that lets it drift is showing its own error, which makes drift an honest test of a solver.'),
+      recall(`From ${P8}, Go further: energy drift`, 'A true orbit keeps its energy. A solver that lets it drift is showing its own error, which makes drift an honest test of a solver.'),
       word('The conserved quantity', 'The classic model has its own unchanging number: **V = δx − γ ln x + βy − α ln y**. Along a true loop V stays exactly the same. Compute it at every step and watch how far it wanders.'),
       play('Euler against RK4', 'Same start, same step. Make the step smaller.', 'n3p4_lvdrift'),
       board('V at the fixed point', ['x = 20, y = 10', 'δx = 1.5,  γ ln x = 1.5 × 2.996 = 4.494', 'βy = 1,  α ln y = 2.303', 'V = 1.5 − 4.494 + 1 − 2.303']),
@@ -193,7 +193,7 @@ export const LESSONS: Lesson[][] = [
       turnN('With the prey ceiling at **K = 50**, how many predators are there at the fixed point?', 6, 0, 'y = 10 × (1 − 20/50) = 10 × 0.6 = **6** predators.'),
     ] },
   ],
-  // Step 8: search over schedules
+  // Guide step 8 (page 7): search over schedules
   [
     { title: 'Three ways to give two drugs', subject: 'Science', screens: [
       ev('Weeds and weedkillers', 'A farmer sprays the same weedkiller every year, and resistant weeds take over. Another switches between two products. A third mixes both in one spray. Which keeps the field clearest?'),
@@ -205,7 +205,7 @@ export const LESSONS: Lesson[][] = [
       ev('A tidy garden full of one weed', 'A garden with very few weeds sounds good, until you learn every one of them is the kind nothing can kill. Next year it is worse.'),
       word('Resistant fraction', 'The **resistant fraction** is resistant cells ÷ all cells. A schedule can make the total small while making almost everything left resistant. Report **both** numbers for every schedule, every time.'),
       board('Which is better?', ['schedule 1:  total 1e5,  resistant 9e4  →  90%', 'schedule 2:  total 1e7,  resistant 1e5  →  1%', 'fewer cells, but nearly all resistant', 'more cells, but the drugs still work']),
-      recall(`From ${P4}, step 9`, 'Compare policies on equal terms: same starting colony, same 30 days, same total drug.'),
+      recall(`From ${P4}, Go further: spray planes`, 'Compare policies on equal terms: same starting colony, same 30 days, same total drug.'),
       turnN('**3e6** resistant cells out of **4e6** in total. What is the resistant fraction, in percent?', 75, 0, '3e6 ÷ 4e6 = 0.75 = **75%**.'),
     ] },
     { title: 'Running every schedule', subject: 'Programming', screens: [
@@ -214,7 +214,7 @@ export const LESSONS: Lesson[][] = [
       turnN('One run is **30 days** at dt = **0.01** hours. How many steps is that?', 72000, 0, '30 × 24 = 720 hours. 720 ÷ 0.01 = **72,000** steps.'),
     ] },
   ],
-  // Step 9: run the sensitivity analysis
+  // Guide step 9 (Go further: sensitivity map)
   [
     { title: 'How much does the answer depend on what you assumed?', subject: 'Science', screens: [
       ev('A recipe and your oven', '"Bake for 30 minutes" works in the writer\'s oven. In a hotter oven the cake burns. A good recipe says which ovens it was tested in.'),
@@ -225,13 +225,13 @@ export const LESSONS: Lesson[][] = [
     ] },
     { title: 'Spacing values over powers of ten', subject: 'Maths', screens: [
       ev('Rulers and maps', 'A ruler marks every centimetre the same. A map of the solar system cannot: the distances run from thousands to billions of kilometres. Each step has to be a multiple, not a fixed amount.'),
-      recall(`From ${P3}, step 4`, 'A log scale gives each power of ten the same room: 0.001 to 0.01 gets as much space as 0.1 to 1.'),
+      recall(`From ${P3}, Go further: step size`, 'A log scale gives each power of ten the same room: 0.001 to 0.01 gets as much space as 0.1 to 1.'),
       word('Log spacing', 'Published mutation rates run from about 1e-9 to 1e-5. Evenly spaced values would put almost all of them near 1e-5. **np.logspace(-9, -5, 5)** gives 1e-9, 1e-8, 1e-7, 1e-6, 1e-5: one per power of ten.'),
       code('A grid of runs', 'A generic two-setting sweep, kept in a 2D array so it can be drawn as a map. {{pcolormesh}} colours each square.', 'rates = np.logspace(-9, -5, 9)\ncosts = np.linspace(0.0, 0.3, 7)\nwinner = np.zeros((len(costs), len(rates)), dtype=int)\nfor i, c in enumerate(costs):\n    for j, m in enumerate(rates):\n        winner[i, j] = best_schedule(m, c)   # 0, 1 or 2\nplt.pcolormesh(rates, costs, winner); plt.xscale(\'log\')'),
       turnN('**9** mutation rates, **7** fitness costs, and **3** schedules at each pair. How many 30-day runs?', 189, 0, '9 × 7 × 3 = **189** runs.'),
     ] },
   ],
-  // Step 10: build the 3D colony viewer
+  // Guide step 10 (page 8): build the 3D colony viewer
   [
     { title: 'A billion cells, a few thousand dots', subject: 'Programming', screens: [
       ev('A map\'s scale', 'A map says "1 cm = 1 km". You do not draw every house; one mark stands for many. A colony picture works the same way.'),
@@ -247,10 +247,10 @@ export const LESSONS: Lesson[][] = [
       turnR('Someone points at your viewer and says the resistant cells grow at the edge. What do you tell them?', 'That the model has no space in it. The counts and colours come from the equations; where the patch sits is made up for the picture. Say so on screen or in the README.'),
     ] },
   ],
-  // Step 11: write it up
+  // Guide step 11 (Go further: full write-up)
   [
     { title: 'A headline that is a map', subject: 'Science', screens: [
-      recall(`From ${P1}, step 19`, 'A report has six parts: question, model and assumptions, verification, validation, results with uncertainty, and limits.'),
+      recall(`From ${P1}, step 10`, 'A report has six parts: question, model and assumptions, verification, validation, results with uncertainty, and limits.'),
       word('What goes in', 'Verification: the logistic match to 1e-6, the stability limit at 2/k, the implicit solver\'s speed ratio at matched accuracy. Results: every schedule with **both** numbers. Headline: the sensitivity map, not one winner.'),
       word('Limits', 'Name what the model leaves out: no space (well-mixed), no immune system, and parameters from a model organism. Each one could change which schedule wins.'),
       turnR('Why is the map, not "cycling wins", the honest headline?', 'Because the winner changes with the mutation rate and fitness cost, which are uncertain. A single claim would be false over part of the plausible range; the map shows where each answer holds.'),

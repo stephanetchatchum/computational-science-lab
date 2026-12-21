@@ -190,3 +190,112 @@ describe('step 9: chlorine policies', () => {
     REF.policies.forEach(p => has(8, p)); has(8, REF.dynamic); has(8, 'it does **not**');
   });
 });
+
+describe('new main-path checks: rk4_step and simulate_sir', () => {
+  it('one RK4 step of y\' = -y, and the plain SIR run', () => {
+    near(rk4(y => y.map(v => -v), [1], 0.1)[0], 0.9048375, 5e-8); near(Math.exp(-0.1), 0.9048374, 5e-8); has(2, '**[0.9048375]**');
+    const sir = (y: number[]) => { const n = 0.5 * y[0] * y[1]; return [-n, n - 0.25 * y[1], 0.25 * y[1]]; };
+    let y = [1 - 1e-4, 1e-4, 0]; const I = [y[1]];
+    for (let d = 1; d <= 120; d++) { for (let k = 0; k < 10; k++) y = rk4(sir, y, 0.1); I.push(y[1]); }
+    expect(I.length).toBe(121); expect(I.indexOf(Math.max(...I))).toBe(36); near(Math.max(...I), 0.153, 5e-4); near(y[2], 0.797, 5e-4);
+    has(2, '**day 36** at about **0.153**'); has(2, 'about **0.797**');
+  });
+});
+
+// One week, about ten hours. The page numbers main-path steps by position (guide 5, 6, 8, 10 show as 4 to 7);
+// Go further steps are called by name.
+const MAIN = [1, 2, 3, 5, 6, 8, 10];
+const PAGE: Record<number, number> = Object.fromEntries(MAIN.map((g, i) => [g, i + 1]));
+const EXTRA_NAME: Record<number, string> = { 4: 'threshold', 7: 'identifiability', 9: 'chlorine policies', 11: 'full report' };
+const COMMIT: Record<number, string> = Object.fromEntries(Array.from({ length: 11 }, (_, i) => i + 1).map(n => [n, PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `]));
+const G = GUIDES_V3.n3p3;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+
+describe('n3p3: the one-week main path', () => {
+  it('pages: guide 1, 2, 3, 5, 6, 8, 10 are pages 1 to 7', () => {
+    expect(PAGE).toEqual({ 1: 1, 2: 2, 3: 3, 5: 4, 6: 5, 8: 6, 10: 7 });
+  });
+  it('guide steps 4, 7, 9 and 11 are extras; the rest are not', () => {
+    G.steps.forEach((st, i) => expect(!!st.extra, `step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(G.steps.filter(s => !s.extra).length).toBe(7);
+  });
+  it('main path: 2 to 9 cards a step, 56 cards in all (about ten hours)', () => {
+    const counts = MAIN.map(n => TASKS[n - 1].length);
+    for (const c of counts) { expect(c).toBeGreaterThanOrEqual(2); expect(c).toBeLessThanOrEqual(9); }
+    expect(counts).toEqual([9, 6, 8, 7, 9, 8, 9]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(56);
+    expect(TASKS.flat().length - 56).toBe(7 + 7 + 8 + 8);
+  });
+  it('main-path cards: "What we want" and 1 to 5 "How" ideas, except pure setup; a where; one short task line', () => {
+    const setup = /^(Save your work to Git|Paste |Set up the project folder|Make the files)/;
+    for (const n of MAIN) for (const t of TASKS[n - 1]) {
+      expect(t.task.length, t.task).toBeLessThanOrEqual(110);
+      expect(t.check ?? t.pattern, t.task).toBeTruthy();
+      if (setup.test(t.task)) continue;
+      expect(t.where, t.task).toBeTruthy();
+      expect(t.goal, t.task).toBeTruthy();
+      expect(t.how?.length ?? 0, t.task).toBeGreaterThanOrEqual(1);
+      expect(t.how!.length, t.task).toBeLessThanOrEqual(5);
+      expect(t.check ?? '', t.task).not.toMatch(/^Tested by the next card\.$/);
+    }
+  });
+  it('commit messages: "Step N" with the page number on the main path, "Go further, <name>" on extras', () => {
+    TASKS.forEach((t, i) => expect(t[t.length - 1].pattern, `guide step ${i + 1}`).toContain(COMMIT[i + 1]));
+  });
+  it('every learner-visible "step N" is a page number (1 to 7); other projects\' steps and code do not count', () => {
+    for (const [i, st] of G.steps.entries()) {
+      const text = (strip(TASKS[i]) + strip({ ...st, tasks: undefined, lessons: undefined })).replace(/Project \d+, steps? \d+/g, '');
+      for (const m of text.matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(7);
+    }
+    // References that moved: the network is page 4, the fit page 5, the interventions page 6, the viewer page 7.
+    has(0, '**data/outbreak.csv** comes in step 5'); has(0, 'in step 7 they turn red'); has(2, 'Step 4 reuses it for the whole network');
+    has(9, 'the onsets from step 4'); has(7, 'standard error of 0.81 in step 5');
+  });
+  it('the main path never leans on an extra: no threshold, identifiability or policy names', () => {
+    for (const n of MAIN) {
+      const text = strip(TASKS[n - 1]) + strip({ ...G.steps[n - 1], tasks: undefined, lessons: undefined });
+      expect(text, `step ${n}`).not.toMatch(/phase\.py|ident\.py|BASE|threshold_beta_W|growth_rate|first_growing|scan\(|refit_at_share|profile\(|profile\.png|correlation|POP|simulate_town|score_policies|src\.ident|src\.phase/);
+    }
+    // split_params was made in Go further: identifiability; it is now made on the main path (page 6) and the extra imports it.
+    expect(TASKS[7].some(t => t.task.startsWith('Write {{split_params('))).toBe(true);
+    expect(JSON.stringify(TASKS[6])).not.toContain('Write {{split_params');
+    has(6, '{{from src.intervene import split_params}}');
+    // The Go further files are not made on the main path.
+    expect(JSON.stringify(TASKS[0])).not.toMatch(/phase\.py|ident\.py/);
+    has(3, '{{touch src/phase.py}}'); has(6, '{{touch src/ident.py}}');
+  });
+  it('extras that repeat or build on main-path work say so first', () => {
+    for (const n of [4, 7, 9, 11]) expect(TASKS[n - 1][0].goal, `step ${n}`).toMatch(/You already have/);
+    for (const n of [4, 7, 9, 11]) expect(G.steps[n - 1].why, `step ${n}`).toContain('You already have');
+    // The screenshot moved to the main path's README card; the full report no longer repeats it.
+    expect(JSON.stringify(TASKS[10])).not.toContain('Add a screenshot');
+  });
+  it('test counts: 3 then 4 passed on the main path; the extras add no tests', () => {
+    has(2, '**3 passed**'); has(4, '**4 passed**'); has(9, '**4 passed**');
+    expect(G.steps[2].see).toContain('**3 passed**'); expect(G.steps[4].see).toContain('**4 passed**'); expect(G.steps[9].see).toContain('**4 passed**');
+    expect(3 + 1).toBe(4);
+    for (const n of [4, 7, 9, 11]) expect(strip(TASKS[n - 1]) + (G.steps[n - 1].see ?? ''), `step ${n}`).not.toMatch(/\d+ passed/);
+  });
+  it('page 6: split_params gives back the test town, and the ranking against the water share', () => {
+    const p = split(0.5); near(p.bI, 0.25, 1e-12); near(p.bW, 0.5, 1e-12); near(r0(p), 2, 1e-12); near(r0(split(0.8)), 2, 1e-12);
+    has(7, '**beta_I 0.25, beta_W 0.5**'); has(7, 'R0 **2.0** too');
+    has(7, '0.81'); has(5, '0.81');
+  });
+  it('the finish (page 7): the town viewer and a short README with the headline numbers', () => {
+    const last = TASKS[9];
+    expect(last.at(-2)!.task).toMatch(/short \*\*README\.md\*\*/);
+    const w = JSON.stringify(last.at(-2));
+    for (const s of ['**2.0**', '**0.0**', '**4 passed**', '**1.6e-15**', 'day **36**', 'day **65**', '**29 days**', '**9.00**', '**4.15**', '**3,579**', '**4,546**', '**7,968**', '**0.57**', 'figures/town.png']) expect(w, s).toContain(s);
+    // Recompute what is deterministic.
+    near(r0(TEST), 2, 1e-12);
+    const h = netSim(TEST, 0.02, 160, 1, 1e-4);
+    const on = (j: number) => h.findIndex(y => y[9 + j] > 0.01);
+    expect([on(1), on(8), on(8) - on(1)]).toEqual([36, 65, 29]);
+    const c = netSim({ bI: 0, bW: 0, g: 0.25, xi: 0, d: 0 }, 0.3, 50, 1, 0, [1, 0, 0.5, 0, 0, 0, 0, 0, 0]).map(y => y.slice(18, 27).reduce((a, b) => a + b, 0));
+    expect(Math.max(...c.map(t => Math.abs(t - c[0])))).toBeLessThan(1e-14);
+    near(casesYear(TEST, 0.3), 3579, 1); near(casesYear({ ...TEST, d: 0.6 }), 4546, 1); near(casesYear(TEST), 7968, 1);
+    expect(w).toContain(REF.fitErr); expect(w).toContain(REF.heldErr);
+    for (const s of ['36', '65', '29', '57', '4.15', '0.57', '**4 passed**']) expect(G.steps[9].see).toContain(s);
+    expect(last.at(-1)!.pattern).toContain('README.md');
+  });
+});

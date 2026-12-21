@@ -4,10 +4,13 @@
  * schedule runs are recomputed here with the same methods as the cards' Python reference (numpy 2.5, scipy 1.18).
  * The sensitivity map (125 runs) and SciPy's Radau reference come from the Python run and are pinned in REF;
  * the Radau value is cross-checked here against a small-step RK4, and two map squares are recomputed.
+ *
+ * One week, about ten hours: the main path is guide steps 1, 2, 3, 4, 5, 6, 8, 10 (pages 1 to 8);
+ * guide steps 7, 9 and 11 are "Go further" extras, called by name. The last describe block checks that cut.
  */
 import { describe, it, expect } from 'vitest';
 import { TASKS } from '../src/content/v3/tasks/n3p4';
-import { GUIDES_V3 } from '../src/content/v3/index';
+import { GUIDES_V3, PROJECTS_V3 } from '../src/content/v3/index';
 
 const near = (a: number, b: number, tol: number) => expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(tol);
 const rel = (a: number, b: number, tol: number) => expect(Math.abs(a - b) / Math.abs(b), `${a} vs ${b}`).toBeLessThanOrEqual(tol);
@@ -323,4 +326,110 @@ describe('step 8 to 10: schedules, map and viewer', () => {
     expect(tot(cyc(24), 0.05, 1e-7)).toBeLessThan(tot(combo, 0.05, 1e-7));
     expect(tot(combo, 0.05, 1e-6)).toBeLessThan(tot(cyc(24), 0.05, 1e-6));
   }, 30000);
+});
+
+// ---- the one-week main path
+const G = GUIDES_V3.n3p4;
+const MAIN = [1, 2, 3, 4, 5, 6, 8, 10];
+const PAGE: Record<number, number> = Object.fromEntries(MAIN.map((g, i) => [g, i + 1]));
+const EXTRA_NAME: Record<number, string> = { 7: 'predator and prey', 9: 'sensitivity map', 11: 'full write-up' };
+const COMMIT: Record<number, string> = Object.fromEntries(Array.from({ length: 11 }, (_, i) => i + 1).map(n => [n, PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `]));
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' ? undefined : v));
+
+describe('n3p4: the one-week main path', () => {
+  it('pages: guide steps 1 to 6, 8 and 10 show as 1 to 8', () => {
+    expect(PAGE).toEqual({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 8: 7, 10: 8 });
+  });
+  it('guide steps 7, 9 and 11 are extras; the rest are not', () => {
+    G.steps.forEach((st, i) => expect(!!st.extra, `step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(G.steps.filter(s => !s.extra).length).toBe(8);
+  });
+  it('main path: 2 to 9 cards a step, last card Git, 61 cards in all (about ten hours)', () => {
+    let total = 0;
+    for (const n of MAIN) {
+      const t = TASKS[n - 1];
+      expect(t.length, `step ${n}`).toBeGreaterThanOrEqual(2);
+      expect(t.length, `step ${n}`).toBeLessThanOrEqual(9);
+      expect(t[t.length - 1].task).toMatch(/^Save your work to Git/);
+      total += t.length;
+    }
+    expect(total).toBe(7 + 4 + 9 + 8 + 7 + 8 + 9 + 9); expect(total).toBe(61);
+    expect(total).toBeGreaterThanOrEqual(50); expect(total).toBeLessThanOrEqual(75);
+  });
+  it('commit messages: "Step N" with the page number on the main path, "Go further, <name>" on extras', () => {
+    TASKS.forEach((t, i) => expect(t[t.length - 1].pattern, `guide step ${i + 1}`).toContain(COMMIT[i + 1]));
+    expect(TASKS[7].at(-1)!.pattern).toContain('"Step 7: ');
+    expect(TASKS[9].at(-1)!.pattern).toContain('"Step 8: ');
+    expect(TASKS[6].at(-1)!.pattern).toContain('"Go further, predator and prey: ');
+    expect(TASKS[10].at(-1)!.pattern).toContain('"Go further, full write-up: ');
+  });
+  it('every learner-visible "step N" of this project is a page number; extras are called by name', () => {
+    // References to other projects ("Project 1, Nobody Is Flying It, step 10") use their own page numbers and are left out here.
+    const other = /Project \d+, [^,`'"]+, (steps? [\d and]+|Go further: [a-z ]+)/g;
+    for (const [i, st] of G.steps.entries()) {
+      const text = (strip(st.tasks) + strip({ ...st, tasks: undefined })).replace(other, '');
+      for (const m of text.matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(8);
+      expect(text, `guide step ${i + 1}`).not.toMatch(/[Ss]tep (9|10|11)\b/);
+    }
+    // Pages that used to be guide numbers: the schedules (guide 8) are step 7, the viewer (guide 10) is step 8.
+    has(0, 'step 8 uses the same size'); has(3, 'schedules in step 7'); has(7, 'the viewer in step 8');
+    has(7, 'Go further: sensitivity map numbers the plans');
+  });
+  it('the main path never leans on an extra: no predator-prey or sensitivity names', () => {
+    for (const n of MAIN) {
+      const text = strip(TASKS[n - 1]) + strip({ ...G.steps[n - 1], tasks: undefined, lessons: undefined });
+      expect(text, `step ${n}`).not.toMatch(/lotka_volterra|run_lv|\beuler_step|\{\{conserved|winner_map|RATES|COSTS|python -m src\.sensitivity|python -m src\.growth|phase\.png|sensitivity\.png/);
+    }
+  });
+  it('extras that repeat main-path work say so first', () => {
+    expect(TASKS[10][0].goal).toMatch(/^You already have a one-screen summary at the top of your README from step 8/);
+    expect(TASKS[10][1].goal).toMatch(/^You already have the schedule table/);
+    expect(G.steps[10].why).toMatch(/^You already have a one-screen summary from step 8/);
+    // the not-clinical-advice card moved to the main path (page 8); the extra no longer repeats it
+    expect(strip(TASKS[10])).not.toMatch(/not clinical advice/);
+    has(9, '**not clinical advice**');
+  });
+  it('test counts: 2, then 3, then 4 passed on the main path; the extras add no tests', () => {
+    has(2, '**2 passed, 2 deselected**'); has(4, '**1 failed, 3 passed**'); has(5, '**4 passed**');
+    expect(G.steps[5].see).toContain('**4 passed**');
+    expect(2 + 1 + 1).toBe(4);
+    for (const n of [7, 9, 11]) expect(strip(TASKS[n - 1]) + (G.steps[n - 1].see ?? '')).not.toMatch(/\d+ passed/);
+  });
+  it('no unfinished placeholders', () => {
+    expect(JSON.stringify(TASKS) + JSON.stringify(G)).not.toMatch(/UNVERIFIED|_CHECK|TODO/);
+  });
+});
+
+describe('page 8 (guide step 10): the finish, combination clears the dish', () => {
+  it('the viewer frames for combination, against drug A alone', () => {
+    const combo30 = runSchedule(combo, 0.1, 1e-6, 30, 0.1, true), mono30 = runSchedule(mono, 0.1, 1e-6, 30, 0.1, true);
+    const frame = (rows: Vec[], h: number) => { const r = rows[h * 10], t = r[0] + r[1] + r[2]; return { t, f: (r[1] + r[2]) / t, d: colonyDots(t, (r[1] + r[2]) / t) }; };
+    expect(frame(combo30.rows, 0).d).toEqual([200, 0]); expect(frame(combo30.rows, 6).d[0]).toBe(16); expect(frame(combo30.rows, 12).d[0]).toBe(1);
+    for (let h = 13; h <= 16; h++) expect(frame(combo30.rows, h).d[0], `hour ${h}`).toBe(1);
+    for (let h = 17; h <= 72; h++) { expect(frame(combo30.rows, h).d[0], `hour ${h}`).toBe(0); expect(frame(combo30.rows, h).t).toBeLessThan(2.5e5); }
+    expect(frame(combo30.rows, 24).t.toExponential(2)).toBe('4.76e+4'); expect(frame(combo30.rows, 72).t.toExponential(2)).toBe('2.03e+4');
+    near(combo30.end.reduce((a, b) => a + b, 0), 0.764, 0.002);
+    expect(frame(mono30.rows, 24).t.toExponential(2)).toBe('7.76e+8'); expect((100 * frame(mono30.rows, 24).f).toFixed(1)).toBe('99.9');
+    near(conc(0, doseTimes(720), 1) * 2, 2, 1e-12); expect(5e5).toBe(500000);
+    for (const s of ['from hour **17**', '**16** dots', 'just **1**', '**2.00 mg/L**', '**2.03e+04**', '**0.764**', '**7.76e+08**', '**99.9%**', '**4.76e+04**', '**200** blue dots']) has(9, s);
+    expect(G.steps[9].see).toContain('7.76e+08'); expect(G.steps[9].see).toContain('hour 17'); expect(G.steps[9].see).toContain('16 by hour 6');
+  }, 30000);
+  it('the short write-up quotes the checked numbers', () => {
+    const ex = logisticExact(0.8, 1e9, 1e6, 10), fine = simulate([0.8], 1e9, [1e6], 0, null, 10, 1e-4);
+    near(Math.abs(fine.end[0] - ex) / ex / 5e-15, 1, 0.5);
+    near(2 / 1000, 0.002, 1e-15); near(1.0 / 0.002, 500, 1e-9);
+    for (const s of ['**5e-15**', '**0.002 h**', 'dt = **1.0**', '**4.7e-7**', '**8.77e+08**', '**1.53e+08**', 'about **0.764**', '**100%**']) has(9, s);
+  }, 30000);
+  it('the done list and the spec promise only what the main path delivers', () => {
+    expect(G.done!.at(-1)).toMatch(/^Go further \(optional\)/);
+    expect(G.done!.join(' ')).not.toMatch(/^The sensitivity map/m);
+    const p = PROJECTS_V3.find(x => x.id === 'n3p4')!;
+    expect(p.time).toBe('1 week, about 10 h'); expect(p.time).toMatch(/week/);
+    for (const line of [...p.validation, ...p.milestones]) if (/sensitivity|map|ranges/i.test(line)) expect(line).toMatch(/^Go further/);
+    expect(p.validation.join(' ')).not.toMatch(/100x faster/);
+    expect(p.extensions[0]).toMatch(/^Go further/);
+    expect(p.problem).toMatch(/Go further \(optional\): a predator and prey side lab, the sensitivity/);
+    for (const s of ['14.86 h', '0.002 h', '7.76e+08', '99.9%', 'hour 17']) expect(p.milestones.join(' ')).toContain(s);
+    for (const s of ['1e-6', '5e-15', '6.86e+15', '4.7e-7', '500 times']) expect(p.validation.join(' ')).toContain(s);
+  });
 });

@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { TASKS } from '../src/content/v3/tasks/n4p2';
-import { GUIDES_V3 } from '../src/content/v3/index';
+import { GUIDES_V3, PROJECTS_V3 } from '../src/content/v3/index';
 
 const near = (a: number, b: number, tol: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
 const stepText = (i: number) => JSON.stringify(TASKS[i]);
@@ -70,8 +70,10 @@ describe('n4p2 tasks: structure', () => {
       'layer_speed', 'layered_c', 'sta_lta', 'pick(', 'travel(', 'locate(', 'snap_every', 'test/test_wave.jl', 'src/stations.jl', 'src/invert.jl',
       'py/timeline.py', 'py/view.py', 'data/picks.csv', 'data/location.csv']) expect(all).toContain(n);
   });
-  it('honest test counts: 2 errors, then 1 passed + 1 errored, then 3, then 4', () => {
-    has(1, '0 passed, 0 failed, 2 errored'); has(2, '1 passed, 0 failed, 1 errored'); has(3, '**3 passed**'); has(4, '**4 passed**');
+  it('honest test counts on the main path: 1 errored, then 1 passed, then 2 with the sponge; Go further: dispersion adds 2', () => {
+    has(1, '0 passed, 0 failed, 1 errored'); has(2, '**1 passed**'); has(4, 'still gives **1 passed**'); has(4, '**2 passed**');
+    has(3, '**4 passed**'); has(3, '**3 passed**'); has(8, '**2 passed**');
+    expect(1 + 1).toBe(2); expect(2 + 2).toBe(4); expect(1 + 2).toBe(3);
   });
 });
 
@@ -188,5 +190,132 @@ describe('step 9: snapshots', () => {
     expect([Math.ceil(161 / 2), Math.ceil(101 / 2)]).toEqual([81, 51]);
     near((81 * 81 * 51 * 4) / 1e6, 1.34, 0.005); near((41 * 81 * 81 * 51 * 4) / 1e6, 55, 0.5); near((41 * 161 * 161 * 101 * 4) / 1e6, 430, 5);
     near((9 - 3) * 5.8, 35, 0.5); has(8, '**41**'); has(8, '**1.34 MB**'); has(8, '**24.6 s**'); has(8, '**35 km**');
+  });
+});
+
+// One week, about ten hours. The page numbers main-path steps by position (guide 5 to 9 show as pages 4 to 8);
+// the one Go further step (guide 4, the dispersion study) is called by name.
+const MAIN = [1, 2, 3, 5, 6, 7, 8, 9];
+const PAGE: Record<number, number> = Object.fromEntries(MAIN.map((g, i) => [g, i + 1]));
+const EXTRA_NAME: Record<number, string> = { 4: 'dispersion' };
+const COMMIT: Record<number, string> = Object.fromEntries(Array.from({ length: 9 }, (_, i) => i + 1).map(n => [n, PAGE[n] ? `"Step ${PAGE[n]}: ` : `"Go further, ${EXTRA_NAME[n]}: `]));
+const G = GUIDES_V3.n4p2;
+const strip = (o: unknown) => JSON.stringify(o, (k, v) => (k === 'code' || k === 'lessons' ? undefined : v));
+
+describe('n4p2: the one-week main path', () => {
+  it('pages: guide 1, 2, 3, 5, 6, 7, 8, 9 are pages 1 to 8', () => {
+    expect(PAGE).toEqual({ 1: 1, 2: 2, 3: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8 });
+  });
+  it('guide step 4 is the only extra', () => {
+    G.steps.forEach((st, i) => expect(!!st.extra, `step ${i + 1}`).toBe(!!EXTRA_NAME[i + 1]));
+    expect(G.steps.filter(s => !s.extra).length).toBe(8);
+  });
+  it('main path: 2 to 9 cards a step, 54 cards in all (about ten hours)', () => {
+    const counts = MAIN.map(n => TASKS[n - 1].length);
+    for (const c of counts) { expect(c).toBeGreaterThanOrEqual(2); expect(c).toBeLessThanOrEqual(9); }
+    expect(counts).toEqual([8, 5, 7, 7, 9, 7, 5, 6]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(54);
+    expect(TASKS.flat().length - 54).toBe(7);
+  });
+  it('main-path cards: "What we want" and 1 to 5 "How" ideas, except pure setup; one short task line', () => {
+    const setup = /^(Save your work to Git|Paste |Make the project folders|Install the Python packages|Start \*\*test)/;
+    for (const n of MAIN) for (const t of TASKS[n - 1]) {
+      expect(t.task.length, t.task).toBeLessThanOrEqual(110);
+      if (setup.test(t.task)) continue;
+      expect(t.goal, t.task).toBeTruthy();
+      expect(t.how?.length ?? 0, t.task).toBeGreaterThanOrEqual(1);
+      expect(t.how!.length, t.task).toBeLessThanOrEqual(5);
+      expect(t.check ?? t.pattern, t.task).toBeTruthy();
+      if (t.pattern && !t.patternNote && !/^(julia|python) \S+$/.test(t.pattern)) expect(t.names?.length ?? 0, t.task).toBeGreaterThan(0);
+    }
+  });
+  it('commit messages: "Step N" with the page number on the main path, "Go further, dispersion" on the extra', () => {
+    TASKS.forEach((t, i) => expect(t[t.length - 1].pattern, `guide step ${i + 1}`).toContain(COMMIT[i + 1]));
+  });
+  it('every learner-visible "step N" is a page number (1 to 8); other projects\' steps do not count', () => {
+    for (const [i, st] of G.steps.entries()) {
+      const text = (strip(TASKS[i]) + strip({ ...st, tasks: undefined })).replace(/Project \d+, steps? \d+/g, '');
+      for (const m of text.matchAll(/[Ss]teps? (\d+)/g)) expect(Number(m[1]), `guide step ${i + 1}: ${m[0]}`).toBeLessThanOrEqual(8);
+    }
+    // References that moved: the sponge is page 4, the layered quake page 5, the location page 6, the timeline page 7.
+    has(1, 'step 4 deals with those'); has(0, 'repeats them in step 5'); has(5, 'step 6 absorbs it'); has(6, 'measured in step 5');
+    has(8, 'warning table from step 7'); has(3, 'quake grid in step 5');
+  });
+  it('the main path never leans on the extra: no dispersion test or apparent_speed, and its own figures.py and DelimitedFiles', () => {
+    for (const n of MAIN) {
+      const text = strip(TASKS[n - 1]) + strip({ ...G.steps[n - 1], tasks: undefined });
+      expect(text, `step ${n}`).not.toMatch(/apparent_speed|dispersion\.csv|dispersion\.png|speed error shrinks|points per wavelength increases/);
+    }
+    // wave.jl's `using DelimitedFiles` came from the dispersion step; the main path adds it where it writes or reads.
+    has(5, '{{using DelimitedFiles}} at the top of **stations.jl**'); has(6, '{{using LinearAlgebra, DelimitedFiles}}');
+    // figures.py is started on the main path (page 5), with its own imports.
+    expect(TASKS[5][7].pattern).toContain('import numpy as np, matplotlib.pyplot as plt');
+    expect(TASKS[1].some(t => t.pattern?.includes('apparent_speed'))).toBe(false);
+  });
+  it('the extra says first what the learner already has, and brings the dispersion test with it', () => {
+    expect(TASKS[3][0].goal).toMatch(/^You already have \{\{run_wave\}\} and \{\{peak_time\}\} from step 3/);
+    expect(G.steps[3].why).toContain('You already have');
+    expect(TASKS[3][0].pattern).toContain('speed error shrinks with points per wavelength');
+    expect(G.steps[3].see).toContain('**4 passed**');
+  });
+  it('guide and spec promise only what the main path delivers', () => {
+    expect(G.steps[1].t).toBe('Write the travel-time check'); expect(G.steps[1].see).toContain('**1 errored**');
+    expect(G.steps[2].see).toContain('**1 passed**'); expect(G.steps[4].see).toContain('**2 passed**');
+    expect(G.done!.filter(d => /dispersion/i.test(d)).every(d => d.startsWith('Go further'))).toBe(true);
+    for (const s of ['10.0067 s', '39.9 dB', '0.22 km', '8.7 s', '17.8 km']) expect(G.done!.join(' '), s).toContain(s);
+    const p = PROJECTS_V3.find(x => x.id === 'n4p2')!;
+    expect(p.time).toBe('1 week, about 10 h'); expect(p.time).toContain('week');
+    for (const list of [p.concepts.math, p.concepts.physics, p.concepts.programming, p.milestones, p.validation])
+      for (const item of list) if (/dispersion|magnitude/i.test(item)) expect(item, item).toMatch(/^Go further/);
+    expect(p.problem).toMatch(/Go further \(optional\): quantify numerical dispersion/);
+    expect(p.problem).not.toMatch(/magnitude/i); expect(p.deliverableWhy).not.toMatch(/dispersion/);
+  });
+});
+
+describe('n4p2: numbers new on the main path', () => {
+  const [x, y, z, t0] = REF.location;
+  const alert = [...REF.picks].map(p => p - t0).sort((a, b) => a - b)[3] + 2;
+  const sKelby = Math.hypot(80 - x, 40 - y, z) / 3.5;
+  const frames = Array.from({ length: 41 }, (_, i) => (i + 1) * 20 * 0.03);
+  const firstFrame = (t: number) => frames.find(f => f >= t - 1e-9)!;
+  it('page 1: Kelby is 50 km out; page 2: 60 km at 6 km/s', () => {
+    near(Math.hypot(80 - 30, 40 - 40), 50, 1e-12); near(60 / 6, 10, 1e-12); near(60000 / 400, 150, 1e-12);
+    near(1.5 / 0.5 + 10, 13, 1e-12); has(1, '**13 s**');
+  });
+  it('page 3: grid size and wavelength', () => {
+    near((201 * 151 * 151) / 1e6, 4.6, 0.05); has(2, '4.6 million cells');
+    near(1 / Math.sqrt(3), 0.577, 5e-4); has(2, '0.577');
+  });
+  it('page 4: a 0.5 Hz wave at 6 km/s is 30 cells of 400 m; 30 dB is a thousand times', () => {
+    near(6000 / 0.5 / 400, 30, 1e-12); has(4, '**30** cells of 400 m'); near(10 ** (30 / 10), 1000, 1e-9);
+    near(133 * 0.03, 4, 0.02);
+  });
+  it('page 5: grid, trace size, picker ratio', () => {
+    expect([80 / 0.5 + 1, 50 / 0.5 + 1]).toEqual([161, 101]); has(5, '**(834, 7)**');
+    near(834 * 0.03, 25, 0.05); near(0.1 / 0.01, 10, 1e-12); has(5, 'is **10.0**');
+    near(Math.hypot(60 - 30, 20 - 40), 36.06, 0.01); has(5, '37 km');
+  });
+  it('page 7: blind-zone arithmetic and Hollin', () => {
+    near(3.5 * alert, 20.5, 0.05); has(7, '3.5 × 5.87 = 20.5 km'); near(Math.hypot(33 - 30, 44 - 40), 5, 1e-12);
+    near(Math.hypot(130 - 30, 0), 100, 1e-12);
+  });
+  it('page 8: the animation clock, the alert and Kelby', () => {
+    near(t0, 1.11, 0.005); near(sKelby, 14.58, 0.005); near(t0 + alert, 6.98, 0.005); near(t0 + sKelby, 15.69, 0.005);
+    has(8, '1.11 + 5.87 = **6.98 s**'); has(8, '1.11 + 14.58 = **15.69 s**');
+    near(firstFrame(t0 + alert), 7.2, 1e-9); near(firstFrame(t0 + sKelby), 16.2, 1e-9); has(8, '**7.2 s** frame'); has(8, '**16.2 s** frame');
+    near(sKelby - alert, 8.71, 0.005); has(8, '**8.7 s**');
+    near(firstFrame(REF.picks[0]), 3.6, 1e-9); near(firstFrame(REF.picks[1]), 3.6, 1e-9); near(firstFrame(REF.picks[6]), 7.8, 1e-9);
+    has(8, '**3.6 s** frame'); has(8, '**7.8 s** frame');
+    expect('data/snaps/snap_0300.bin'.slice(-8, -4)).toBe('0300');
+    near(5800 / 1.25 / 500, 9.28, 1e-9); has(8, '5,800 ÷ 1.25 ÷ 500 = **9.3**');
+    for (const s of ['10.0067 s', '8.7 s', '16.2 s', '7.2 s', '17.8 km']) expect(G.steps[8].see + G.done!.join(' '), s).toContain(s);
+  });
+  it('the finish: the last main step ends with the animation, then a short write-up, then Git', () => {
+    const last = TASKS[8];
+    expect(last.at(-3)!.task).toMatch(/alert and Kelby/);
+    expect(last.at(-2)!.task).toMatch(/short README/);
+    const w = JSON.stringify(last.at(-2));
+    for (const s of ['**8.7 s**', '**28.5 s**', '**17.8 km**', '**10.007 s**', '**39.9 dB**', '**0.22 km**', 'figures/wave.gif', 'figures/stations.png']) expect(w, s).toContain(s);
+    expect(last.at(-1)!.pattern).toContain('README.md');
   });
 });
